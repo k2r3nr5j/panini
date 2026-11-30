@@ -1,0 +1,483 @@
+// Panini — simulation engine.
+// One step is one century. Each century:
+//   1. a random number of regular sound changes is drawn from the catalog, weighted by
+//      the language's current state, and each is applied to the whole lexicon;
+//   2. some words are replaced (by borrowing, a meaning shift, a compound or a new coinage);
+//   3. if a contact language is active, it lends words (borrowing) or reshapes the sound
+//      system (language shift / substrate).
+
+const _req = typeof require !== 'undefined';
+const Ph = _req ? require('./phonology.js') : window.PaniniPhon;
+const { CATALOG } = _req ? require('./changes.js') : window.PaniniChanges;
+const D = _req ? require('./data.js') : window.PaniniData;
+const { isV, isC, isNuc, isObs, clone } = Ph;
+
+// ---------- randomness ----------
+function hashStr(s) { let h = 1779033703 ^ s.length; for (let i = 0; i < s.length; i++) { h = Math.imul(h ^ s.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); } return () => { h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return (h ^= h >>> 16) >>> 0; }; }
+function makeRng(seed) {
+  let a = hashStr(String(seed))();
+  return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function poisson(rng, lambda) { const L = Math.exp(-lambda); let k = 0, p = 1; do { k++; p *= rng(); } while (p > L); return k - 1; }
+function weighted(rng, items) { const tot = items.reduce((s, x) => s + x.w, 0); if (tot <= 0) return null; let r = rng() * tot; for (const x of items) { r -= x.w; if (r <= 0) return x; } return items[items.length - 1]; }
+const pick = (rng, arr) => arr[Math.floor(rng() * arr.length)];
+function shuffle(rng, arr) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+// ---------- lexicon parsing ----------
+function meaningInfo(gloss) {
+  const m = D.MEANINGS[gloss];
+  const field = m ? m[0] : 'material';
+  const F = D.FIELDS[field];
+  return { field, stab: m && m[1] != null ? m[1] : F.stab, borrow: F.borrow };
+}
+
+function parseLexicon(text) {
+  const words = []; const problems = [];
+  const seen = new Set();
+  (text || '').split(/\r?\n/).forEach((raw, n) => {
+    const line = raw.replace(/#.*$/, '').trim();
+    if (!line) return;
+    const m = line.match(/^(.+?)\s*(?:=|:|\t)\s*(.+)$/);
+    if (!m) { problems.push(`Line ${n + 1}: write it as "meaning = form"`); return; }
+    const gloss = m[1].trim(); const form = m[2].trim().split(/[,;~]/)[0].trim();
+    if (seen.has(gloss)) { problems.push(`Line ${n + 1}: "${gloss}" appears twice; the first one is used`); return; }
+    const { segs, unknown } = Ph.parse(form);
+    if (unknown.length) problems.push(`Line ${n + 1}: skipped unknown symbol${unknown.length > 1 ? 's' : ''} ${[...new Set(unknown)].join(' ')}`);
+    if (!segs.length) { problems.push(`Line ${n + 1}: no sounds found in "${form}"`); return; }
+    seen.add(gloss);
+    words.push({ gloss, input: form, segs });
+  });
+  return { words, problems };
+}
+
+// ---------- language objects ----------
+function ipa(segs) { return Ph.render(segs); }
+function key(segs) { return Ph.render(segs, { noStress: true }); }
+
+function makeLanguage({ name, short, text, stress }, rng) {
+  const { words, problems } = parseLexicon(text);
+  const marked = words.some(w => w.segs.some(s => s.stress));
+  const stressRule = stress || (marked ? 'free' : pick(rng, ['initial', 'penult', 'penult', 'final']));
+  const L = { name, short: short || name, stressRule, entries: new Map(), problems };
+  for (const w of words) {
+    const form = Ph.applyStress(w.segs, stressRule);
+    L.entries.set(w.gloss, newEntry(w.gloss, form, { type: 'inherited', gen: 0 }, 0, 'starting form'));
+  }
+  return L;
+}
+
+function newEntry(gloss, form, origin, gen, note) {
+  const mi = meaningInfo(gloss);
+  return { gloss, ...mi, form, origin, history: [{ gen, ipa: ipa(form), note, origin }] };
+}
+
+// ---------- random language generator ----------
+const RC = ['p', 't', 'k', 'm', 'n', 's', 'l', 'j', 'w', 'b', 'd', 'g', 'r', 'h', 'ŋ', 'f', 'ʃ', 'ʧ', 'z', 'x', 'ʔ', 'ɲ', 'ʦ', 'v', 'q', 'kʷ', 'ɾ', 'ʤ', 'pʰ', 'tʰ', 'kʰ', 'ɬ', 'χ', 'β', 'ð', 'θ'];
+const RC_W = [10, 10, 10, 10, 10, 9, 8, 8, 8, 7, 7, 7, 6, 6, 5, 5, 5, 4, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1];
+function randomLanguage(rng, name) {
+  const nC = 10 + Math.floor(rng() * 11);
+  const pool = RC.map((s, i) => ({ s, w: RC_W[i] }));
+  const cons = [];
+  while (cons.length < nC && pool.length) { const x = weighted(rng, pool); cons.push(x.s); pool.splice(pool.indexOf(x), 1); }
+  let vowels = ['a', 'i', 'u'];
+  if (rng() < 0.75) vowels.push('e', 'o');
+  if (rng() < 0.2) vowels.push('ɛ', 'ɔ');
+  if (rng() < 0.2) vowels.push('ə');
+  if (rng() < 0.12) vowels.push('y');
+  if (rng() < 0.25) vowels = vowels.concat(vowels.slice(0, 3).map(v => v + 'ː'));
+  const liquids = cons.filter(c => ['r', 'l', 'w', 'j', 'ɾ'].includes(c));
+  const clusterP = liquids.length ? rng() * 0.35 : 0;
+  const codaP = rng() < 0.3 ? 0 : 0.15 + rng() * 0.4;
+  const codas = cons.filter(c => ['m', 'n', 'ŋ', 's', 'r', 'l', 'k', 't', 'p', 'ɾ', 'x', 'ʃ', 'h'].includes(c));
+  const syl = () => {
+    let s = '';
+    if (rng() < 0.85) { s += pick(rng, cons); if (rng() < clusterP) s += pick(rng, liquids); }
+    s += pick(rng, vowels);
+    if (codas.length && rng() < codaP) s += pick(rng, codas);
+    return s;
+  };
+  const word = () => { const n = weighted(rng, [{ n: 1, w: 3 }, { n: 2, w: 5 }, { n: 3, w: 2 }]).n; let w = ''; for (let i = 0; i < n; i++) w += syl(); return w; };
+  const used = new Set();
+  const lines = [];
+  for (const g of Object.keys(D.MEANINGS)) {
+    if (D.MEANINGS[g][0] === 'culture' && rng() < 0.6) continue;
+    let w = word(), tries = 0; while (used.has(w) && tries++ < 5) w = word();
+    used.add(w); lines.push(`${g} = ${w}`);
+  }
+  const nm = name || ('Random ' + romanize(word()).replace(/^./, c => c.toUpperCase()) + 'ic');
+  return { name: nm, short: nm.replace(/^Random /, ''), text: lines.join('\n'), stress: pick(rng, ['initial', 'penult', 'penult', 'final']) };
+}
+function romanize(s) { return s.normalize('NFD').replace(/[ːʰʷʲ̀-ͯ]/g, '').replace(/ŋ/g, 'ng').replace(/ʃ/g, 'sh').replace(/ʧ/g, 'ch').replace(/ʤ/g, 'j').replace(/ʦ/g, 'ts').replace(/[ɲ]/g, 'ny').replace(/[ʔ]/g, '').replace(/[θ]/g, 'th').replace(/[ðɾ]/g, 'r').replace(/[χx]/g, 'kh').replace(/[ɛə]/g, 'e').replace(/ɔ/g, 'o').replace(/[^a-z]/g, ''); }
+
+// ---------- state summary used by the catalog ----------
+function summarize(L) {
+  const invMap = new Map();
+  const finals = []; let gem = false, nasStop = false, stopStop = false, maxCl = 0, initCl = false, initSC = false, finCl = false;
+  let diph = false, unstFull = false, finV = false, longW = false, back = false, vnc = false, hiatus = false;
+  const vowelCount = new Map();
+  for (const e of L.entries.values()) {
+    const w = e.form;
+    for (let i = 0; i < w.length; i++) {
+      const s = w[i]; const k = Ph.phonemeKey(s);
+      if (!invMap.has(k)) invMap.set(k, { seg: s, n: 0 });
+      invMap.get(k).n++;
+      const n = w[i + 1];
+      if (isV(s)) {
+        vowelCount.set(k, (vowelCount.get(k) || 0) + 1);
+        if (!s.stress && !(s.h === 1 && s.b === 'c') && w.filter(isNuc).length > 1) unstFull = true;
+        if (s.b === 'b') back = true;
+        if (Ph.isGlide(n) && !isV(w[i + 2])) diph = true;
+        if (isV(n)) hiatus = true;
+        if (isC(n) && n.manner === 'nasal' && !n.syl && (i + 2 >= w.length || (isC(w[i + 2]) && !w[i + 2].syl))) vnc = true;
+      }
+      if (isC(s) && isC(n)) {
+        if (Ph.phonemeKey(s) === Ph.phonemeKey(n)) gem = true;
+        if (s.manner === 'nasal' && !s.syl && isObs(n) && n.place !== s.place) nasStop = true;
+        if (s.manner === 'stop' && (n.manner === 'stop' || n.manner === 'affr') && Ph.phonemeKey(s) !== Ph.phonemeKey(n)) stopStop = true;
+      }
+    }
+    let run = 0; for (const s of w) { if (isC(s) && !s.syl) { run++; maxCl = Math.max(maxCl, run); } else run = 0; }
+    if (isObs(w[0]) && isObs(w[1]) && w.length > 2) initCl = true;
+    if (isC(w[0]) && w[0].place === 'alv' && w[0].manner === 'fric' && isC(w[1]) && !w[1].syl) initSC = true;
+    const n = w.length;
+    if (n > 2 && isC(w[n - 1]) && isC(w[n - 2]) && !w[n - 1].syl && !w[n - 2].syl) finCl = true;
+    finals.push(w[n - 1]);
+    if (isV(w[n - 1]) && !w[n - 1].stress && !w[n - 1].long && w.filter(isNuc).length > 1) finV = true;
+    if (w.filter(isNuc).length >= 3) longW = true;
+  }
+  let common = null, cm = -1;
+  for (const [k, n] of vowelCount) { const s = invMap.get(k).seg; if (!s.long && !s.nas && n > cm) { cm = n; common = s; } }
+  common = common ? Object.assign(clone(common), { stress: false }) : { t: 'V', h: 3, b: 'c', r: false };
+  return {
+    inv: [...invMap.values()].map(x => Object.assign(clone(x.seg), { stress: false, _n: x.n })),
+    invMap, finals, hasGeminates: gem, clusterNasalStop: nasStop, clusterStopStop: stopStop, maxCluster: maxCl,
+    initialClusters: initCl, initialSC: initSC, finalClusters: finCl, commonVowel: common, diphthongs: diph,
+    unstressedFull: unstFull, finalVowels: finV, longWords: longW, hasBackVowels: back, vowelNasalCoda: vnc, hiatus,
+    stressRule: L.stressRule,
+    finalCRatio: finals.filter(s => isC(s)).length / Math.max(1, finals.length),
+  };
+}
+
+function ruleNotation(rule, S) {
+  if (rule.notation) return rule.notation;
+  const src = [], dst = [];
+  for (const s of S.inv) {
+    if (!rule.target(s)) continue;
+    const r = rule.change(clone(s), [s], 0);
+    src.push(Ph.phonemeKey(s));
+    dst.push(r === null ? '∅' : Array.isArray(r) ? r.map(Ph.phonemeKey).join('') : Ph.phonemeKey(r));
+  }
+  return `${src.join(' ')} > ${dst.join(' ')}${rule.envText ? ' / ' + rule.envText : ''}`;
+}
+
+// ---------- applying one regular sound change ----------
+function previewRule(L, rule) {
+  let affected = 0; const before = new Map(); const after = new Map();
+  for (const e of L.entries.values()) {
+    const k0 = key(e.form); before.set(k0, (before.get(k0) || 0) + 1);
+    const out = rule.applyWord(e.form);
+    const k1 = key(out);
+    if (k1 !== k0) affected++;
+    after.set(k1, (after.get(k1) || 0) + 1);
+  }
+  const homBefore = [...before.values()].reduce((s, n) => s + n - 1, 0);
+  const homAfter = [...after.values()].reduce((s, n) => s + n - 1, 0);
+  return { affected, newHomophones: Math.max(0, homAfter - homBefore) };
+}
+
+function applyRule(L, rule, gen, rng, irregularity) {
+  const examples = [], exceptions = [];
+  let affected = 0;
+  for (const e of L.entries.values()) {
+    let out = rule.applyWord(e.form);
+    if (out === e.form) continue;
+    out = out.map(clone);
+    if (!out.some(isNuc)) continue; // never leave a word with no vowel
+    Ph.applyStress(out, rule.newStressRule || L.stressRule);
+    const before = ipa(e.form), after = ipa(out);
+    if (before === after) { e.form = out; continue; }
+    if (irregularity > 0 && rng() < irregularity) { exceptions.push(e.gloss); continue; }
+    e.form = out; affected++;
+    e.history.push({ gen, ipa: after, note: rule.name, origin: e.origin, sound: true });
+    if (examples.length < 4) examples.push({ gloss: e.gloss, from: before, to: after });
+  }
+  if (rule.newStressRule) L.stressRule = rule.newStressRule;
+  return { affected, examples, exceptions };
+}
+
+function soundChangeStep(L, gen, rng, opts, momentum, recent) {
+  const events = [];
+  const n = poisson(rng, opts.rate);
+  for (let k = 0; k < n; k++) {
+    const S = summarize(L);
+    const N = L.entries.size || 1;
+    let segTotal = 0; for (const e of L.entries.values()) segTotal += e.form.length;
+    const avgLen = segTotal / N;
+    // words that are already short resist further loss; long words invite it
+    const erosionF = Math.max(0.04, Math.min(1.6, (avgLen - 2.6) / 2.4));
+    const epenF = Math.max(0.3, Math.min(3, 4.5 / avgLen));
+    const cands = [];
+    for (const c of CATALOG) {
+      if (c.id === 'stress-shift' && L.stressRule === 'free' && rng() < 0.5) continue;
+      const rule = c.build(S, rng);
+      if (!rule) continue;
+      const pv = previewRule(L, rule);
+      if (pv.affected === 0) continue;
+      let w = c.weight;
+      w *= 1 + 0.5 * (momentum[c.family] || 0);           // drift: a language keeps going in the same direction
+      w *= Math.exp(-8 * pv.newHomophones / N);           // functional load: mergers that wreck many words are rarer
+      w *= Math.min(1, 0.25 + pv.affected / (N * 0.15));  // changes with almost no targets are less noticeable
+      if (c.family === 'erosion') w *= erosionF;
+      if (c.family === 'epenthesis') w *= epenF;
+      const ago = recent.get(c.id);
+      if (ago != null) w *= ago < 1 ? 0.1 : ago < 5 ? 0.35 : 1; // the same change rarely recurs soon
+      cands.push({ w, rule, family: c.family, pv });
+    }
+    const ch = weighted(rng, cands);
+    if (!ch) break;
+    const notation = ruleNotation(ch.rule, S);
+    const res = applyRule(L, ch.rule, gen, rng, opts.irregularity);
+    if (!res.affected) continue;
+    momentum[ch.family] = (momentum[ch.family] || 0) + 1;
+    recent.set(ch.rule.id, 0);
+    events.push({ gen, kind: 'sound', id: ch.rule.id, family: ch.family, name: ch.rule.name, desc: ch.rule.desc, notation, ...res });
+  }
+  for (const f of Object.keys(momentum)) momentum[f] *= 0.7;
+  for (const [k, v] of recent) recent.set(k, v + 1);
+  return events;
+}
+
+// ---------- coining and borrowing words ----------
+function coinWord(L, rng) {
+  const S = summarize(L);
+  const entries = [...L.entries.values()];
+  const tmpl = pick(rng, entries).form;
+  const C = S.inv.filter(s => isC(s) && !s.syl), Vw = S.inv.filter(isV);
+  const wC = C.map(s => ({ s, w: s._n })), wV = Vw.map(s => ({ s, w: s._n }));
+  const out = tmpl.map(s => {
+    const src = isV(s) ? wV : wC;
+    if (!src.length) return clone(s);
+    const x = clone(weighted(rng, src).s); delete x._n; x.stress = false; return x;
+  });
+  return Ph.applyStress(out, L.stressRule === 'free' ? 'free' : L.stressRule);
+}
+
+function makeSuffix(L, rng) {
+  const S = summarize(L);
+  const pref = ['k', 'l', 'n', 't', 'ʦ', 'r', 's', 'ɾ'];
+  const cs = S.inv.filter(x => isC(x) && !x.syl && pref.includes(Ph.phonemeKey(x)));
+  const c = cs.length ? clone(pick(rng, cs)) : clone(S.inv.find(x => isC(x) && !x.syl) || { t: 'C', place: 'alv', manner: 'lat', voice: true });
+  delete c._n; c.stress = false;
+  const v = clone(S.commonVowel);
+  const vs = S.inv.filter(x => isV(x) && !x.long && !x.nas);
+  const v2 = vs.length ? Object.assign(clone(pick(rng, vs)), { stress: false }) : clone(v); delete v2._n;
+  const segs = S.finalCRatio > 0.4 ? [v2, c] : [v2, c, v];
+  return { segs, ipa: Ph.render(segs, { noStress: true }) };
+}
+
+function adaptLoan(donorForm, L, rng, keepForeign) {
+  const S = summarize(L);
+  const tgt = S.inv;
+  let out = [];
+  const foreign = [];
+  for (const s of donorForm) {
+    const k = Ph.phonemeKey(s);
+    if (S.invMap.has(k)) { out.push(clone(s)); continue; }
+    if (rng() < keepForeign) { out.push(clone(s)); foreign.push(k); continue; }
+    let best = null, bd = 1e9;
+    for (const t of tgt) { const d = Ph.distance(s, t); if (d < bd) { bd = d; best = t; } }
+    if (best && bd < 50) { const b = clone(best); delete b._n; b.stress = s.stress; out.push(b); }
+    else if (isNuc(s)) out.push(clone(S.commonVowel));
+  }
+  // phonotactic repair
+  const v = () => clone(S.commonVowel);
+  if (S.finalCRatio < 0.05 && isC(out[out.length - 1])) out.push(v());
+  if (S.maxCluster <= 1) {
+    const o = []; for (let i = 0; i < out.length; i++) { o.push(out[i]); if (isC(out[i]) && !out[i].syl && isC(out[i + 1]) && !out[i + 1].syl) o.push(v()); } out = o;
+  }
+  if (!out.some(isNuc)) out.push(v());
+  if (L.stressRule === 'free' && !out.some(s => s.stress)) Ph.applyStress(out, 'penult');
+  Ph.applyStress(out, L.stressRule);
+  return { form: out, foreign };
+}
+
+function lexicalStep(L, gen, rng, opts, contact) {
+  const events = [];
+  const homo = new Map();
+  for (const e of L.entries.values()) { const k = key(e.form); if (!homo.has(k)) homo.set(k, []); homo.get(k).push(e.gloss); }
+  const I = contact ? contact.intensity : 0;
+  const donor = contact ? contact.donor : null;
+  const loanScale = contact && contact.kind === 'shift' ? 0.35 : 1;
+
+  const replace = (e, homophoneWith) => {
+    const opts2 = [];
+    const de = donor && donor.entries.get(e.gloss);
+    if (de) opts2.push({ w: I * e.borrow * 8 * loanScale, type: 'loan' });
+    const paths = D.PATHWAYS.filter(([src, tgt]) => tgt === e.gloss && L.entries.has(src));
+    if (paths.length) opts2.push({ w: 1.2, type: 'shift', path: pick(rng, paths) });
+    const comp = D.COMPOUNDS[e.gloss];
+    if (comp && comp.every(p => L.entries.has(p))) opts2.push({ w: 0.7, type: 'compound', parts: comp });
+    if (['body', 'animal', 'nature', 'kin', 'material', 'quality'].includes(e.field)) opts2.push({ w: 1.1, type: 'derived' });
+    opts2.push({ w: 0.2, type: 'coined' });
+    const ch = weighted(rng, opts2);
+    const old = ipa(e.form);
+    if (ch.type === 'shift' && ipa(L.entries.get(ch.path[0]).form) === old) return;
+    if (ch.type === 'loan' && e.origin.type === 'loan' && e.origin.source === donor.short && gen - e.origin.gen < 6) return;
+    const why = homophoneWith ? ` (its old word ${old} had become identical to the word for ‘${homophoneWith}’)` : '';
+    let note, origin, form;
+    if (ch.type === 'loan') {
+      const a = adaptLoan(de.form, L, rng, contact.keepForeign);
+      form = a.form; origin = { type: 'loan', gen, source: donor.short, sourceForm: ipa(de.form) };
+      note = `borrowed from ${donor.short} ${ipa(de.form)}`;
+      events.push({ gen, kind: 'loan', gloss: e.gloss, from: old, to: ipa(form), source: donor.short, sourceForm: ipa(de.form), foreign: a.foreign, replaced: true, why });
+    } else if (ch.type === 'shift') {
+      const [src, , kind] = ch.path;
+      form = L.entries.get(src).form.map(clone); origin = { type: 'shift', gen, from: src, kind };
+      note = `the word for ‘${src}’ took over this meaning (${kind})`;
+      events.push({ gen, kind: 'shift', gloss: e.gloss, from: old, to: ipa(form), src, pathway: kind, why });
+    } else if (ch.type === 'compound') {
+      form = [...L.entries.get(ch.parts[0]).form, ...L.entries.get(ch.parts[1]).form].map(clone).map(s => Object.assign(s, { stress: false }));
+      Ph.applyStress(form, L.stressRule === 'free' ? 'free' : L.stressRule);
+      origin = { type: 'compound', gen, parts: ch.parts };
+      note = `new compound of ‘${ch.parts[0]}’ + ‘${ch.parts[1]}’`;
+      events.push({ gen, kind: 'compound', gloss: e.gloss, from: old, to: ipa(form), parts: ch.parts, why });
+    } else if (ch.type === 'derived') {
+      if (!L.suffix) L.suffix = makeSuffix(L, rng);
+      form = [...e.form.map(clone), ...L.suffix.segs.map(clone)].map(s => Object.assign(s, { stress: false }));
+      if (L.stressRule === 'free') { const nuc = Ph.nucleusIdx(e.form); const st = e.form.findIndex(s => s.stress); if (st >= 0) form[st].stress = true; }
+      Ph.applyStress(form, L.stressRule);
+      origin = { type: 'derived', gen, base: old, suffix: L.suffix.ipa };
+      note = `the diminutive ${old} + -${L.suffix.ipa} replaced the plain word`;
+      events.push({ gen, kind: 'derived', gloss: e.gloss, from: old, to: ipa(form), suffix: L.suffix.ipa, why });
+    } else {
+      form = coinWord(L, rng); origin = { type: 'coined', gen };
+      note = 'replaced by a new word of unknown origin';
+      events.push({ gen, kind: 'coined', gloss: e.gloss, from: old, to: ipa(form), why });
+    }
+    e.form = form; e.origin = origin;
+    e.history.push({ gen, ipa: ipa(form), note, origin, replaced: old });
+  };
+
+  for (const e of shuffle(rng, [...L.entries.values()])) {
+    let r = opts.lexRate * (1.7 - 1.6 * e.stab);
+    const k = key(e.form);
+    const others = (homo.get(k) || []).filter(g => g !== e.gloss);
+    if (others.length) r *= 2.5;
+    if (donor && donor.entries.has(e.gloss)) r += I * e.borrow * 0.22 * loanScale;
+    const last = e.history[e.history.length - 1];
+    if (last.replaced && gen - last.gen < 3) continue; // a fresh word is not replaced again right away
+    if (rng() < r) replace(e, others[0]);
+  }
+
+  // new concepts arriving with contact (or, rarely, invented at home)
+  const allGlosses = new Set([...(donor ? donor.entries.keys() : []), ...Object.keys(D.MEANINGS)]);
+  for (const g of allGlosses) {
+    if (L.entries.has(g)) continue;
+    const mi = meaningInfo(g);
+    const de = donor && donor.entries.get(g);
+    if (de && rng() < I * mi.borrow * 0.6 * (contact.kind === 'shift' ? 0.6 : 1)) {
+      const a = adaptLoan(de.form, L, rng, contact.keepForeign);
+      L.entries.set(g, newEntry(g, a.form, { type: 'loan', gen, source: donor.short, sourceForm: ipa(de.form), newConcept: true }, gen, `borrowed from ${donor.short} ${ipa(de.form)} along with the thing itself`));
+      events.push({ gen, kind: 'loan', gloss: g, to: ipa(a.form), source: donor.short, sourceForm: ipa(de.form), foreign: a.foreign, newConcept: true });
+    } else if (D.MEANINGS[g] && rng() < 0.006) {
+      const comp = D.COMPOUNDS[g];
+      if (comp && comp.every(p => L.entries.has(p))) {
+        const form = [...L.entries.get(comp[0]).form, ...L.entries.get(comp[1]).form].map(clone).map(s => Object.assign(s, { stress: false }));
+        Ph.applyStress(form, L.stressRule === 'free' ? 'free' : L.stressRule);
+        L.entries.set(g, newEntry(g, form, { type: 'compound', gen, parts: comp, newConcept: true }, gen, `new word for a new thing: ‘${comp[0]}’ + ‘${comp[1]}’`));
+        events.push({ gen, kind: 'compound', gloss: g, to: ipa(form), parts: comp, newConcept: true });
+      }
+    }
+  }
+  return events;
+}
+
+// ---------- substrate / language-shift effects on sound ----------
+function substrateStep(L, gen, rng, contact) {
+  const events = [];
+  if (rng() > contact.intensity * 0.55) return events;
+  const S = summarize(L), DS = summarize(contact.donor);
+  const opts = [];
+  if (contact.donor.stressRule !== 'free' && contact.donor.stressRule !== L.stressRule) opts.push({ w: 1, type: 'stress' });
+  const missing = S.inv.filter(s => !DS.invMap.has(Ph.phonemeKey(s)) && s._n >= 2);
+  if (missing.length) opts.push({ w: 3, type: 'merge' });
+  if (S.inv.some(s => isV(s) && s.long) && !DS.inv.some(s => isV(s) && s.long)) opts.push({ w: 1, type: 'length' });
+  const ch = weighted(rng, opts);
+  if (!ch) return events;
+  let rule;
+  if (ch.type === 'stress') {
+    const r = contact.donor.stressRule;
+    rule = { id: 'contact-stress', name: `Stress pattern copied from ${contact.donor.short}`, desc: `Speakers shifting from ${contact.donor.short} carry over its stress on the ${{ initial: 'first', penult: 'second-to-last', final: 'last' }[r]} syllable.`, notation: `stress > ${r}`, newStressRule: r, applyWord: w => Ph.applyStress(w.map(clone), r) };
+  } else if (ch.type === 'length') {
+    rule = { id: 'contact-length', name: `Vowel length lost under ${contact.donor.short} influence`, desc: `${contact.donor.short} has no long vowels, and the shifting speakers do not keep the distinction.`, notation: 'Vː > V', applyWord: w => w.some(s => isV(s) && s.long) ? w.map(s => isV(s) && s.long ? Object.assign(clone(s), { long: false }) : s) : w };
+  } else {
+    const m = pick(rng, missing);
+    const mk = Ph.phonemeKey(m);
+    let best = null, bd = 1e9; for (const t of DS.inv) { const d = Ph.distance(m, t); if (d < bd) { bd = d; best = t; } }
+    if (!best || bd > 6) return events;
+    const bk = Ph.phonemeKey(best);
+    rule = { id: 'contact-merger', name: `${mk} replaced by ${bk}`, desc: `${contact.donor.short} has no ${mk}. Shifting speakers substitute their own ${bk}, and the substitution spreads to the whole community.`, notation: `${mk} > ${bk}`, applyWord: w => w.some(s => Ph.phonemeKey(s) === mk) ? w.map(s => Ph.phonemeKey(s) === mk ? Object.assign(clone(best), { stress: s.stress, _n: undefined }) : s) : w };
+  }
+  const res = applyRule(L, rule, gen, rng, 0);
+  if (res.affected) events.push({ gen, kind: 'sound', contact: true, id: rule.id, family: 'contact', name: rule.name, desc: rule.desc, notation: rule.notation, ...res });
+  return events;
+}
+
+// ---------- snapshots ----------
+function snapshot(L, gen) {
+  const S = summarize(L);
+  const words = {};
+  const comp = { inherited: 0, derived: 0, shift: 0, compound: 0, loan: 0, coined: 0 };
+  for (const e of L.entries.values()) { words[e.gloss] = { ipa: ipa(e.form), origin: e.origin.type }; comp[e.origin.type]++; }
+  return { gen, words, inventory: S.inv.map(s => ({ key: Ph.phonemeKey(s), seg: s, n: s._n })), stressRule: L.stressRule, comp };
+}
+
+// ---------- main entry ----------
+function simulate(cfg) {
+  const rng = makeRng(cfg.seed + '|target');
+  const drng = makeRng(cfg.seed + '|donor');
+  const opts = { rate: cfg.rate, irregularity: cfg.irregularity, lexRate: cfg.lexRate };
+  const startSpec = cfg.start.random ? randomLanguage(makeRng(cfg.seed + '|gen-target'), cfg.start.name) : cfg.start;
+  const L = makeLanguage(startSpec, rng);
+  let Dn = null;
+  if (cfg.contact && cfg.contact.enabled) {
+    const ds = cfg.contact.donor.random ? randomLanguage(makeRng(cfg.seed + '|gen-donor'), cfg.contact.donor.name) : cfg.contact.donor;
+    Dn = makeLanguage(ds, drng);
+  }
+  const out = {
+    target: { name: L.name, short: L.short, problems: L.problems, snapshots: [snapshot(L, 0)], events: [], startText: startSpec.text },
+    donor: Dn ? { name: Dn.name, short: Dn.short, problems: Dn.problems, snapshots: [snapshot(Dn, 0)], events: [], startText: (cfg.contact.donor.random ? null : cfg.contact.donor.text) } : null,
+    windows: (cfg.contact && cfg.contact.enabled) ? cfg.contact.windows : [],
+  };
+  const mom = {}, dmom = {};
+  const recent = new Map(), drecent = new Map();
+  for (let gen = 1; gen <= cfg.centuries; gen++) {
+    const ev = soundChangeStep(L, gen, rng, opts, mom, recent);
+    let contact = null;
+    if (Dn) {
+      const active = cfg.contact.windows.filter(w => gen >= w.from && gen <= w.to);
+      if (active.length) {
+        const w = active.reduce((a, b) => (b.intensity > a.intensity ? b : a));
+        contact = { donor: Dn, intensity: w.intensity, kind: w.kind, keepForeign: w.kind === 'borrowing' ? Math.pow(w.intensity, 2) * 0.6 : 0.05 };
+      }
+    }
+    ev.push(...lexicalStep(L, gen, rng, opts, contact));
+    if (contact && contact.kind === 'shift') ev.push(...substrateStep(L, gen, rng, contact));
+    out.target.events.push(...ev);
+    out.target.snapshots.push(snapshot(L, gen));
+    if (Dn) {
+      if (cfg.contact.evolves) {
+        const dev = soundChangeStep(Dn, gen, drng, opts, dmom, drecent);
+        dev.push(...lexicalStep(Dn, gen, drng, opts, null));
+        out.donor.events.push(...dev);
+      }
+      out.donor.snapshots.push(snapshot(Dn, gen));
+    }
+  }
+  out.target.entries = [...L.entries.values()].map(e => ({ gloss: e.gloss, field: e.field, origin: e.origin, history: e.history }));
+  if (Dn) out.donor.entries = [...Dn.entries.values()].map(e => ({ gloss: e.gloss, field: e.field, origin: e.origin, history: e.history }));
+  return out;
+}
+
+const API = { simulate, parseLexicon, randomLanguage, makeRng, summarize, makeLanguage };
+if (typeof module !== 'undefined') module.exports = API; else window.Panini = API;

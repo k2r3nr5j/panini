@@ -1,0 +1,2726 @@
+<meta charset="utf-8">
+<title>Panini</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gentium+Book+Plus:ital,wght@0,400;0,700;1,400;1,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a philologist's workbench. Setup rail on the left, a century scrubber across the top of the
+   results, and the lexicon / rule log / sound chart below it. IPA is always set in Gentium. */
+:root {
+  --bg: #f4f5f8; --surface: #ffffff; --sunk: #eceef3; --ink: #1a1e29; --muted: #5b6272; --faint: #8a90a0;
+  --rule: #dde1e9; --accent: #3445c4; --accent-soft: #e6e9fb; --accent-ink: #ffffff; --warn: #a15c00;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300;
+  --f-ipa: "Gentium Book Plus", "Charis SIL", "Doulos SIL", "Noto Serif", Georgia, serif;
+  --f-ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111319; --surface: #191c24; --sunk: #21252f; --ink: #e7e9ef; --muted: #a0a7b6; --faint: #737a8a;
+  --rule: #2c313d; --accent: #8d9cff; --accent-soft: #262c4d; --accent-ink: #111319; --warn: #e3a14a;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #111319; --surface: #191c24; --sunk: #21252f; --ink: #e7e9ef; --muted: #a0a7b6; --faint: #737a8a;
+  --rule: #2c313d; --accent: #8d9cff; --accent-soft: #262c4d; --accent-ink: #111319; --warn: #e3a14a;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.5 var(--f-ui); }
+.wrap { max-width: 1320px; margin: 0 auto; padding-block: 20px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.ipa { font-family: var(--f-ipa); font-size: 1.12em; letter-spacing: 0.01em; }
+.mono { font-family: var(--f-mono); font-size: 0.92em; }
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+header.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 20px; margin-bottom: 18px; }
+header.top h1 { font-family: var(--f-ipa); font-weight: 700; font-size: 2.3rem; line-height: 1; letter-spacing: -0.01em; }
+header.top h1 span { font-weight: 400; font-style: italic; color: var(--muted); font-size: 0.55em; margin-left: 6px; }
+header.top p { margin: 0; color: var(--muted); max-width: 70ch; }
+
+.layout { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; }
+.setup { padding: 16px; display: flex; flex-direction: column; gap: 18px; }
+@media (min-width: 901px) { .setup { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); max-height: calc(100vh - 24px); overflow: auto; } }
+.setup section { display: flex; flex-direction: column; gap: 10px; }
+.setup section + section { border-top: 1px solid var(--rule); padding-top: 16px; }
+.eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+label.f { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+label.f > span.row { display: flex; justify-content: space-between; gap: 8px; }
+label.f output { color: var(--ink); font-variant-numeric: tabular-nums; }
+input[type=text], input[type=number], select, textarea { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 6px 8px; color: var(--ink); width: 100%; min-width: 0; }
+textarea { font-family: var(--f-ipa); font-size: 15px; line-height: 1.45; min-height: 150px; resize: vertical; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+input[type=checkbox] { accent-color: var(--accent); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.check { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+.btn { border: 1px solid var(--rule); background: var(--surface); border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; padding: 9px 12px; }
+.btn.primary:disabled { opacity: 0.6; cursor: progress; }
+.btn.small { font-size: 12px; padding: 3px 8px; }
+.inline { display: flex; gap: 8px; align-items: center; }
+.hint { font-size: 12px; color: var(--faint); margin: 0; }
+details.help summary { cursor: pointer; font-size: 12px; color: var(--accent); }
+details.help div { font-size: 12px; color: var(--muted); padding-top: 6px; }
+details.help code { font-family: var(--f-ipa); font-size: 14px; color: var(--ink); }
+.problems { font-size: 12px; color: var(--warn); margin: 0; padding-left: 16px; }
+.period { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; padding: 10px; background: var(--sunk); border-radius: 8px; }
+.period .full { grid-column: 1 / -1; }
+.period-head { display: flex; justify-content: space-between; align-items: center; grid-column: 1 / -1; font-size: 12px; font-weight: 600; }
+
+.results { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.scrub { padding: 14px 16px 12px; }
+.scrub-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; }
+.scrub-head h2 { font-size: 1.15rem; font-weight: 600; }
+.scrub-head h2 small { font-weight: 400; color: var(--muted); font-size: 0.8em; }
+.ticks { position: relative; height: 38px; margin-top: 10px; display: flex; align-items: flex-end; gap: 2px; cursor: pointer; }
+.ticks .t { flex: 1; background: var(--rule); border-radius: 2px 2px 0 0; min-height: 3px; position: relative; }
+.ticks .t.past { background: color-mix(in srgb, var(--accent) 45%, var(--rule)); }
+.ticks .t.sel { background: var(--accent); }
+.ticks .t.contact::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 3px; background: var(--s2); border-radius: 2px; }
+.scrub input[type=range] { margin-top: 10px; }
+.legend-line { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.legend-line i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+.stats { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.stats b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--rule); padding: 0 8px; overflow-x: auto; }
+.tabs button { border: 0; background: none; padding: 10px 12px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.tabs button[aria-selected=true] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+.tabpanel { padding: 14px 16px 18px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 12px; }
+.toolbar input[type=text] { max-width: 240px; }
+.toolbar select { width: auto; }
+
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th { text-align: left; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 6px 10px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+td { padding: 6px 10px; border-bottom: 1px solid var(--rule); vertical-align: baseline; }
+tr.word { cursor: pointer; }
+tr.word:hover td { background: var(--sunk); }
+tr.word.open td { background: var(--accent-soft); }
+td.gloss { font-weight: 500; white-space: nowrap; }
+td.start { color: var(--muted); }
+td .arrow { color: var(--faint); }
+td.now .ipa { font-size: 1.22em; }
+.changed-now { box-shadow: inset 0 -2px 0 var(--accent); }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.chip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+tr.detail td { background: var(--surface); padding: 4px 10px 14px 24px; }
+.hist { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--rule); }
+.hist li { position: relative; padding: 4px 0 4px 16px; display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 2px 12px; }
+.hist li::before { content: ""; position: absolute; left: -5px; top: 12px; width: 8px; height: 8px; border-radius: 50%; background: var(--surface); border: 2px solid var(--faint); }
+.hist li.rep::before { border-color: var(--s2); background: var(--s2); }
+.hist li.future { opacity: 0.38; }
+.hist .when { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.hist .what { font-size: 12.5px; color: var(--muted); }
+
+.events { display: flex; flex-direction: column; gap: 0; }
+.century { padding: 10px 0 4px; }
+.century + .century { border-top: 1px solid var(--rule); }
+.century h3 { font-size: 13px; font-weight: 600; margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+.century h3 span { font-weight: 400; color: var(--faint); }
+.ev { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 2px 14px; padding: 6px 0; }
+@media (max-width: 560px) { .ev { grid-template-columns: minmax(0, 1fr); } }
+.ev .kind { font-size: 12px; color: var(--muted); display: flex; align-items: baseline; gap: 6px; }
+.ev .kind i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; flex: none; transform: translateY(-1px); }
+.ev .name { font-weight: 600; }
+.ev .notation { font-family: var(--f-ipa); font-size: 15px; background: var(--sunk); border-radius: 5px; padding: 1px 7px; display: inline-block; margin: 3px 0; overflow-wrap: anywhere; }
+.ev .desc { color: var(--muted); font-size: 13px; }
+.ev .ex { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.ev .ex span { white-space: nowrap; margin-right: 12px; }
+
+.charts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); gap: 24px; }
+@media (max-width: 1100px) { .charts { grid-template-columns: minmax(0, 1fr); } }
+.ctable th, .ctable td { text-align: center; padding: 4px 6px; }
+.ctable th.rowh { text-align: left; }
+.ctable td { font-family: var(--f-ipa); font-size: 17px; min-width: 44px; }
+.ctable td span { display: inline-block; margin: 0 2px; }
+.ctable td span.new { color: var(--accent); font-weight: 700; }
+.lost { margin-top: 12px; font-size: 13px; color: var(--muted); }
+.lost .ipa { text-decoration: line-through; text-decoration-color: var(--faint); margin-right: 8px; }
+.vgrid { display: grid; grid-template-columns: 64px repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--rule); }
+.vgrid > div { border-bottom: 1px solid var(--rule); padding: 6px; font-family: var(--f-ipa); font-size: 17px; min-height: 36px; }
+.vgrid > div.h { font-family: var(--f-ui); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; }
+.vgrid span { margin-right: 8px; display: inline-block; }
+.vgrid span.new { color: var(--accent); font-weight: 700; }
+h3.sub { font-size: 13px; font-weight: 600; margin: 0 0 8px; }
+
+.chart-wrap { position: relative; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+.chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.chart-legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+svg.area { width: 100%; height: auto; display: block; }
+svg.area text { fill: var(--muted); font: 11px var(--f-ui); }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); min-width: 150px; z-index: 2; }
+.tip b { display: block; margin-bottom: 4px; }
+.tip div { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+.tip i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; margin-right: 6px; }
+
+.empty { color: var(--muted); padding: 20px 0; }
+.say { border: 1px solid var(--rule); background: var(--surface); color: var(--muted); width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; padding: 0; cursor: pointer; vertical-align: -5px; margin-left: 6px; flex: none; }
+.say:hover, .say.playing { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+.say svg { width: 10px; height: 10px; display: block; }
+.foot { margin-top: 22px; font-size: 12px; color: var(--faint); max-width: 90ch; }
+.foot a { color: var(--accent); }
+.busy { opacity: 0.55; transition: opacity 0.15s; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <h1>Pāṇini <span>a sound change simulator</span></h1>
+    <p>Start from a vocabulary, then watch it change century by century. Each sound change applies to every word at once, the way regular sound change does. Words also get replaced, borrowed and shifted in meaning.</p>
+  </header>
+
+  <div class="layout">
+    <aside class="panel setup" aria-label="Simulation setup">
+      <section>
+        <div class="eyebrow">Starting language</div>
+        <label class="f">Start from
+          <select id="startPreset">
+            <option value="pie">Proto-Indo-European (simplified)</option>
+            <option value="latin">Classical Latin</option>
+            <option value="random">A new random language</option>
+            <option value="custom">My own word list</option>
+          </select>
+        </label>
+        <label class="f">Name <input type="text" id="startName"></label>
+        <label class="f">Words, one per line as meaning = form
+          <textarea id="startText" spellcheck="false"></textarea>
+        </label>
+        <ul class="problems" id="startProblems" hidden></ul>
+        <details class="help"><summary>How to write words</summary><div>
+          Forms are IPA. Some extra conventions are accepted:
+          <code>h₁ h₂ h₃</code> (or <code>h1 h2 h3</code>) for PIE laryngeals,
+          <code>ḱ ǵ</code> for palatovelars, an acute accent (<code>é</code>) for stress,
+          a macron (<code>ē</code>) or <code>ː</code> for long vowels, and a ring below
+          (<code>r̥ m̥</code>) for syllabic resonants. Write affricates as <code>ʦ ʧ</code> or with a tie bar
+          (<code>t͡s</code>). Plain <code>ts</code> is read as two sounds. Meanings outside the built-in list
+          are treated as everyday vocabulary.
+        </div></details>
+      </section>
+
+      <section>
+        <div class="eyebrow">Simulation</div>
+        <div class="two">
+          <label class="f">Centuries <input type="number" id="centuries" min="1" max="80" value="25"></label>
+          <label class="f">Seed
+            <span class="inline"><input type="text" id="seed" value="panini"><button class="btn small" id="reseed" type="button" title="Pick a new random seed">New</button></span>
+          </label>
+        </div>
+        <label class="f"><span class="row">Sound changes per century <output id="rateOut"></output></span>
+          <input type="range" id="rate" min="0.5" max="5" step="0.5" value="1.5"></label>
+        <label class="f"><span class="row">Words that escape a change <output id="irrOut"></output></span>
+          <input type="range" id="irr" min="0" max="0.2" step="0.01" value="0.03"></label>
+        <p class="hint">Real sound change is mostly regular, but some words get left behind as exceptions (lexical diffusion).</p>
+        <label class="f"><span class="row">Word replacement <output id="lexOut"></output></span>
+          <input type="range" id="lex" min="0" max="0.04" step="0.002" value="0.01"></label>
+      </section>
+
+      <section>
+        <div class="eyebrow">Contact language</div>
+        <label class="check"><input type="checkbox" id="contactOn" checked> Add a contact language</label>
+        <div id="contactBox" style="display:flex;flex-direction:column;gap:10px">
+          <label class="f">Contact language
+            <select id="donorPreset">
+              <option value="latin">Classical Latin</option>
+              <option value="pie">Proto-Indo-European (simplified)</option>
+              <option value="random">A new random language</option>
+              <option value="custom">My own word list</option>
+            </select>
+          </label>
+          <label class="f">Name <input type="text" id="donorName"></label>
+          <label class="f">Words <textarea id="donorText" spellcheck="false" style="min-height:110px"></textarea></label>
+          <ul class="problems" id="donorProblems" hidden></ul>
+          <label class="check"><input type="checkbox" id="donorEvolves" checked> The contact language changes over time too</label>
+          <div id="periods" style="display:flex;flex-direction:column;gap:8px"></div>
+          <button class="btn small" id="addPeriod" type="button" style="align-self:flex-start">Add a contact period</button>
+          <p class="hint"><b>Borrowing</b>: a prestige language lends words, mostly cultural vocabulary, and at high intensity its sounds come in with the loans. <b>Language shift</b>: its speakers switch to your language and carry over their own sound system and stress, with fewer loans.</p>
+        </div>
+      </section>
+
+      <button class="btn primary" id="run" type="button">Run simulation</button>
+    </aside>
+
+    <main class="results" id="results">
+      <div class="panel scrub">
+        <div class="scrub-head">
+          <h2 id="selTitle">Century 0</h2>
+          <div class="inline">
+            <button class="btn small" id="prev" type="button" aria-label="Previous century">◀</button>
+            <button class="btn small" id="next" type="button" aria-label="Next century">▶</button>
+          </div>
+        </div>
+        <div class="ticks" id="ticks" aria-hidden="true"></div>
+        <input type="range" id="gen" min="0" max="25" value="25" aria-label="Century shown">
+        <div class="legend-line"><span><i style="background:var(--accent)"></i>Bar height: changes in that century</span><span id="contactLegend"><i style="background:var(--s2)"></i>Contact period</span></div>
+        <div class="stats" id="stats"></div>
+      </div>
+
+      <div class="panel">
+        <div class="tabs" role="tablist">
+          <button role="tab" data-tab="words" aria-selected="true">Words</button>
+          <button role="tab" data-tab="changes" aria-selected="false">Changes</button>
+          <button role="tab" data-tab="sounds" aria-selected="false">Sounds</button>
+          <button role="tab" data-tab="origins" aria-selected="false">Where words come from</button>
+          <button role="tab" data-tab="donor" aria-selected="false" id="donorTab">Contact language</button>
+        </div>
+        <div class="tabpanel" id="tab-words"></div>
+        <div class="tabpanel" id="tab-changes" hidden></div>
+        <div class="tabpanel" id="tab-sounds" hidden></div>
+        <div class="tabpanel" id="tab-origins" hidden></div>
+        <div class="tabpanel" id="tab-donor" hidden></div>
+      </div>
+
+      <p class="foot">Panini draws each change from a catalog of about 50 change types that are common in recorded language histories, weighted by what the language currently has. A language tends to keep changing in the same direction, mergers that would create many homophones are less likely, and short words resist further loss. Meaning pathways and the idea that homophones drive replacement are adapted from the MIT-licensed <a href="https://pypi.org/project/conlang/" target="_blank" rel="noopener">conlang</a> package. Stability and borrowability values are rough approximations of Swadesh-list stability studies and the World Loanword Database. The ▶ buttons use a small formant synthesizer built from the same sound features, so it can pronounce any sound the simulation produces. It sounds robotic on purpose. Its formant values are adapted from conlang's synthesizer. This is a toy model: it simulates citation forms, not grammar.</p>
+    </main>
+  </div>
+</div>
+
+<script>/* phonology.js */
+(function () {
+// Panini — phonology: feature-based segments, IPA parsing and rendering.
+// Every word is an array of segment objects. Sound changes edit features, then the
+// segment is re-rendered to IPA, so a change written once applies to every sound it fits.
+
+const P = {};
+
+P.PLACES = ['lab', 'labdent', 'dent', 'alv', 'post', 'retro', 'pal', 'vel', 'uvu', 'phar', 'glot'];
+P.PLACE_NAMES = { lab: 'Bilabial', labdent: 'Labiodental', dent: 'Dental', alv: 'Alveolar', post: 'Postalveolar', retro: 'Retroflex', pal: 'Palatal', vel: 'Velar', uvu: 'Uvular', phar: 'Pharyngeal', glot: 'Glottal' };
+P.MANNERS = ['stop', 'affr', 'fric', 'latfric', 'nasal', 'trill', 'tap', 'lat', 'approx'];
+P.MANNER_NAMES = { stop: 'Stop', affr: 'Affricate', fric: 'Fricative', latfric: 'Lateral fricative', nasal: 'Nasal', trill: 'Trill', tap: 'Tap', lat: 'Lateral', approx: 'Approximant' };
+P.OBSTRUENT = new Set(['stop', 'affr', 'fric', 'latfric']);
+
+// [symbol, place, manner, voiced]
+const CBASE = [
+  ['p', 'lab', 'stop', 0], ['b', 'lab', 'stop', 1], ['ɸ', 'lab', 'fric', 0], ['β', 'lab', 'fric', 1], ['m', 'lab', 'nasal', 1], ['w', 'lab', 'approx', 1],
+  ['f', 'labdent', 'fric', 0], ['v', 'labdent', 'fric', 1], ['ʋ', 'labdent', 'approx', 1], ['p͡f', 'labdent', 'affr', 0], ['b͡v', 'labdent', 'affr', 1], ['ɱ', 'labdent', 'nasal', 1],
+  ['t̪', 'dent', 'stop', 0], ['d̪', 'dent', 'stop', 1], ['θ', 'dent', 'fric', 0], ['ð', 'dent', 'fric', 1], ['t͡θ', 'dent', 'affr', 0], ['d͡ð', 'dent', 'affr', 1], ['n̪', 'dent', 'nasal', 1], ['l̪', 'dent', 'lat', 1],
+  ['t', 'alv', 'stop', 0], ['d', 'alv', 'stop', 1], ['s', 'alv', 'fric', 0], ['z', 'alv', 'fric', 1], ['ʦ', 'alv', 'affr', 0], ['ʣ', 'alv', 'affr', 1], ['n', 'alv', 'nasal', 1], ['l', 'alv', 'lat', 1], ['ɬ', 'alv', 'latfric', 0], ['ɮ', 'alv', 'latfric', 1], ['r', 'alv', 'trill', 1], ['ɾ', 'alv', 'tap', 1], ['ɹ', 'alv', 'approx', 1],
+  ['ʃ', 'post', 'fric', 0], ['ʒ', 'post', 'fric', 1], ['ʧ', 'post', 'affr', 0], ['ʤ', 'post', 'affr', 1],
+  ['ʈ', 'retro', 'stop', 0], ['ɖ', 'retro', 'stop', 1], ['ʂ', 'retro', 'fric', 0], ['ʐ', 'retro', 'fric', 1], ['ʈ͡ʂ', 'retro', 'affr', 0], ['ɖ͡ʐ', 'retro', 'affr', 1], ['ɳ', 'retro', 'nasal', 1], ['ɭ', 'retro', 'lat', 1], ['ɽ', 'retro', 'tap', 1], ['ɻ', 'retro', 'approx', 1],
+  ['c', 'pal', 'stop', 0], ['ɟ', 'pal', 'stop', 1], ['ç', 'pal', 'fric', 0], ['ʝ', 'pal', 'fric', 1], ['ʨ', 'pal', 'affr', 0], ['ʥ', 'pal', 'affr', 1], ['ɲ', 'pal', 'nasal', 1], ['ʎ', 'pal', 'lat', 1], ['j', 'pal', 'approx', 1],
+  ['k', 'vel', 'stop', 0], ['g', 'vel', 'stop', 1], ['x', 'vel', 'fric', 0], ['ɣ', 'vel', 'fric', 1], ['k͡x', 'vel', 'affr', 0], ['g͡ɣ', 'vel', 'affr', 1], ['ŋ', 'vel', 'nasal', 1], ['ɰ', 'vel', 'approx', 1], ['ʟ', 'vel', 'lat', 1],
+  ['q', 'uvu', 'stop', 0], ['ɢ', 'uvu', 'stop', 1], ['χ', 'uvu', 'fric', 0], ['ʁ', 'uvu', 'fric', 1], ['ʀ', 'uvu', 'trill', 1], ['ɴ', 'uvu', 'nasal', 1],
+  ['ħ', 'phar', 'fric', 0], ['ʕ', 'phar', 'fric', 1],
+  ['ʔ', 'glot', 'stop', 0], ['h', 'glot', 'fric', 0], ['ɦ', 'glot', 'fric', 1],
+];
+const C_BY_KEY = new Map();
+const C_BY_SYM = new Map();
+for (const [s, place, manner, v] of CBASE) {
+  C_BY_KEY.set(`${place}|${manner}|${v}`, s);
+  C_BY_SYM.set(s, { t: 'C', place, manner, voice: !!v });
+}
+// Aliases accepted on input
+const C_ALIAS = { 'ɡ': 'g', 'ʦ': 'ʦ', 't͡s': 'ʦ', 't͜s': 'ʦ', 'd͡z': 'ʣ', 'd͜z': 'ʣ', 't͡ʃ': 'ʧ', 't͜ʃ': 'ʧ', 'd͡ʒ': 'ʤ', 'd͜ʒ': 'ʤ', 't͡ɕ': 'ʨ', 'd͡ʑ': 'ʥ', 'ɕ': 'ç', 'ʑ': 'ʝ', 'y̑': 'j' };
+
+// Vowels: height 0 high .. 3 low; backness f/c/b; rounded
+const VTABLE = {
+  '0f0': 'i', '0f1': 'y', '0c0': 'ɨ', '0c1': 'ʉ', '0b0': 'ɯ', '0b1': 'u',
+  '1f0': 'e', '1f1': 'ø', '1c0': 'ə', '1c1': 'ɵ', '1b0': 'ɤ', '1b1': 'o',
+  '2f0': 'ɛ', '2f1': 'œ', '2c0': 'ɜ', '2c1': 'ɞ', '2b0': 'ʌ', '2b1': 'ɔ',
+  '3f0': 'æ', '3f1': 'ɶ', '3c0': 'a', '3c1': 'ɒ', '3b0': 'ɑ', '3b1': 'ɒ',
+};
+const V_BY_SYM = new Map();
+for (const [k, s] of Object.entries(VTABLE)) {
+  if (V_BY_SYM.has(s)) continue;
+  V_BY_SYM.set(s, { t: 'V', h: +k[0], b: k[1], r: k[2] === '1' });
+}
+V_BY_SYM.set('ɘ', { t: 'V', h: 1, b: 'c', r: false });
+V_BY_SYM.set('ɐ', { t: 'V', h: 3, b: 'c', r: false });
+V_BY_SYM.set('ɪ', { t: 'V', h: 0, b: 'f', r: false });
+V_BY_SYM.set('ʊ', { t: 'V', h: 0, b: 'b', r: true });
+
+const COMB = {
+  ACUTE: '́', GRAVE: '̀', MACRON: '̄', TILDE: '̃', RING_BELOW: '̥', SYLLABIC: '̩',
+  BRIDGE: '̪', TIE: '͡', TIE_BELOW: '͜', BREVE: '̆', RING_ABOVE: '̊', INV_BREVE_BELOW: '̯',
+};
+
+P.isV = s => s && s.t === 'V';
+P.isC = s => s && s.t === 'C';
+P.isNuc = s => s && (s.t === 'V' || (s.t === 'C' && s.syl));
+P.isObs = s => P.isC(s) && P.OBSTRUENT.has(s.manner);
+P.isSon = s => P.isC(s) && !P.OBSTRUENT.has(s.manner);
+P.isGlide = s => P.isC(s) && s.manner === 'approx' && (s.place === 'pal' || s.place === 'lab') && !s.syl;
+P.clone = s => Object.assign({}, s);
+
+// ---------- Parsing ----------
+const LARYNGEAL = { '1': 'h', '₁': 'h', '2': 'χ', '₂': 'χ', '3': 'ʁʷ', '₃': 'ʁʷ' };
+
+P.parse = function parse(input) {
+  const str = (input || '').normalize('NFD').trim();
+  const out = [];
+  const unknown = [];
+  let pendingStress = false;
+  let i = 0;
+  const isComb = ch => /[̀-ͯ]/.test(ch);
+  while (i < str.length) {
+    let ch = str[i];
+    if (ch === ' ' || ch === '-' || ch === '.' || ch === '*' || ch === '/' || ch === '|') { i++; continue; }
+    if (ch === 'ˈ' || ch === "'") { pendingStress = true; i++; continue; }
+    if (ch === 'ˌ') { i++; continue; }
+    // modifier letters that attach to the previous segment
+    const prev = out[out.length - 1];
+    if (prev && 'ʰʱʷʲː:'.includes(ch)) {
+      if (ch === 'ʰ' || ch === 'ʱ') prev.asp = true;
+      else if (ch === 'ʷ') prev.labz = true;
+      else if (ch === 'ʲ') prev.palz = true;
+      else if (ch === 'ː' || ch === ':') {
+        if (prev.t === 'V') prev.long = true; else out.push(P.clone(prev));
+      }
+      i++; continue;
+    }
+    // laryngeals: h₁ h₂ h₃, h1 h2 h3, H
+    if ((ch === 'h' && LARYNGEAL[str[i + 1]]) || ch === 'H') {
+      const sym = ch === 'H' ? 'χ' : LARYNGEAL[str[i + 1]];
+      const seg = P.clone(C_BY_SYM.get(sym[0]));
+      if (sym.length > 1) seg.labz = true;
+      out.push(seg);
+      i += ch === 'H' ? 1 : 2;
+      continue;
+    }
+    // try multi-char symbols (tie-bar affricates and two-letter aliases)
+    let base = null, len = 1;
+    for (const L of [3, 2]) {
+      const sub = str.substr(i, L);
+      const al = C_ALIAS[sub];
+      if (al) { base = al; len = L; break; }
+      if (C_BY_SYM.has(sub)) { base = sub; len = L; break; }
+    }
+    if (!base) { base = C_ALIAS[ch] || ch; }
+    i += len;
+    // collect combining marks
+    const marks = [];
+    while (i < str.length && isComb(str[i])) { marks.push(str[i]); i++; }
+    let seg;
+    if (C_BY_SYM.has(base)) seg = P.clone(C_BY_SYM.get(base));
+    else if (V_BY_SYM.has(base)) seg = P.clone(V_BY_SYM.get(base));
+    else if (base === 'y' && false) seg = null;
+    else { unknown.push(base); continue; }
+    const hasSyl = marks.includes(COMB.RING_BELOW) || marks.includes(COMB.SYLLABIC);
+    const hasAcute = marks.includes(COMB.ACUTE);
+    if (seg.t === 'V') {
+      if (marks.includes(COMB.MACRON)) seg.long = true;
+      if (marks.includes(COMB.TILDE)) seg.nas = true;
+      if (hasAcute || pendingStress) seg.stress = true;
+      if (marks.includes(COMB.INV_BREVE_BELOW)) { // non-syllabic vowel = glide
+        seg = P.clone(C_BY_SYM.get(seg.b === 'b' && seg.r ? 'w' : 'j'));
+      }
+      pendingStress = false;
+    } else {
+      if (marks.includes(COMB.BRIDGE) && seg.place === 'alv') seg.place = 'dent';
+      if (hasSyl && P.isSon(seg)) {
+        seg.syl = true;
+        if (hasAcute || pendingStress) seg.stress = true;
+        pendingStress = false;
+      } else if (hasAcute) {
+        // PIE-style ḱ ǵ: palatovelars; ń ś etc: palatalized
+        if (seg.place === 'vel') seg.palz = true;
+        else if (seg.place === 'alv' && seg.manner === 'fric') seg.place = 'post';
+        else seg.palz = true;
+      }
+    }
+    out.push(seg);
+  }
+  return { segs: out, unknown };
+};
+
+// ---------- Rendering ----------
+function renderC(s) {
+  let sym = C_BY_KEY.get(`${s.place}|${s.manner}|${s.voice ? 1 : 0}`);
+  if (!sym && s.manner === 'affr') {
+    const st = C_BY_KEY.get(`${s.place}|stop|${s.voice ? 1 : 0}`) || C_BY_KEY.get(`alv|stop|${s.voice ? 1 : 0}`);
+    const fr = C_BY_KEY.get(`${s.place}|fric|${s.voice ? 1 : 0}`) || 's';
+    sym = st + '͡' + fr;
+  }
+  if (!sym) {
+    const other = C_BY_KEY.get(`${s.place}|${s.manner}|${s.voice ? 0 : 1}`);
+    if (other) sym = other + (s.voice ? '̬' : '̊');
+  }
+  if (!sym) {
+    // nearest place with same manner
+    const pi = P.PLACES.indexOf(s.place);
+    for (let d = 1; d < P.PLACES.length && !sym; d++) {
+      for (const q of [pi - d, pi + d]) {
+        const k = P.PLACES[q] && C_BY_KEY.get(`${P.PLACES[q]}|${s.manner}|${s.voice ? 1 : 0}`);
+        if (k) { sym = k + (q < pi ? '̠' : '̟'); break; }
+      }
+    }
+  }
+  if (!sym) sym = '?';
+  if (s.syl) sym += '̩';
+  if (s.palz && s.place !== 'pal') sym += 'ʲ';
+  if (s.labz) sym += 'ʷ';
+  if (s.asp) sym += 'ʰ';
+  return sym;
+}
+function renderV(s, showStress) {
+  let sym = VTABLE[`${s.h}${s.b}${s.r ? 1 : 0}`] || 'ə';
+  if (s.nas) sym += '̃';
+  if (showStress && s.stress) sym += '́';
+  if (s.long) sym += 'ː';
+  return sym;
+}
+P.renderSeg = (s, showStress) => s.t === 'V' ? renderV(s, showStress) : (renderC(s) + (showStress && s.syl && s.stress ? '́' : ''));
+P.phonemeKey = s => P.renderSeg(s, false);
+P.render = function render(segs, opts) {
+  const nuclei = segs.filter(P.isNuc).length;
+  const show = !(opts && opts.noStress) && nuclei > 1;
+  return segs.map(s => P.renderSeg(s, show)).join('').normalize('NFC');
+};
+
+// ---------- Stress ----------
+P.nucleusIdx = segs => segs.map((s, i) => P.isNuc(s) ? i : -1).filter(i => i >= 0);
+P.applyStress = function applyStress(segs, rule) {
+  const nuc = P.nucleusIdx(segs);
+  if (!nuc.length) return segs;
+  if (rule === 'free') {
+    if (nuc.some(i => segs[i].stress)) {
+      let seen = false; // keep only the first stress mark
+      for (const i of nuc) { if (segs[i].stress) { if (seen) segs[i].stress = false; seen = true; } }
+      return segs;
+    }
+    segs[nuc[0]].stress = true;
+    return segs;
+  }
+  for (const i of nuc) segs[i].stress = false;
+  let target;
+  if (rule === 'initial') target = nuc[0];
+  else if (rule === 'final') target = nuc[nuc.length - 1];
+  else target = nuc.length >= 2 ? nuc[nuc.length - 2] : nuc[0]; // penult
+  segs[target].stress = true;
+  return segs;
+};
+
+// ---------- Feature distance (for loanword adaptation) ----------
+P.distance = function distance(a, b) {
+  if (a.t !== b.t) return 99;
+  if (a.t === 'V') {
+    return Math.abs(a.h - b.h) * 1.2 + (a.b === b.b ? 0 : (a.b === 'c' || b.b === 'c' ? 0.8 : 1.5)) + (a.r === b.r ? 0 : 0.9) + (!!a.long === !!b.long ? 0 : 0.4) + (!!a.nas === !!b.nas ? 0 : 0.6);
+  }
+  const pd = Math.abs(P.PLACES.indexOf(a.place) - P.PLACES.indexOf(b.place)) * 0.6;
+  const mclass = m => P.OBSTRUENT.has(m) ? 0 : 1;
+  const md = a.manner === b.manner ? 0 : (mclass(a.manner) === mclass(b.manner) ? 1 : 2.5);
+  return pd + md + (a.voice === b.voice ? 0 : 0.7) + (!!a.asp === !!b.asp ? 0 : 0.5) + (!!a.labz === !!b.labz ? 0 : 0.5) + (!!a.palz === !!b.palz ? 0 : 0.5) + (!!a.syl === !!b.syl ? 0 : 1.5);
+};
+
+if (typeof module !== 'undefined') module.exports = P; else window.PaniniPhon = P;
+
+})();
+</script>
+<script>/* changes.js */
+(function () {
+// Panini — the catalog of sound changes.
+// Each entry looks at the language's *current* inventory and builds a concrete, regular rule
+// (or returns null when nothing in the language fits). The engine then applies that one rule
+// to every word in the lexicon. Weights are rough cross-linguistic frequencies, adjusted
+// at run time by the state of the language (see engine.js).
+
+const Ph = (typeof require !== 'undefined') ? require('./phonology.js') : window.PaniniPhon;
+const { isV, isC, isNuc, isObs, isSon, isGlide, clone } = Ph;
+
+// ---------- environment helpers ----------
+const at = (w, i) => (i >= 0 && i < w.length) ? w[i] : null;
+const E = {
+  VV: (w, i) => isV(at(w, i - 1)) && isV(at(w, i + 1)),
+  // between nuclei, allowing a sonorant before (e.g. Spanish lenition after r, l)
+  VsonV: (w, i) => (isV(at(w, i - 1)) || (isSon(at(w, i - 1)) && isV(at(w, i - 2)))) && isV(at(w, i + 1)),
+  final: (w, i) => i === w.length - 1,
+  initial: (w, i) => i === 0,
+  beforeC: (w, i) => isC(at(w, i + 1)) && !at(w, i + 1).syl,
+  beforeCorEnd: (w, i) => i === w.length - 1 || (isC(at(w, i + 1)) && !at(w, i + 1).syl),
+  afterV: (w, i) => isV(at(w, i - 1)),
+  beforeFront: (w, i) => { const n = at(w, i + 1); return (isV(n) && n.b === 'f') || (isC(n) && n.place === 'pal' && n.manner === 'approx'); },
+  beforeV: (w, i) => isV(at(w, i + 1)),
+  unstressed: (w, i) => !w[i].stress,
+  any: () => true,
+};
+const ENV_TEXT = { VV: 'V_V', VsonV: 'V_V', final: '_#', initial: '#_', beforeC: '_C', beforeCorEnd: '_{C,#}', afterV: 'V_', beforeFront: '_[front V]', beforeV: '_V', any: '' };
+
+// make a regular rule from a segment predicate + feature change + environment
+function segRule({ id, family, name, desc, target, change, env, envText }) {
+  return {
+    id, family, name, desc, envText: envText || '',
+    target, change, env,
+    applyWord(w) {
+      const out = [];
+      let changed = false;
+      for (let i = 0; i < w.length; i++) {
+        if (target(w[i]) && env(w, i)) {
+          const r = change(clone(w[i]), w, i);
+          changed = true;
+          if (r === null) continue;
+          if (Array.isArray(r)) out.push(...r); else out.push(r);
+        } else out.push(w[i]);
+      }
+      return changed ? out : w;
+    },
+  };
+}
+
+// custom rule with explicit notation
+function customRule({ id, family, name, desc, notation, applyWord }) {
+  return { id, family, name, desc, notation, applyWord };
+}
+
+const pick = (rng, arr) => arr[Math.floor(rng() * arr.length)];
+const has = (inv, pred) => inv.some(pred);
+
+// v = vowel spec helpers
+const V = (h, b, r, extra) => Object.assign({ t: 'V', h, b, r }, extra || {});
+const stopToFric = s => { s.manner = 'fric'; if (s.place === 'alv') s.place = 'dent'; return s; };
+
+// ---------- the catalog ----------
+// Each entry: { id, family, weight, build(lang, rng) -> rule | null }
+// lang.inv is an array of distinct phoneme segments currently in use.
+const CATALOG = [
+  // ===== Lenition =====
+  {
+    id: 'intervocalic-voicing', family: 'lenition', weight: 6,
+    build: (L) => has(L.inv, s => isObs(s) && !s.voice && s.manner !== 'latfric' && s.place !== 'glot') && segRule({
+      id: 'intervocalic-voicing', family: 'lenition', name: 'Intervocalic voicing',
+      desc: 'Voiceless obstruents become voiced between vowels.',
+      target: s => isObs(s) && !s.voice && s.place !== 'glot', change: s => { s.voice = true; s.asp = false; return s; }, env: E.VV, envText: 'V_V',
+    }),
+  },
+  {
+    id: 'intervocalic-spirantization', family: 'lenition', weight: 5,
+    build: (L) => has(L.inv, s => isC(s) && s.manner === 'stop' && s.voice) && segRule({
+      id: 'intervocalic-spirantization', family: 'lenition', name: 'Intervocalic spirantization',
+      desc: 'Voiced stops weaken to fricatives between vowels.',
+      target: s => isC(s) && s.manner === 'stop' && s.voice, change: s => { stopToFric(s); s.asp = false; return s; }, env: E.VsonV, envText: 'V_V',
+    }),
+  },
+  {
+    id: 'spirantization', family: 'lenition', weight: 1.5,
+    build: (L, rng) => {
+      const aspirated = has(L.inv, s => isC(s) && s.manner === 'stop' && !s.voice && s.asp);
+      const onlyAsp = aspirated && rng() < 0.7;
+      if (!has(L.inv, s => isC(s) && s.manner === 'stop' && !s.voice && s.place !== 'glot')) return null;
+      return segRule({
+        id: 'spirantization', family: 'lenition', name: onlyAsp ? 'Spirantization of aspirates' : 'Spirantization of voiceless stops',
+        desc: onlyAsp ? 'Aspirated stops become fricatives (as in later Greek).' : 'Voiceless stops become fricatives everywhere except after s (a Grimm-style shift).',
+        target: s => isC(s) && s.manner === 'stop' && !s.voice && s.place !== 'glot' && (!onlyAsp || s.asp),
+        change: s => { stopToFric(s); s.asp = false; if (s.place === 'lab' && s.labz !== true) s.place = 'labdent'; return s; },
+        env: (w, i) => { const p = at(w, i - 1); return !(p && isC(p) && p.manner === 'fric'); }, envText: onlyAsp ? '' : '[-fric]_',
+      });
+    },
+  },
+  {
+    id: 'deaspiration', family: 'lenition', weight: 3,
+    build: (L, rng) => {
+      if (!has(L.inv, s => isC(s) && s.asp)) return null;
+      const voicedAsp = has(L.inv, s => isC(s) && s.asp && s.voice);
+      const mode = voicedAsp ? pick(rng, ['merge', 'devoice', 'fricative']) : 'merge';
+      const names = { merge: 'Loss of aspiration', devoice: 'Devoicing of breathy stops', fricative: 'Breathy stops become fricatives' };
+      const descs = {
+        merge: 'Aspirated stops lose aspiration and merge with plain stops (as in Iranian, Slavic, Celtic).',
+        devoice: 'Breathy-voiced stops become voiceless aspirates (bʰ > pʰ, as in Greek).',
+        fricative: 'Breathy-voiced stops become fricatives (bʰ > β or f, as in Italic).',
+      };
+      return segRule({
+        id: 'deaspiration', family: 'lenition', name: names[mode], desc: descs[mode],
+        target: s => isC(s) && s.asp && (mode === 'merge' || s.voice),
+        change: s => {
+          if (mode === 'merge') s.asp = false;
+          else if (mode === 'devoice') s.voice = false;
+          else { s.asp = false; stopToFric(s); if (s.place === 'lab') s.place = 'labdent'; if (rngVoice(s)) s.voice = false; }
+          return s;
+        },
+        env: E.any,
+      });
+      function rngVoice(s) { return s.place === 'labdent' || s.place === 'dent'; }
+    },
+  },
+  {
+    id: 'debuccalization', family: 'lenition', weight: 2.5,
+    build: (L, rng) => {
+      const mode = pick(rng, ['s-initial', 's-intervocalic', 'coda']);
+      if (mode !== 'coda' && !has(L.inv, s => isC(s) && s.place === 'alv' && s.manner === 'fric' && !s.voice)) return null;
+      if (mode === 'coda' && !has(L.inv, s => isC(s) && s.manner === 'stop' && !s.voice && s.place !== 'glot')) return null;
+      if (mode === 'coda') return segRule({
+        id: 'debuccalization', family: 'lenition', name: 'Glottalization of coda stops',
+        desc: 'Voiceless stops before a consonant become glottal stops.',
+        target: s => isC(s) && s.manner === 'stop' && !s.voice && s.place !== 'glot', change: s => ({ t: 'C', place: 'glot', manner: 'stop', voice: false }), env: E.beforeC, envText: '_C',
+      });
+      return segRule({
+        id: 'debuccalization', family: 'lenition', name: mode === 's-initial' ? 's > h before vowels' : 's > h between vowels',
+        desc: 'The sibilant s weakens to h (as in Greek, Iranian, Brythonic).',
+        target: s => isC(s) && s.place === 'alv' && s.manner === 'fric' && !s.voice,
+        change: s => ({ t: 'C', place: 'glot', manner: 'fric', voice: false }),
+        env: mode === 's-initial' ? (w, i) => i === 0 && isV(at(w, 1)) : E.VV, envText: mode === 's-initial' ? '#_V' : 'V_V',
+      });
+    },
+  },
+  {
+    id: 'h-loss', family: 'lenition', weight: 4,
+    build: (L) => has(L.inv, s => isC(s) && s.place === 'glot') && segRule({
+      id: 'h-loss', family: 'lenition', name: 'Loss of glottal consonants',
+      desc: 'h and ʔ disappear.',
+      target: s => isC(s) && s.place === 'glot' && !s.syl, change: () => null, env: E.any,
+    }),
+  },
+  {
+    id: 'rhotacism', family: 'lenition', weight: 2,
+    build: (L) => has(L.inv, s => isC(s) && s.place === 'alv' && s.manner === 'fric') && segRule({
+      id: 'rhotacism', family: 'lenition', name: 'Rhotacism',
+      desc: 's becomes r between vowels (as in Latin and Germanic).',
+      target: s => isC(s) && s.place === 'alv' && s.manner === 'fric', change: () => ({ t: 'C', place: 'alv', manner: 'trill', voice: true }), env: E.VV, envText: 'V_V',
+    }),
+  },
+  {
+    id: 'degemination', family: 'lenition', weight: 3,
+    build: (L) => L.hasGeminates && customRule({
+      id: 'degemination', family: 'lenition', name: 'Degemination', desc: 'Double consonants become single.',
+      notation: 'CC > C (geminates)',
+      applyWord: w => { const o = []; for (let i = 0; i < w.length; i++) { if (i > 0 && isC(w[i]) && Ph.phonemeKey(w[i]) === Ph.phonemeKey(w[i - 1])) continue; o.push(w[i]); } return o.length === w.length ? w : o; },
+    }),
+  },
+  {
+    id: 'final-consonant-loss', family: 'erosion', weight: 3.5,
+    build: (L, rng) => {
+      const classes = [
+        ['stops', s => isC(s) && s.manner === 'stop'],
+        ['nasals', s => isC(s) && s.manner === 'nasal' && !s.syl],
+        ['s', s => isC(s) && s.place === 'alv' && s.manner === 'fric'],
+        ['all consonants', s => isC(s) && !s.syl],
+      ];
+      const opts = classes.filter(([, p]) => L.finals.some(p));
+      if (!opts.length) return null;
+      const [nm, pred] = pick(rng, opts);
+      return segRule({
+        id: 'final-consonant-loss', family: 'erosion', name: `Loss of final ${nm}`,
+        desc: `Word-final ${nm} disappear.`, target: pred, change: () => null,
+        env: (w, i) => i === w.length - 1 && w.slice(0, -1).some(isNuc), envText: '_#',
+      });
+    },
+  },
+  {
+    id: 'final-devoicing', family: 'erosion', weight: 4,
+    build: (L) => L.finals.some(s => isObs(s) && s.voice) && segRule({
+      id: 'final-devoicing', family: 'erosion', name: 'Final devoicing',
+      desc: 'Voiced obstruents become voiceless at the end of a word (as in German, Russian, Turkish).',
+      target: s => isObs(s) && s.voice, change: s => { s.voice = false; return s; }, env: E.final, envText: '_#',
+    }),
+  },
+
+  // ===== Laryngeals / guttural effects =====
+  {
+    id: 'guttural-coloring', family: 'laryngeal', weight: 9,
+    build: (L) => has(L.inv, s => isC(s) && (s.place === 'uvu' || s.place === 'phar') && s.manner === 'fric') && has(L.inv, s => isV(s) && s.b === 'f' && s.h === 1) && customRule({
+      id: 'guttural-coloring', family: 'laryngeal', name: 'Coloring by uvular and pharyngeal consonants',
+      desc: 'e next to a uvular or pharyngeal fricative is lowered and backed to a, or to o next to a rounded one (the PIE "laryngeal coloring").',
+      notation: 'e > a / {χ,ħ}_ , _{χ,ħ};  e > o / ʁʷ_ , _ʁʷ',
+      applyWord: w => {
+        let ch = false;
+        const o = w.map((s, i) => {
+          if (!(isV(s) && s.b === 'f' && s.h === 1 && !s.r)) return s;
+          const nb = [at(w, i - 1), at(w, i + 1)].find(n => isC(n) && (n.place === 'uvu' || n.place === 'phar') && n.manner === 'fric');
+          if (!nb) return s;
+          ch = true;
+          const n = clone(s); n.h = 3; n.b = 'c';
+          if (nb.labz) { n.h = 1; n.b = 'b'; n.r = true; }
+          return n;
+        });
+        return ch ? o : w;
+      },
+    }),
+  },
+  {
+    id: 'compensatory-lengthening', family: 'laryngeal', weight: 6,
+    build: (L) => has(L.inv, s => isC(s) && s.manner === 'fric' && ['uvu', 'phar', 'glot'].includes(s.place)) && customRule({
+      id: 'compensatory-lengthening', family: 'laryngeal', name: 'Guttural loss with compensatory lengthening',
+      desc: 'A uvular, pharyngeal or glottal fricative after a vowel and before a consonant or word end disappears, and the vowel becomes long.',
+      notation: 'VH > Vː / _{C,#}',
+      applyWord: w => {
+        const isH = s => isC(s) && s.manner === 'fric' && ['uvu', 'phar', 'glot'].includes(s.place) && !s.syl;
+        let ch = false; const o = [];
+        for (let i = 0; i < w.length; i++) {
+          const s = w[i];
+          if (isH(s) && isNuc(o[o.length - 1]) && E.beforeCorEnd(w, i)) {
+            const p = clone(o.pop());
+            if (isV(p)) p.long = true; else { o.push(p); continue; }
+            o.push(p); ch = true; continue;
+          }
+          o.push(s);
+        }
+        return ch ? o : w;
+      },
+    }),
+  },
+  {
+    id: 'guttural-vocalization', family: 'laryngeal', weight: 4,
+    build: (L, rng) => {
+      if (!has(L.inv, s => isC(s) && s.manner === 'fric' && ['uvu', 'phar', 'glot'].includes(s.place))) return null;
+      const vowel = pick(rng, [V(0, 'f', false), V(3, 'c', false), V(1, 'c', false)]);
+      const vs = Ph.renderSeg(vowel);
+      return segRule({
+        id: 'guttural-vocalization', family: 'laryngeal', name: `Gutturals between consonants become ${vs}`,
+        desc: `A uvular, pharyngeal or glottal fricative between consonants turns into the vowel ${vs} (as PIE laryngeals did in Indo-Iranian and Greek).`,
+        target: s => isC(s) && s.manner === 'fric' && ['uvu', 'phar', 'glot'].includes(s.place),
+        change: () => clone(vowel),
+        env: (w, i) => isC(at(w, i - 1)) && !at(w, i - 1).syl && (isC(at(w, i + 1)) && !at(w, i + 1).syl), envText: 'C_C',
+      });
+    },
+  },
+  {
+    id: 'guttural-merger', family: 'laryngeal', weight: 2,
+    build: (L) => has(L.inv, s => isC(s) && s.manner === 'fric' && ['uvu', 'phar'].includes(s.place)) && segRule({
+      id: 'guttural-merger', family: 'laryngeal', name: 'Uvular and pharyngeal fricatives become h',
+      desc: 'The back fricatives merge into h.',
+      target: s => isC(s) && s.manner === 'fric' && ['uvu', 'phar'].includes(s.place), change: s => ({ t: 'C', place: 'glot', manner: 'fric', voice: false }), env: E.any,
+    }),
+  },
+
+  // ===== Place changes =====
+  {
+    id: 'velar-palatalization', family: 'palatalization', weight: 6,
+    build: (L, rng) => {
+      if (!has(L.inv, s => isC(s) && s.place === 'vel' && (s.manner === 'stop' || s.manner === 'fric'))) return null;
+      const outPlace = pick(rng, ['post', 'post', 'alv']);
+      return segRule({
+        id: 'velar-palatalization', family: 'palatalization', name: outPlace === 'post' ? 'Velars become ʧ ʤ before front vowels' : 'Velars become ʦ ʣ before front vowels',
+        desc: 'k and g are pulled forward before front vowels and j and become affricates (as in Romance, Slavic, English church).',
+        target: s => isC(s) && s.place === 'vel' && (s.manner === 'stop' || s.manner === 'fric') && !s.labz,
+        change: s => { const fr = s.manner === 'fric'; s.place = outPlace; s.manner = fr ? 'fric' : 'affr'; s.palz = false; s.asp = false; return s; },
+        env: E.beforeFront, envText: '_[front V]',
+      });
+    },
+  },
+  {
+    id: 'satem', family: 'palatalization', weight: 8,
+    build: (L, rng) => {
+      if (!has(L.inv, s => isC(s) && s.place === 'vel' && s.palz)) return null;
+      const mode = pick(rng, ['satem', 'satem', 'centum']);
+      if (mode === 'centum') return segRule({
+        id: 'satem', family: 'palatalization', name: 'Palatovelars merge with plain velars',
+        desc: 'kʲ gʲ become k g (the "centum" merger of Latin, Greek, Germanic, Celtic).',
+        target: s => isC(s) && s.place === 'vel' && s.palz, change: s => { s.palz = false; return s; }, env: E.any,
+      });
+      const mn = pick(rng, ['fric', 'affr']);
+      return segRule({
+        id: 'satem', family: 'palatalization', name: mn === 'fric' ? 'Palatovelars become sibilants' : 'Palatovelars become affricates',
+        desc: 'kʲ gʲ move forward to sibilant sounds (the "satem" change of Indo-Iranian, Balto-Slavic, Armenian).',
+        target: s => isC(s) && s.place === 'vel' && s.palz,
+        change: s => { s.palz = false; s.place = mn === 'fric' ? 'alv' : 'post'; s.manner = mn; if (s.asp && mn === 'fric') s.asp = false; return s; }, env: E.any,
+      });
+    },
+  },
+  {
+    id: 'delabialization', family: 'labiovelar', weight: 6,
+    build: (L, rng) => {
+      if (!has(L.inv, s => isC(s) && s.place === 'vel' && s.labz)) return null;
+      const mode = pick(rng, ['plain', 'plain', 'labial']);
+      return segRule({
+        id: 'delabialization', family: 'labiovelar', name: mode === 'labial' ? 'Labiovelars become labials' : 'Labiovelars lose rounding',
+        desc: mode === 'labial' ? 'kʷ gʷ become p b (as in Greek, Oscan-Umbrian and the "P-Celtic" languages).' : 'kʷ gʷ become plain k g (as in Indo-Iranian and Balto-Slavic).',
+        target: s => isC(s) && s.place === 'vel' && s.labz,
+        change: s => { s.labz = false; if (mode === 'labial') s.place = 'lab'; return s; }, env: E.any,
+      });
+    },
+  },
+  {
+    id: 'coronal-palatalization', family: 'palatalization', weight: 3,
+    build: (L, rng) => {
+      if (!has(L.inv, s => isC(s) && (s.place === 'alv' || s.place === 'dent') && s.manner === 'stop')) return null;
+      return segRule({
+        id: 'coronal-palatalization', family: 'palatalization', name: 't d become ʦ ʣ before i and j',
+        desc: 't and d become affricates before high front sounds (as in Japanese chi, Polish ć).',
+        target: s => isC(s) && (s.place === 'alv' || s.place === 'dent') && s.manner === 'stop',
+        change: s => { s.place = 'alv'; s.manner = 'affr'; return s; },
+        env: (w, i) => { const n = at(w, i + 1); return (isV(n) && n.b === 'f' && n.h === 0) || (isC(n) && n.place === 'pal' && n.manner === 'approx'); }, envText: '_{i,j}',
+      });
+    },
+  },
+  {
+    id: 'deaffrication', family: 'lenition', weight: 3,
+    build: (L) => has(L.inv, s => isC(s) && s.manner === 'affr') && segRule({
+      id: 'deaffrication', family: 'lenition', name: 'Deaffrication',
+      desc: 'Affricates lose their stop part and become fricatives (as in French, Portuguese).',
+      target: s => isC(s) && s.manner === 'affr', change: s => { s.manner = 'fric'; if (s.place === 'labdent') s.place = 'labdent'; return s; }, env: E.any,
+    }),
+  },
+  {
+    id: 'w-fortition', family: 'fortition', weight: 3,
+    build: (L, rng) => {
+      if (!has(L.inv, s => isC(s) && s.place === 'lab' && s.manner === 'approx' && !s.syl)) return null;
+      const out = pick(rng, ['v', 'b', 'gw']);
+      const r = { v: { place: 'labdent', manner: 'fric' }, b: { place: 'lab', manner: 'stop' }, gw: { place: 'vel', manner: 'stop', labz: true } }[out];
+      const lbl = { v: 'v', b: 'b', gw: 'gʷ' }[out];
+      return segRule({
+        id: 'w-fortition', family: 'fortition', name: `w becomes ${lbl} before vowels`,
+        desc: `The glide w hardens to ${lbl} (as in Latin > Romance, Germanic, Celtic).`,
+        target: s => isC(s) && s.place === 'lab' && s.manner === 'approx' && !s.syl,
+        change: s => Object.assign({ t: 'C', voice: true }, r), env: (w, i) => isV(at(w, i + 1)), envText: '_V',
+      });
+    },
+  },
+  {
+    id: 'j-fortition', family: 'fortition', weight: 2,
+    build: (L) => has(L.inv, s => isC(s) && s.place === 'pal' && s.manner === 'approx' && !s.syl) && segRule({
+      id: 'j-fortition', family: 'fortition', name: 'Initial j becomes ʤ',
+      desc: 'Word-initial j hardens into an affricate (as in Latin iugum > Italian giogo).',
+      target: s => isC(s) && s.place === 'pal' && s.manner === 'approx', change: () => ({ t: 'C', place: 'post', manner: 'affr', voice: true }), env: (w, i) => i === 0 && isV(at(w, 1)), envText: '#_V',
+    }),
+  },
+  {
+    id: 'theta-shift', family: 'place', weight: 2,
+    build: (L, rng) => {
+      if (!has(L.inv, s => isC(s) && s.place === 'dent' && s.manner === 'fric')) return null;
+      const out = pick(rng, ['f', 't', 's']);
+      return segRule({
+        id: 'theta-shift', family: 'place', name: `θ ð become ${{ f: 'f v', t: 't d', s: 's z' }[out]}`,
+        desc: 'Dental fricatives are unstable and often shift (as in Cockney f, Scandinavian t, Castilian s).',
+        target: s => isC(s) && s.place === 'dent' && s.manner === 'fric',
+        change: s => { if (out === 'f') s.place = 'labdent'; else if (out === 't') { s.place = 'alv'; s.manner = 'stop'; } else s.place = 'alv'; return s; }, env: E.any,
+      });
+    },
+  },
+  {
+    id: 'x-to-h', family: 'lenition', weight: 3,
+    build: (L) => has(L.inv, s => isC(s) && s.place === 'vel' && s.manner === 'fric' && !s.voice) && segRule({
+      id: 'x-to-h', family: 'lenition', name: 'x becomes h', desc: 'The velar fricative weakens to h.',
+      target: s => isC(s) && s.place === 'vel' && s.manner === 'fric' && !s.voice, change: () => ({ t: 'C', place: 'glot', manner: 'fric', voice: false }), env: E.any,
+    }),
+  },
+  {
+    id: 'uvular-fronting', family: 'place', weight: 2,
+    build: (L) => has(L.inv, s => isC(s) && s.place === 'uvu' && s.manner === 'stop') && segRule({
+      id: 'uvular-fronting', family: 'place', name: 'Uvular stops become velar', desc: 'q and ɢ merge with k and g.',
+      target: s => isC(s) && s.place === 'uvu' && s.manner === 'stop', change: s => { s.place = 'vel'; return s; }, env: E.any,
+    }),
+  },
+  {
+    id: 'l-vocalization', family: 'lenition', weight: 2,
+    build: (L) => has(L.inv, s => isC(s) && s.manner === 'lat' && !s.syl) && segRule({
+      id: 'l-vocalization', family: 'lenition', name: 'l becomes w before consonants',
+      desc: 'Coda l loses its tongue contact and becomes w (as in French autre from alter, Portuguese, Polish ł).',
+      target: s => isC(s) && s.manner === 'lat' && !s.syl, change: () => ({ t: 'C', place: 'lab', manner: 'approx', voice: true }), env: (w, i) => isV(at(w, i - 1)) && E.beforeC(w, i), envText: 'V_C',
+    }),
+  },
+  {
+    id: 'r-change', family: 'place', weight: 1.5,
+    build: (L, rng) => {
+      if (!has(L.inv, s => isC(s) && s.place === 'alv' && s.manner === 'trill')) return null;
+      const out = pick(rng, ['uvu', 'tap', 'approx']);
+      const lbl = { uvu: 'ʁ', tap: 'ɾ', approx: 'ɹ' }[out];
+      return segRule({
+        id: 'r-change', family: 'place', name: `r becomes ${lbl}`, desc: 'The trilled r changes its articulation (as in French and German ʁ, English ɹ).',
+        target: s => isC(s) && s.place === 'alv' && s.manner === 'trill',
+        change: s => out === 'uvu' ? { t: 'C', place: 'uvu', manner: 'fric', voice: true, syl: s.syl } : Object.assign(s, { manner: out }), env: E.any,
+      });
+    },
+  },
+
+  // ===== Assimilation & clusters =====
+  {
+    id: 'nasal-assimilation', family: 'assimilation', weight: 4,
+    build: (L) => L.clusterNasalStop && customRule({
+      id: 'nasal-assimilation', family: 'assimilation', name: 'Nasal place assimilation',
+      desc: 'A nasal takes the place of articulation of the stop after it (n > m before p, n > ŋ before k).',
+      notation: 'N > [αplace] / _C[αplace]',
+      applyWord: w => {
+        let ch = false;
+        const o = w.map((s, i) => {
+          const n = at(w, i + 1);
+          if (isC(s) && s.manner === 'nasal' && !s.syl && isObs(n) && n.place !== s.place && n.place !== 'glot' && n.place !== 'phar') {
+            ch = true; const c = clone(s); c.place = n.place === 'labdent' ? 'labdent' : n.place; return c;
+          }
+          return s;
+        });
+        return ch ? o : w;
+      },
+    }),
+  },
+  {
+    id: 'cluster-assimilation', family: 'assimilation', weight: 3,
+    build: (L) => L.clusterStopStop && customRule({
+      id: 'cluster-assimilation', family: 'assimilation', name: 'Stop clusters assimilate into geminates',
+      desc: 'In a cluster of two stops the first becomes a copy of the second (as in Latin octo > Italian otto).',
+      notation: 'C₁C₂ > C₂C₂ (stops)',
+      applyWord: w => {
+        let ch = false; const o = w.map((s, i) => {
+          const n = at(w, i + 1);
+          if (isC(s) && s.manner === 'stop' && isC(n) && (n.manner === 'stop' || n.manner === 'affr') && Ph.phonemeKey(s) !== Ph.phonemeKey(n)) { ch = true; const c = clone(n); c.manner = 'stop'; c.stress = false; return c; }
+          return s;
+        });
+        return ch ? o : w;
+      },
+    }),
+  },
+  {
+    id: 'cluster-reduction', family: 'erosion', weight: 3,
+    build: (L) => L.maxCluster >= 3 && customRule({
+      id: 'cluster-reduction', family: 'erosion', name: 'Three-consonant clusters lose their middle',
+      desc: 'In a run of three consonants the middle one drops out (as in English castle with silent t).',
+      notation: 'C₁C₂C₃ > C₁C₃',
+      applyWord: w => {
+        const o = []; let ch = false;
+        for (let i = 0; i < w.length; i++) {
+          const c = s => isC(s) && !s.syl;
+          if (c(w[i]) && c(at(w, i - 1)) && c(at(w, i + 1)) && o.length) { ch = true; continue; }
+          o.push(w[i]);
+        }
+        return ch ? o : w;
+      },
+    }),
+  },
+  {
+    id: 'initial-cluster-simplification', family: 'erosion', weight: 2,
+    build: (L) => L.initialClusters && customRule({
+      id: 'initial-cluster-simplification', family: 'erosion', name: 'Initial clusters simplify',
+      desc: 'Words starting with two obstruents lose the first one (as in English knee, gnaw, psychology).',
+      notation: '#C₁C₂ > #C₂ (obstruents)',
+      applyWord: w => (isObs(w[0]) && isObs(w[1]) && w.length > 2) ? w.slice(1) : w,
+    }),
+  },
+  {
+    id: 'prothesis', family: 'epenthesis', weight: 2,
+    build: (L, rng) => L.initialSC && (() => {
+      const v = L.commonVowel;
+      return customRule({
+        id: 'prothesis', family: 'epenthesis', name: `Prothetic ${Ph.renderSeg(v)} before s + consonant`,
+        desc: `Words beginning with s plus a consonant gain an initial ${Ph.renderSeg(v)} (as in Latin schola > Spanish escuela).`,
+        notation: `∅ > ${Ph.renderSeg(v)} / #_sC`,
+        applyWord: w => (isC(w[0]) && w[0].place === 'alv' && w[0].manner === 'fric' && isC(w[1]) && !w[1].syl) ? [clone(v), ...w] : w,
+      });
+    })(),
+  },
+  {
+    id: 'final-epenthesis', family: 'epenthesis', weight: 1.5,
+    build: (L) => L.finalClusters && (() => {
+      const v = L.commonVowel;
+      return customRule({
+        id: 'final-epenthesis', family: 'epenthesis', name: `Final clusters split by ${Ph.renderSeg(v)}`,
+        desc: 'A vowel is inserted to break up consonant clusters at the end of a word.',
+        notation: `∅ > ${Ph.renderSeg(v)} / C_C#`,
+        applyWord: w => { const n = w.length; return (n > 2 && isC(w[n - 1]) && isC(w[n - 2]) && !w[n - 1].syl && !w[n - 2].syl) ? [...w.slice(0, n - 1), clone(v), w[n - 1]] : w; },
+      });
+    })(),
+  },
+  {
+    id: 'syllabic-resonants', family: 'vocalization', weight: 12,
+    build: (L, rng) => {
+      if (!has(L.inv, s => isC(s) && s.syl)) return null;
+      const v = pick(rng, [V(3, 'c', false), V(0, 'b', true), V(1, 'f', false), V(1, 'b', true), V(0, 'f', false)]);
+      const vs = Ph.renderSeg(v);
+      const order = pick(rng, ['before', 'before', 'after']);
+      const nasalsLose = !!(rng() < 0.4 && v.h === 3);
+      return customRule({
+        id: 'syllabic-resonants', family: 'vocalization', name: `Syllabic resonants become ${order === 'before' ? vs + 'R' : 'R' + vs}${nasalsLose ? ' (nasals > ' + vs + ')' : ''}`,
+        desc: `Syllabic r, l, m, n develop a full vowel ${vs}${nasalsLose ? '; syllabic nasals turn into plain ' + vs + ' (as in Greek and Sanskrit a from *n̩)' : ''}.`,
+        notation: `R̩ > ${order === 'before' ? vs + 'R' : 'R' + vs}${nasalsLose ? ` ; N̩ > ${vs}` : ''}`,
+        applyWord: w => {
+          if (!w.some(s => isC(s) && s.syl)) return w;
+          const o = [];
+          for (const s of w) {
+            if (isC(s) && s.syl) {
+              const vv = clone(v); vv.stress = !!s.stress;
+              const c = clone(s); c.syl = false; c.stress = false;
+              if (nasalsLose && s.manner === 'nasal') o.push(vv);
+              else if (order === 'before') o.push(vv, c); else o.push(c, vv);
+            } else o.push(s);
+          }
+          return o;
+        },
+      });
+    },
+  },
+
+  // ===== Vowels =====
+  {
+    id: 'monophthongization', family: 'vowel', weight: 5,
+    build: (L) => L.diphthongs && customRule({
+      id: 'monophthongization', family: 'vowel', name: 'Monophthongization',
+      desc: 'Diphthongs collapse into long vowels: aj > eː, aw > oː, ej > iː, ow > uː (as in Latin, Sanskrit, Greek).',
+      notation: 'Vj > Vː[front] ; Vw > Vː[back]',
+      applyWord: w => {
+        const o = []; let ch = false;
+        for (let i = 0; i < w.length; i++) {
+          const s = w[i], n = at(w, i + 1);
+          if (isV(s) && isGlide(n) && !isV(at(w, i + 2))) {
+            const m = clone(s); const front = n.place === 'pal';
+            if (front) { m.h = Math.max(s.h === 3 ? 1 : s.h - 1, 0); m.b = 'f'; m.r = s.r && s.b === 'b' ? true : false; if (s.b === 'b' && s.r) { m.r = true; } }
+            else { m.h = Math.max(s.h === 3 ? 1 : s.h - 1, 0); m.b = 'b'; m.r = true; }
+            m.long = true; o.push(m); i++; ch = true; continue;
+          }
+          o.push(s);
+        }
+        return ch ? o : w;
+      },
+    }),
+  },
+  {
+    id: 'vowel-merger', family: 'vowel', weight: 4,
+    build: (L, rng) => {
+      const vs = L.inv.filter(s => isV(s) && !s.long && !s.nas);
+      if (vs.length < 4) return null;
+      // merge a vowel into its nearest neighbour
+      const a = pick(rng, vs);
+      let best = null, bd = 99;
+      for (const b of vs) { if (b === a) continue; const d = Ph.distance(a, b); if (d < bd) { bd = d; best = b; } }
+      if (!best) return null;
+      const ak = Ph.phonemeKey(a), bk = Ph.phonemeKey(best);
+      return segRule({
+        id: 'vowel-merger', family: 'vowel', name: `${ak} merges with ${bk}`,
+        desc: `The vowel ${ak} becomes ${bk} everywhere.`,
+        target: s => isV(s) && Ph.phonemeKey(s) === ak, change: s => Object.assign(s, { h: best.h, b: best.b, r: best.r }), env: E.any,
+      });
+    },
+  },
+  {
+    id: 'indo-iranian-merger', family: 'vowel', weight: 1,
+    build: (L) => {
+      const mids = L.inv.filter(s => isV(s) && s.h === 1 && s.b !== 'c');
+      if (mids.length < 2 || !has(L.inv, s => isV(s) && s.h === 3)) return null;
+      return segRule({
+        id: 'indo-iranian-merger', family: 'vowel', name: 'e and o merge into a',
+        desc: 'The mid vowels e and o fall together with a (as in Indo-Iranian).',
+        target: s => isV(s) && s.h === 1 && s.b !== 'c', change: s => Object.assign(s, { h: 3, b: 'c', r: false }), env: E.any,
+      });
+    },
+  },
+  {
+    id: 'length-loss', family: 'vowel', weight: 3,
+    build: (L) => has(L.inv, s => isV(s) && s.long) && segRule({
+      id: 'length-loss', family: 'vowel', name: 'Loss of vowel length', desc: 'Long and short vowels merge.',
+      target: s => isV(s) && s.long, change: s => { s.long = false; return s; }, env: E.any,
+    }),
+  },
+  {
+    id: 'long-vowel-shift', family: 'chain-shift', weight: 2,
+    build: (L) => L.inv.filter(s => isV(s) && s.long).length >= 3 && customRule({
+      id: 'long-vowel-shift', family: 'chain-shift', name: 'Long vowel chain shift',
+      desc: 'Long vowels each rise one step, and the high long vowels break into diphthongs (like the English Great Vowel Shift).',
+      notation: 'iː uː > ej ow ; eː oː > iː uː ; ɛː ɔː > eː oː ; aː > ɛː',
+      applyWord: w => {
+        let ch = false; const o = [];
+        for (const s of w) {
+          if (isV(s) && s.long) {
+            ch = true;
+            if (s.h === 0) { const a = clone(s); a.long = false; a.h = 1; const g = { t: 'C', place: s.b === 'b' ? 'lab' : 'pal', manner: 'approx', voice: true }; o.push(a, g); continue; }
+            const a = clone(s); a.h -= 1; if (s.h === 3 && s.b === 'c') { a.b = 'f'; a.h = 2; } o.push(a); continue;
+          }
+          o.push(s);
+        }
+        return ch ? o : w;
+      },
+    }),
+  },
+  {
+    id: 'reduction', family: 'erosion', weight: 4,
+    build: (L) => L.unstressedFull && segRule({
+      id: 'reduction', family: 'erosion', name: 'Unstressed vowels reduce to ə',
+      desc: 'Vowels in unstressed syllables lose their quality (as in English and Old English endings).',
+      target: s => isV(s) && !(s.h === 1 && s.b === 'c'), change: s => Object.assign(s, { h: 1, b: 'c', r: false, long: false, nas: false }),
+      env: (w, i) => !w[i].stress && w.filter(isNuc).length > 1, envText: '[-stress]',
+    }),
+  },
+  {
+    id: 'apocope', family: 'erosion', weight: 5,
+    build: (L) => L.finalVowels && customRule({
+      id: 'apocope', family: 'erosion', name: 'Loss of final unstressed vowels',
+      desc: 'Short unstressed vowels at the end of a word drop off (as in Old French, Romanian, many Germanic languages).',
+      notation: 'V[-stress, -long] > ∅ / _#',
+      applyWord: w => {
+        const n = w.length; const s = w[n - 1];
+        if (isV(s) && !s.stress && !s.long && w.slice(0, -1).some(isNuc)) {
+          const o = w.slice(0, -1);
+          // avoid leaving a final glide
+          return o;
+        }
+        return w;
+      },
+    }),
+  },
+  {
+    id: 'syncope', family: 'erosion', weight: 3,
+    build: (L) => L.longWords && customRule({
+      id: 'syncope', family: 'erosion', name: 'Syncope of unstressed medial vowels',
+      desc: 'A short unstressed vowel between two single consonants in the middle of a long word drops out (as in Latin oculus > Italian occhio).',
+      notation: 'V[-stress] > ∅ / VC_CV',
+      applyWord: w => {
+        for (let i = 2; i < w.length - 2; i++) {
+          const s = w[i];
+          if (isV(s) && !s.stress && !s.long && isC(w[i - 1]) && isC(w[i + 1]) && isV(w[i - 2]) && isV(w[i + 2]) && w.filter(isNuc).length >= 3) {
+            return [...w.slice(0, i), ...w.slice(i + 1)];
+          }
+        }
+        return w;
+      },
+    }),
+  },
+  {
+    id: 'umlaut', family: 'vowel', weight: 3,
+    build: (L) => L.hasBackVowels && customRule({
+      id: 'umlaut', family: 'vowel', name: 'i-umlaut',
+      desc: 'A back vowel moves to the front when i or j follows in the next syllable (as in German Mann > Männer, English foot > feet).',
+      notation: 'V[back] > V[front] / _C(C)i',
+      applyWord: w => {
+        let ch = false;
+        const o = w.map((s, i) => {
+          if (!(isV(s) && s.b === 'b')) return s;
+          let j = i + 1; while (j < w.length && isC(w[j]) && !(w[j].place === 'pal' && w[j].manner === 'approx')) j++;
+          const n = at(w, j);
+          if (j > i + 1 && j <= i + 3 && n && ((isV(n) && n.b === 'f' && n.h === 0) || (isC(n) && n.place === 'pal' && n.manner === 'approx'))) {
+            ch = true; const c = clone(s); c.b = 'f'; return c;
+          }
+          return s;
+        });
+        return ch ? o : w;
+      },
+    }),
+  },
+  {
+    id: 'u-fronting', family: 'vowel', weight: 1.5,
+    build: (L) => has(L.inv, s => isV(s) && s.h === 0 && s.b === 'b' && s.r) && segRule({
+      id: 'u-fronting', family: 'vowel', name: 'u becomes y', desc: 'The high back rounded vowel moves to the front (as in French, Dutch, Attic Greek).',
+      target: s => isV(s) && s.h === 0 && s.b === 'b' && s.r, change: s => { s.b = 'f'; return s; }, env: E.any,
+    }),
+  },
+  {
+    id: 'unrounding', family: 'vowel', weight: 3,
+    build: (L) => has(L.inv, s => isV(s) && s.b === 'f' && s.r) && segRule({
+      id: 'unrounding', family: 'vowel', name: 'Front rounded vowels unround', desc: 'y and ø become i and e (as in Middle English, Yiddish, Greek).',
+      target: s => isV(s) && s.b === 'f' && s.r, change: s => { s.r = false; return s; }, env: E.any,
+    }),
+  },
+  {
+    id: 'vowel-nasalization', family: 'vowel', weight: 2,
+    build: (L) => L.vowelNasalCoda && customRule({
+      id: 'vowel-nasalization', family: 'vowel', name: 'Vowel nasalization',
+      desc: 'A vowel followed by a nasal consonant in the same syllable becomes a nasal vowel, and the consonant disappears (as in French, Portuguese).',
+      notation: 'VN > Ṽ / _{C,#}',
+      applyWord: w => {
+        const o = []; let ch = false;
+        for (let i = 0; i < w.length; i++) {
+          const s = w[i];
+          if (isC(s) && s.manner === 'nasal' && !s.syl && isV(o[o.length - 1]) && E.beforeCorEnd(w, i) && o.length) {
+            const p = clone(o.pop()); p.nas = true; o.push(p); ch = true; continue;
+          }
+          o.push(s);
+        }
+        return ch ? o : w;
+      },
+    }),
+  },
+  {
+    id: 'breaking', family: 'vowel', weight: 2,
+    build: (L) => has(L.inv, s => isV(s) && s.h === 2 && !s.long) && customRule({
+      id: 'breaking', family: 'vowel', name: 'Stressed ɛ ɔ break into je wo',
+      desc: 'Stressed open-mid vowels become rising diphthongs (as in Latin petra > Spanish piedra, bonus > bueno).',
+      notation: 'ɛ ɔ > je we / [+stress]',
+      applyWord: w => {
+        let ch = false; const o = [];
+        for (const s of w) {
+          if (isV(s) && s.h === 2 && !s.long && s.stress && s.b !== 'c') {
+            ch = true;
+            const g = { t: 'C', place: s.b === 'f' ? 'pal' : 'lab', manner: 'approx', voice: true };
+            o.push(g, V(1, 'f', false, { stress: true }));
+            continue;
+          }
+          o.push(s);
+        }
+        return ch ? o : w;
+      },
+    }),
+  },
+  {
+    id: 'open-syllable-lengthening', family: 'vowel', weight: 2,
+    build: (L) => has(L.inv, s => isV(s) && !s.long) && L.stressRule !== 'free_' && customRule({
+      id: 'open-syllable-lengthening', family: 'vowel', name: 'Lengthening in stressed open syllables',
+      desc: 'Short stressed vowels followed by a single consonant and a vowel become long (as in Middle English and Italian).',
+      notation: 'V[+stress] > Vː / _CV',
+      applyWord: w => {
+        let ch = false; const o = w.map((s, i) => {
+          if (isV(s) && s.stress && !s.long && isC(at(w, i + 1)) && isV(at(w, i + 2))) { ch = true; const c = clone(s); c.long = true; return c; }
+          return s;
+        });
+        return ch ? o : w;
+      },
+    }),
+  },
+  {
+    id: 'high-lowering', family: 'vowel', weight: 2,
+    build: (L) => has(L.inv, s => isV(s) && s.h === 0 && !s.long && s.b !== 'c') && segRule({
+      id: 'high-lowering', family: 'vowel', name: 'Short i u lower to e o',
+      desc: 'Short high vowels open up and merge with mid vowels (as in Latin > Western Romance).',
+      target: s => isV(s) && s.h === 0 && !s.long && s.b !== 'c', change: s => { s.h = 1; return s; }, env: E.any,
+    }),
+  },
+  {
+    id: 'final-raising', family: 'vowel', weight: 2,
+    build: (L) => L.finals.some(s => isV(s) && s.h === 1 && s.b !== 'c') && segRule({
+      id: 'final-raising', family: 'vowel', name: 'Final e o raise to i u',
+      desc: 'Mid vowels at the end of a word rise (as in Portuguese, Sicilian, Bulgarian).',
+      target: s => isV(s) && s.h === 1 && s.b !== 'c' && !s.stress, change: s => { s.h = 0; return s; }, env: E.final, envText: '_#',
+    }),
+  },
+  {
+    id: 'hiatus-glide', family: 'vowel', weight: 3,
+    build: (L) => L.hiatus && customRule({
+      id: 'hiatus-glide', family: 'vowel', name: 'High vowels before vowels become glides',
+      desc: 'An unstressed i or u directly before another vowel turns into j or w (as in Latin filius > Spanish hijo, via filjo).',
+      notation: 'i u > j w / _V',
+      applyWord: w => {
+        let ch = false; const o = w.map((s, i) => {
+          if (isV(s) && s.h === 0 && !s.stress && isV(at(w, i + 1)) && w.filter(isNuc).length > 1) { ch = true; return { t: 'C', place: s.b === 'b' ? 'lab' : 'pal', manner: 'approx', voice: true }; }
+          return s;
+        });
+        return ch ? o : w;
+      },
+    }),
+  },
+  {
+    id: 'hiatus-loss', family: 'vowel', weight: 2,
+    build: (L) => L.hiatus && customRule({
+      id: 'hiatus-loss', family: 'vowel', name: 'Vowel contraction',
+      desc: 'Two vowels in a row contract into one long vowel (keeping the quality of the stressed one).',
+      notation: 'V₁V₂ > Vː',
+      applyWord: w => {
+        const o = []; let ch = false;
+        for (let i = 0; i < w.length; i++) {
+          const s = w[i], n = at(w, i + 1);
+          if (isV(s) && isV(n)) { const keep = clone(n.stress ? n : s); keep.long = true; keep.stress = !!(s.stress || n.stress); o.push(keep); i++; ch = true; continue; }
+          o.push(s);
+        }
+        return ch ? o : w;
+      },
+    }),
+  },
+
+  // ===== Prosody =====
+  {
+    id: 'stress-shift', family: 'prosody', weight: 1.5,
+    build: (L, rng) => {
+      const opts = ['initial', 'penult', 'final'].filter(r => r !== L.stressRule);
+      const r = pick(rng, opts);
+      const lbl = { initial: 'the first syllable', penult: 'the second-to-last syllable', final: 'the last syllable' }[r];
+      return customRule({
+        id: 'stress-shift', family: 'prosody', name: `Stress moves to ${lbl}`,
+        desc: `Stress becomes fixed on ${lbl} of every word (as when Germanic fixed stress on the root's first syllable).`,
+        notation: `stress > ${r}`,
+        newStressRule: r,
+        applyWord: w => Ph.applyStress(w.map(clone), r),
+      });
+    },
+  },
+];
+
+if (typeof module !== 'undefined') module.exports = { CATALOG, E, ENV_TEXT }; else window.PaniniChanges = { CATALOG, E, ENV_TEXT };
+
+})();
+</script>
+<script>/* data.js */
+(function () {
+// Panini — meanings, semantic pathways and starting languages.
+//
+// Stability (how resistant a meaning is to getting a new word) loosely follows the ordering
+// in Pagel et al. 2007 / Swadesh-list studies: pronouns and low numerals are most stable.
+// Borrowability by field loosely follows the World Loanword Database (Haspelmath & Tadmor
+// 2009): basic vocabulary is rarely borrowed; cultural, religious and trade words often are.
+// The numbers are rough approximations chosen for plausible behaviour, not measurements.
+//
+// The pathway idea and the homophony boost come from the MIT-licensed `conlang` package
+// (https://pypi.org/project/conlang/); the pathway list here is longer.
+
+const FIELDS = {
+  grammar:   { stab: 0.95, borrow: 0.04, label: 'Pronouns and function words' },
+  number:    { stab: 0.90, borrow: 0.10, label: 'Numbers' },
+  body:      { stab: 0.80, borrow: 0.08, label: 'Body' },
+  kin:       { stab: 0.75, borrow: 0.12, label: 'People and kin' },
+  nature:    { stab: 0.75, borrow: 0.10, label: 'Nature' },
+  animal:    { stab: 0.70, borrow: 0.18, label: 'Animals' },
+  quality:   { stab: 0.65, borrow: 0.12, label: 'Qualities' },
+  action:    { stab: 0.72, borrow: 0.08, label: 'Actions' },
+  material:  { stab: 0.50, borrow: 0.35, label: 'Farming and household' },
+  society:   { stab: 0.45, borrow: 0.40, label: 'Society and belief' },
+  culture:   { stab: 0.30, borrow: 0.75, label: 'Trade, technology, institutions' },
+};
+
+// gloss: [field, stability override?]
+const MEANINGS = {
+  I: ['grammar'], you: ['grammar'], we: ['grammar'], who: ['grammar'], what: ['grammar'], not: ['grammar'], all: ['grammar', 0.8],
+  one: ['number'], two: ['number'], three: ['number'], four: ['number'], five: ['number'], six: ['number'], seven: ['number'], eight: ['number'], nine: ['number'], ten: ['number'], hundred: ['number', 0.6],
+  head: ['body', 0.7], ear: ['body'], eye: ['body'], nose: ['body'], mouth: ['body', 0.7], tooth: ['body'], tongue: ['body'], foot: ['body'], knee: ['body'], hand: ['body', 0.7], heart: ['body'], liver: ['body'], blood: ['body'], bone: ['body'], skin: ['body', 0.6], meat: ['body', 0.6], horn: ['body'], tear: ['body'],
+  father: ['kin'], mother: ['kin'], brother: ['kin'], sister: ['kin'], daughter: ['kin'], son: ['kin'], man: ['kin', 0.6], woman: ['kin', 0.6], person: ['kin', 0.6], child: ['kin', 0.6], guest: ['kin', 0.4],
+  sun: ['nature'], moon: ['nature'], month: ['nature', 0.6], star: ['nature', 0.85], water: ['nature', 0.85], stone: ['nature'], earth: ['nature', 0.6], cloud: ['nature', 0.55], smoke: ['nature', 0.6], fire: ['nature'], night: ['nature', 0.85], sky: ['nature', 0.6], snow: ['nature'], year: ['nature'], winter: ['nature', 0.6], spring: ['nature', 0.5], tree: ['nature'], seed: ['nature', 0.6], root: ['nature', 0.6], path: ['nature', 0.5],
+  dog: ['animal'], bird: ['animal'], cow: ['animal'], sheep: ['animal'], horse: ['animal'], pig: ['animal'], wolf: ['animal'], bear: ['animal', 0.5], mouse: ['animal'], goose: ['animal'], fish: ['animal'], egg: ['animal'],
+  big: ['quality', 0.55], long: ['quality'], new: ['quality', 0.8], full: ['quality'], good: ['quality', 0.45], red: ['quality'], white: ['quality'], warm: ['quality', 0.5],
+  drink: ['action'], eat: ['action'], see: ['action'], hear: ['action'], know: ['action'], sleep: ['action'], die: ['action'], kill: ['action', 0.5], swim: ['action', 0.5], fly: ['action'], go: ['action', 0.6], come: ['action'], lie: ['action'], sit: ['action'], stand: ['action'], give: ['action'], say: ['action', 0.5], carry: ['action', 0.5], love: ['action', 0.5], live: ['action'], blow: ['action', 0.5], flow: ['action', 0.5],
+  honey: ['material'], grain: ['material'], yoke: ['material'], wheel: ['material'], plow: ['material'], field: ['material'], wool: ['material'], salt: ['material'], boat: ['material'], house: ['material', 0.6], door: ['material'], village: ['material'], wealth: ['society'],
+  word: ['society', 0.6], spirit: ['society'], mind: ['society'], king: ['society'], god: ['society'],
+  iron: ['culture'], gold: ['culture', 0.45], silver: ['culture', 0.45], wine: ['culture'], oil: ['culture'], bread: ['culture', 0.4], cheese: ['culture'], law: ['culture'], war: ['culture'], city: ['culture'], book: ['culture'], write: ['culture'], money: ['culture'], priest: ['culture'], temple: ['culture'], wall: ['culture'], market: ['culture'], soldier: ['culture'], school: ['culture'], garden: ['culture'],
+};
+
+// Semantic pathways: [source, target, kind]. When the target meaning is replaced from
+// inside the language, it can take over the word of the source meaning.
+const PATHWAYS = [
+  ['see', 'know', 'perception → cognition'],
+  ['hear', 'know', 'perception → cognition'],
+  ['head', 'king', 'body → leader'],
+  ['hand', 'five', 'body → number'],
+  ['sleep', 'die', 'euphemism'],
+  ['spirit', 'mind', 'breath → mind'],
+  ['mind', 'spirit', 'mind → soul'],
+  ['sky', 'god', 'sky → deity'],
+  ['god', 'sky', 'deity → sky'],
+  ['sun', 'day', 'sun → day'],
+  ['moon', 'month', 'moon → month'],
+  ['month', 'moon', 'month → moon'],
+  ['mouth', 'door', 'opening'],
+  ['wealth', 'money', 'livestock → money'],
+  ['earth', 'person', 'earthling'],
+  ['blood', 'red', 'object → color'],
+  ['white', 'silver', 'color → metal'],
+  ['grain', 'bread', 'material → product'],
+  ['snow', 'winter', 'season'],
+  ['path', 'law', 'way → custom'],
+  ['son', 'child', 'specific → general'],
+  ['man', 'person', 'specific → general'],
+  ['person', 'man', 'general → specific'],
+  ['say', 'word', 'action → thing'],
+  ['word', 'law', 'speech → decree'],
+  ['house', 'village', 'house → settlement'],
+  ['village', 'city', 'settlement → city'],
+  ['stand', 'sit', 'posture'],
+  ['go', 'come', 'deixis flip'],
+  ['come', 'go', 'deixis flip'],
+  ['carry', 'give', 'transfer'],
+  ['skin', 'meat', 'body part'],
+  ['wood', 'tree', 'material → plant'],
+  ['fire', 'warm', 'cause → quality'],
+  ['star', 'fire', 'light'],
+  ['big', 'king', 'great one'],
+  ['good', 'god', 'praise'],
+  ['field', 'garden', 'land'],
+  ['kill', 'war', 'act → event'],
+];
+
+// Compounds the language may coin: target = [part1, part2]
+const COMPOUNDS = {
+  tear: ['eye', 'water'], king: ['big', 'man'], hundred: ['ten', 'ten'], village: ['house', 'all'],
+  smoke: ['fire', 'spirit'], guest: ['new', 'man'], egg: ['bird', 'stone'], moon: ['night', 'sun'],
+  star: ['night', 'eye'], boat: ['water', 'house'], spring: ['new', 'year'], child: ['new', 'person'],
+  temple: ['god', 'house'], priest: ['god', 'man'], city: ['big', 'village'], wall: ['stone', 'path'],
+  school: ['book', 'house'], market: ['money', 'field'], soldier: ['war', 'man'], garden: ['tree', 'field'],
+  book: ['word', 'wood'], law: ['king', 'word'], money: ['white', 'stone'], cheese: ['cow', 'stone'],
+};
+
+// ---------- Starting languages (IPA) ----------
+// PIE: simplified reconstructions (stems and citation forms, not full paradigms), after
+// standard handbooks (Fortson, Ringe, Beekes). h₁ h₂ h₃ are laryngeals, ḱ ǵ palatovelars,
+// acute = accent, ring below = syllabic resonant. Meanings with no secure reconstruction
+// (and most cultural vocabulary) are left out on purpose.
+const PIE = `I = h₁eǵóh₂
+you = túh₂
+we = wéj
+who = kʷís
+what = kʷíd
+not = né
+all = sólwos
+one = ójnos
+two = dwóh₁
+three = tréjes
+four = kʷetwóres
+five = pénkʷe
+six = swéḱs
+seven = septḿ̥
+eight = oḱtṓw
+nine = h₁néwn̥
+ten = déḱm̥
+hundred = ḱm̥tóm
+head = ḱŕ̥h₂sn̥
+ear = h₂ówss
+eye = h₃ókʷs
+nose = néh₂s
+mouth = h₁óh₁s
+tooth = h₃dónts
+tongue = dn̥ǵʰwéh₂s
+foot = pṓds
+knee = ǵónu
+hand = ǵʰésr̥
+heart = ḱḗr
+liver = jékʷr̥
+blood = h₁ésh₂r̥
+bone = h₃ésth₁
+meat = mḗms
+horn = ḱérh₂s
+tear = dáḱru
+father = ph₂tḗr
+mother = méh₂tēr
+brother = bʰréh₂tēr
+sister = swésōr
+daughter = dʰugh₂tḗr
+son = suh₁nús
+man = wih₁rós
+woman = gʷénh₂
+person = dʰǵʰémō
+guest = gʰóstis
+sun = séh₂wl̥
+moon = méh₁n̥s
+star = h₂stḗr
+water = wódr̥
+stone = h₂éḱmō
+earth = dʰéǵʰōm
+cloud = nébʰos
+smoke = dʰuh₂mós
+fire = péh₂wr̥
+night = nókʷts
+sky = djḗws
+snow = snójgʷʰs
+year = jéh₁r̥
+winter = ǵʰéjōm
+spring = wésr̥
+tree = dóru
+seed = séh₁mn̥
+root = wréh₂ds
+path = pónth₂s
+dog = ḱwṓ
+bird = h₂éwis
+cow = gʷṓws
+sheep = h₃ówis
+horse = h₁éḱwos
+pig = súh₁s
+wolf = wĺ̥kʷos
+bear = h₂ŕ̥tḱos
+mouse = múh₂s
+goose = ǵʰh₂éns
+fish = písḱs
+egg = h₂ōwjóm
+big = méǵh₂s
+long = dl̥h₁ǵʰós
+new = néwos
+full = pl̥h₁nós
+good = h₁sús
+red = h₁rudʰrós
+white = h₂r̥ǵrós
+warm = gʷʰermós
+drink = peh₃
+eat = h₁ed
+see = wejd
+hear = ḱlew
+know = ǵneh₃
+sleep = swep
+die = mer
+kill = gʷʰen
+swim = sneh₂
+fly = peth₂
+go = h₁ej
+come = gʷem
+lie = ḱej
+sit = sed
+stand = steh₂
+give = deh₃
+say = wekʷ
+carry = bʰer
+love = lewbʰ
+live = gʷejh₃
+blow = h₂weh₁
+flow = srew
+honey = médʰu
+grain = ǵr̥h₂nóm
+yoke = jugóm
+wheel = kʷékʷlos
+plow = h₂érh₃trom
+field = h₂éǵros
+wool = h₂wĺ̥h₁neh₂
+salt = séh₂ls
+boat = néh₂us
+house = dṓm
+door = dʰwṓr
+village = wéjḱs
+wealth = péḱu
+word = wékʷos
+spirit = h₂énh₁mos
+mind = ménos
+king = h₃rḗǵs
+god = dejwós
+silver = h₂r̥ǵn̥tóm
+wine = wójh₁nom`;
+
+// Classical Latin, broad IPA with stress marked; verbs as 3rd-person singular present.
+const LATIN = `I = égo
+you = tuː
+we = noːs
+who = kʷis
+what = kʷid
+not = noːn
+all = ómnis
+one = úːnus
+two = dúo
+three = treːs
+four = kʷáttuor
+five = kʷíːnkʷe
+six = seks
+seven = séptem
+eight = óktoː
+nine = nówem
+ten = dékem
+hundred = kéntum
+head = káput
+ear = áwris
+eye = ókulus
+nose = náːsus
+mouth = oːs
+tooth = deːns
+tongue = líŋgʷa
+foot = peːs
+knee = génuː
+hand = mánus
+heart = kor
+liver = jékur
+blood = sáŋgʷis
+bone = os
+skin = kútis
+meat = káro
+horn = kórnuː
+tear = lákrima
+father = páter
+mother = máːter
+brother = fráːter
+sister = sóror
+daughter = fíːlia
+son = fíːlius
+man = wir
+woman = múlier
+person = hómo
+child = púer
+guest = hóspes
+sun = soːl
+moon = lúːna
+month = méːnsis
+star = stélla
+water = ákʷa
+stone = lápis
+earth = térra
+cloud = núːbeːs
+smoke = fúːmus
+fire = íŋnis
+night = noks
+sky = kájlum
+snow = niks
+year = ánnus
+winter = híems
+spring = weːr
+tree = árbor
+seed = séːmen
+root = ráːdiːks
+path = wía
+dog = kánis
+bird = áwis
+cow = boːs
+sheep = ówis
+horse = ékʷus
+pig = suːs
+wolf = lúpus
+bear = úrsus
+mouse = muːs
+goose = áːnser
+fish = pískis
+egg = óːwum
+big = máŋnus
+long = lóŋgus
+new = nówus
+full = pléːnus
+good = bónus
+red = rúber
+white = álbus
+warm = kálidus
+drink = bíbit
+eat = édit
+see = wídet
+hear = áwdit
+know = skit
+sleep = dórmit
+die = móritur
+kill = nékat
+swim = nátat
+fly = wólat
+go = it
+come = wénit
+lie = jáket
+sit = sédet
+stand = stat
+give = dat
+say = díːkit
+carry = pórtat
+love = ámat
+live = wíːwit
+blow = flat
+flow = flúit
+honey = mel
+grain = gráːnum
+yoke = júgum
+wheel = róta
+plow = aráːtrum
+field = áger
+wool = láːna
+salt = saːl
+boat = náːwis
+house = dómus
+door = jáːnua
+village = wíːkus
+wealth = pékus
+word = wérbum
+spirit = ánima
+mind = meːns
+king = reːks
+god = déus
+iron = férrum
+gold = áwrum
+silver = argéntum
+wine = wíːnum
+oil = óleum
+bread = páːnis
+cheese = káːseus
+law = leːks
+war = béllum
+city = urbs
+book = líber
+write = skríːbit
+money = pekúːnia
+priest = sakérdoːs
+temple = témplum
+wall = múːrus
+market = merkáːtus
+soldier = míːles
+school = skóla
+garden = hórtus`;
+
+const PRESETS = {
+  pie: { name: 'Proto-Indo-European (simplified)', short: 'PIE', text: PIE, stress: 'free' },
+  latin: { name: 'Classical Latin', short: 'Latin', text: LATIN, stress: 'free' },
+};
+
+if (typeof module !== 'undefined') module.exports = { FIELDS, MEANINGS, PATHWAYS, COMPOUNDS, PRESETS }; else window.PaniniData = { FIELDS, MEANINGS, PATHWAYS, COMPOUNDS, PRESETS };
+
+})();
+</script>
+<script>/* engine.js */
+(function () {
+// Panini — simulation engine.
+// One step is one century. Each century:
+//   1. a random number of regular sound changes is drawn from the catalog, weighted by
+//      the language's current state, and each is applied to the whole lexicon;
+//   2. some words are replaced (by borrowing, a meaning shift, a compound or a new coinage);
+//   3. if a contact language is active, it lends words (borrowing) or reshapes the sound
+//      system (language shift / substrate).
+
+const _req = typeof require !== 'undefined';
+const Ph = _req ? require('./phonology.js') : window.PaniniPhon;
+const { CATALOG } = _req ? require('./changes.js') : window.PaniniChanges;
+const D = _req ? require('./data.js') : window.PaniniData;
+const { isV, isC, isNuc, isObs, clone } = Ph;
+
+// ---------- randomness ----------
+function hashStr(s) { let h = 1779033703 ^ s.length; for (let i = 0; i < s.length; i++) { h = Math.imul(h ^ s.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); } return () => { h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return (h ^= h >>> 16) >>> 0; }; }
+function makeRng(seed) {
+  let a = hashStr(String(seed))();
+  return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function poisson(rng, lambda) { const L = Math.exp(-lambda); let k = 0, p = 1; do { k++; p *= rng(); } while (p > L); return k - 1; }
+function weighted(rng, items) { const tot = items.reduce((s, x) => s + x.w, 0); if (tot <= 0) return null; let r = rng() * tot; for (const x of items) { r -= x.w; if (r <= 0) return x; } return items[items.length - 1]; }
+const pick = (rng, arr) => arr[Math.floor(rng() * arr.length)];
+function shuffle(rng, arr) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+// ---------- lexicon parsing ----------
+function meaningInfo(gloss) {
+  const m = D.MEANINGS[gloss];
+  const field = m ? m[0] : 'material';
+  const F = D.FIELDS[field];
+  return { field, stab: m && m[1] != null ? m[1] : F.stab, borrow: F.borrow };
+}
+
+function parseLexicon(text) {
+  const words = []; const problems = [];
+  const seen = new Set();
+  (text || '').split(/\r?\n/).forEach((raw, n) => {
+    const line = raw.replace(/#.*$/, '').trim();
+    if (!line) return;
+    const m = line.match(/^(.+?)\s*(?:=|:|\t)\s*(.+)$/);
+    if (!m) { problems.push(`Line ${n + 1}: write it as "meaning = form"`); return; }
+    const gloss = m[1].trim(); const form = m[2].trim().split(/[,;~]/)[0].trim();
+    if (seen.has(gloss)) { problems.push(`Line ${n + 1}: "${gloss}" appears twice; the first one is used`); return; }
+    const { segs, unknown } = Ph.parse(form);
+    if (unknown.length) problems.push(`Line ${n + 1}: skipped unknown symbol${unknown.length > 1 ? 's' : ''} ${[...new Set(unknown)].join(' ')}`);
+    if (!segs.length) { problems.push(`Line ${n + 1}: no sounds found in "${form}"`); return; }
+    seen.add(gloss);
+    words.push({ gloss, input: form, segs });
+  });
+  return { words, problems };
+}
+
+// ---------- language objects ----------
+function ipa(segs) { return Ph.render(segs); }
+function key(segs) { return Ph.render(segs, { noStress: true }); }
+
+function makeLanguage({ name, short, text, stress }, rng) {
+  const { words, problems } = parseLexicon(text);
+  const marked = words.some(w => w.segs.some(s => s.stress));
+  const stressRule = stress || (marked ? 'free' : pick(rng, ['initial', 'penult', 'penult', 'final']));
+  const L = { name, short: short || name, stressRule, entries: new Map(), problems };
+  for (const w of words) {
+    const form = Ph.applyStress(w.segs, stressRule);
+    L.entries.set(w.gloss, newEntry(w.gloss, form, { type: 'inherited', gen: 0 }, 0, 'starting form'));
+  }
+  return L;
+}
+
+function newEntry(gloss, form, origin, gen, note) {
+  const mi = meaningInfo(gloss);
+  return { gloss, ...mi, form, origin, history: [{ gen, ipa: ipa(form), note, origin }] };
+}
+
+// ---------- random language generator ----------
+const RC = ['p', 't', 'k', 'm', 'n', 's', 'l', 'j', 'w', 'b', 'd', 'g', 'r', 'h', 'ŋ', 'f', 'ʃ', 'ʧ', 'z', 'x', 'ʔ', 'ɲ', 'ʦ', 'v', 'q', 'kʷ', 'ɾ', 'ʤ', 'pʰ', 'tʰ', 'kʰ', 'ɬ', 'χ', 'β', 'ð', 'θ'];
+const RC_W = [10, 10, 10, 10, 10, 9, 8, 8, 8, 7, 7, 7, 6, 6, 5, 5, 5, 4, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1];
+function randomLanguage(rng, name) {
+  const nC = 10 + Math.floor(rng() * 11);
+  const pool = RC.map((s, i) => ({ s, w: RC_W[i] }));
+  const cons = [];
+  while (cons.length < nC && pool.length) { const x = weighted(rng, pool); cons.push(x.s); pool.splice(pool.indexOf(x), 1); }
+  let vowels = ['a', 'i', 'u'];
+  if (rng() < 0.75) vowels.push('e', 'o');
+  if (rng() < 0.2) vowels.push('ɛ', 'ɔ');
+  if (rng() < 0.2) vowels.push('ə');
+  if (rng() < 0.12) vowels.push('y');
+  if (rng() < 0.25) vowels = vowels.concat(vowels.slice(0, 3).map(v => v + 'ː'));
+  const liquids = cons.filter(c => ['r', 'l', 'w', 'j', 'ɾ'].includes(c));
+  const clusterP = liquids.length ? rng() * 0.35 : 0;
+  const codaP = rng() < 0.3 ? 0 : 0.15 + rng() * 0.4;
+  const codas = cons.filter(c => ['m', 'n', 'ŋ', 's', 'r', 'l', 'k', 't', 'p', 'ɾ', 'x', 'ʃ', 'h'].includes(c));
+  const syl = () => {
+    let s = '';
+    if (rng() < 0.85) { s += pick(rng, cons); if (rng() < clusterP) s += pick(rng, liquids); }
+    s += pick(rng, vowels);
+    if (codas.length && rng() < codaP) s += pick(rng, codas);
+    return s;
+  };
+  const word = () => { const n = weighted(rng, [{ n: 1, w: 3 }, { n: 2, w: 5 }, { n: 3, w: 2 }]).n; let w = ''; for (let i = 0; i < n; i++) w += syl(); return w; };
+  const used = new Set();
+  const lines = [];
+  for (const g of Object.keys(D.MEANINGS)) {
+    if (D.MEANINGS[g][0] === 'culture' && rng() < 0.6) continue;
+    let w = word(), tries = 0; while (used.has(w) && tries++ < 5) w = word();
+    used.add(w); lines.push(`${g} = ${w}`);
+  }
+  const nm = name || ('Random ' + romanize(word()).replace(/^./, c => c.toUpperCase()) + 'ic');
+  return { name: nm, short: nm.replace(/^Random /, ''), text: lines.join('\n'), stress: pick(rng, ['initial', 'penult', 'penult', 'final']) };
+}
+function romanize(s) { return s.normalize('NFD').replace(/[ːʰʷʲ̀-ͯ]/g, '').replace(/ŋ/g, 'ng').replace(/ʃ/g, 'sh').replace(/ʧ/g, 'ch').replace(/ʤ/g, 'j').replace(/ʦ/g, 'ts').replace(/[ɲ]/g, 'ny').replace(/[ʔ]/g, '').replace(/[θ]/g, 'th').replace(/[ðɾ]/g, 'r').replace(/[χx]/g, 'kh').replace(/[ɛə]/g, 'e').replace(/ɔ/g, 'o').replace(/[^a-z]/g, ''); }
+
+// ---------- state summary used by the catalog ----------
+function summarize(L) {
+  const invMap = new Map();
+  const finals = []; let gem = false, nasStop = false, stopStop = false, maxCl = 0, initCl = false, initSC = false, finCl = false;
+  let diph = false, unstFull = false, finV = false, longW = false, back = false, vnc = false, hiatus = false;
+  const vowelCount = new Map();
+  for (const e of L.entries.values()) {
+    const w = e.form;
+    for (let i = 0; i < w.length; i++) {
+      const s = w[i]; const k = Ph.phonemeKey(s);
+      if (!invMap.has(k)) invMap.set(k, { seg: s, n: 0 });
+      invMap.get(k).n++;
+      const n = w[i + 1];
+      if (isV(s)) {
+        vowelCount.set(k, (vowelCount.get(k) || 0) + 1);
+        if (!s.stress && !(s.h === 1 && s.b === 'c') && w.filter(isNuc).length > 1) unstFull = true;
+        if (s.b === 'b') back = true;
+        if (Ph.isGlide(n) && !isV(w[i + 2])) diph = true;
+        if (isV(n)) hiatus = true;
+        if (isC(n) && n.manner === 'nasal' && !n.syl && (i + 2 >= w.length || (isC(w[i + 2]) && !w[i + 2].syl))) vnc = true;
+      }
+      if (isC(s) && isC(n)) {
+        if (Ph.phonemeKey(s) === Ph.phonemeKey(n)) gem = true;
+        if (s.manner === 'nasal' && !s.syl && isObs(n) && n.place !== s.place) nasStop = true;
+        if (s.manner === 'stop' && (n.manner === 'stop' || n.manner === 'affr') && Ph.phonemeKey(s) !== Ph.phonemeKey(n)) stopStop = true;
+      }
+    }
+    let run = 0; for (const s of w) { if (isC(s) && !s.syl) { run++; maxCl = Math.max(maxCl, run); } else run = 0; }
+    if (isObs(w[0]) && isObs(w[1]) && w.length > 2) initCl = true;
+    if (isC(w[0]) && w[0].place === 'alv' && w[0].manner === 'fric' && isC(w[1]) && !w[1].syl) initSC = true;
+    const n = w.length;
+    if (n > 2 && isC(w[n - 1]) && isC(w[n - 2]) && !w[n - 1].syl && !w[n - 2].syl) finCl = true;
+    finals.push(w[n - 1]);
+    if (isV(w[n - 1]) && !w[n - 1].stress && !w[n - 1].long && w.filter(isNuc).length > 1) finV = true;
+    if (w.filter(isNuc).length >= 3) longW = true;
+  }
+  let common = null, cm = -1;
+  for (const [k, n] of vowelCount) { const s = invMap.get(k).seg; if (!s.long && !s.nas && n > cm) { cm = n; common = s; } }
+  common = common ? Object.assign(clone(common), { stress: false }) : { t: 'V', h: 3, b: 'c', r: false };
+  return {
+    inv: [...invMap.values()].map(x => Object.assign(clone(x.seg), { stress: false, _n: x.n })),
+    invMap, finals, hasGeminates: gem, clusterNasalStop: nasStop, clusterStopStop: stopStop, maxCluster: maxCl,
+    initialClusters: initCl, initialSC: initSC, finalClusters: finCl, commonVowel: common, diphthongs: diph,
+    unstressedFull: unstFull, finalVowels: finV, longWords: longW, hasBackVowels: back, vowelNasalCoda: vnc, hiatus,
+    stressRule: L.stressRule,
+    finalCRatio: finals.filter(s => isC(s)).length / Math.max(1, finals.length),
+  };
+}
+
+function ruleNotation(rule, S) {
+  if (rule.notation) return rule.notation;
+  const src = [], dst = [];
+  for (const s of S.inv) {
+    if (!rule.target(s)) continue;
+    const r = rule.change(clone(s), [s], 0);
+    src.push(Ph.phonemeKey(s));
+    dst.push(r === null ? '∅' : Array.isArray(r) ? r.map(Ph.phonemeKey).join('') : Ph.phonemeKey(r));
+  }
+  return `${src.join(' ')} > ${dst.join(' ')}${rule.envText ? ' / ' + rule.envText : ''}`;
+}
+
+// ---------- applying one regular sound change ----------
+function previewRule(L, rule) {
+  let affected = 0; const before = new Map(); const after = new Map();
+  for (const e of L.entries.values()) {
+    const k0 = key(e.form); before.set(k0, (before.get(k0) || 0) + 1);
+    const out = rule.applyWord(e.form);
+    const k1 = key(out);
+    if (k1 !== k0) affected++;
+    after.set(k1, (after.get(k1) || 0) + 1);
+  }
+  const homBefore = [...before.values()].reduce((s, n) => s + n - 1, 0);
+  const homAfter = [...after.values()].reduce((s, n) => s + n - 1, 0);
+  return { affected, newHomophones: Math.max(0, homAfter - homBefore) };
+}
+
+function applyRule(L, rule, gen, rng, irregularity) {
+  const examples = [], exceptions = [];
+  let affected = 0;
+  for (const e of L.entries.values()) {
+    let out = rule.applyWord(e.form);
+    if (out === e.form) continue;
+    out = out.map(clone);
+    if (!out.some(isNuc)) continue; // never leave a word with no vowel
+    Ph.applyStress(out, rule.newStressRule || L.stressRule);
+    const before = ipa(e.form), after = ipa(out);
+    if (before === after) { e.form = out; continue; }
+    if (irregularity > 0 && rng() < irregularity) { exceptions.push(e.gloss); continue; }
+    e.form = out; affected++;
+    e.history.push({ gen, ipa: after, note: rule.name, origin: e.origin, sound: true });
+    if (examples.length < 4) examples.push({ gloss: e.gloss, from: before, to: after });
+  }
+  if (rule.newStressRule) L.stressRule = rule.newStressRule;
+  return { affected, examples, exceptions };
+}
+
+function soundChangeStep(L, gen, rng, opts, momentum, recent) {
+  const events = [];
+  const n = poisson(rng, opts.rate);
+  for (let k = 0; k < n; k++) {
+    const S = summarize(L);
+    const N = L.entries.size || 1;
+    let segTotal = 0; for (const e of L.entries.values()) segTotal += e.form.length;
+    const avgLen = segTotal / N;
+    // words that are already short resist further loss; long words invite it
+    const erosionF = Math.max(0.04, Math.min(1.6, (avgLen - 2.6) / 2.4));
+    const epenF = Math.max(0.3, Math.min(3, 4.5 / avgLen));
+    const cands = [];
+    for (const c of CATALOG) {
+      if (c.id === 'stress-shift' && L.stressRule === 'free' && rng() < 0.5) continue;
+      const rule = c.build(S, rng);
+      if (!rule) continue;
+      const pv = previewRule(L, rule);
+      if (pv.affected === 0) continue;
+      let w = c.weight;
+      w *= 1 + 0.5 * (momentum[c.family] || 0);           // drift: a language keeps going in the same direction
+      w *= Math.exp(-8 * pv.newHomophones / N);           // functional load: mergers that wreck many words are rarer
+      w *= Math.min(1, 0.25 + pv.affected / (N * 0.15));  // changes with almost no targets are less noticeable
+      if (c.family === 'erosion') w *= erosionF;
+      if (c.family === 'epenthesis') w *= epenF;
+      const ago = recent.get(c.id);
+      if (ago != null) w *= ago < 1 ? 0.1 : ago < 5 ? 0.35 : 1; // the same change rarely recurs soon
+      cands.push({ w, rule, family: c.family, pv });
+    }
+    const ch = weighted(rng, cands);
+    if (!ch) break;
+    const notation = ruleNotation(ch.rule, S);
+    const res = applyRule(L, ch.rule, gen, rng, opts.irregularity);
+    if (!res.affected) continue;
+    momentum[ch.family] = (momentum[ch.family] || 0) + 1;
+    recent.set(ch.rule.id, 0);
+    events.push({ gen, kind: 'sound', id: ch.rule.id, family: ch.family, name: ch.rule.name, desc: ch.rule.desc, notation, ...res });
+  }
+  for (const f of Object.keys(momentum)) momentum[f] *= 0.7;
+  for (const [k, v] of recent) recent.set(k, v + 1);
+  return events;
+}
+
+// ---------- coining and borrowing words ----------
+function coinWord(L, rng) {
+  const S = summarize(L);
+  const entries = [...L.entries.values()];
+  const tmpl = pick(rng, entries).form;
+  const C = S.inv.filter(s => isC(s) && !s.syl), Vw = S.inv.filter(isV);
+  const wC = C.map(s => ({ s, w: s._n })), wV = Vw.map(s => ({ s, w: s._n }));
+  const out = tmpl.map(s => {
+    const src = isV(s) ? wV : wC;
+    if (!src.length) return clone(s);
+    const x = clone(weighted(rng, src).s); delete x._n; x.stress = false; return x;
+  });
+  return Ph.applyStress(out, L.stressRule === 'free' ? 'free' : L.stressRule);
+}
+
+function makeSuffix(L, rng) {
+  const S = summarize(L);
+  const pref = ['k', 'l', 'n', 't', 'ʦ', 'r', 's', 'ɾ'];
+  const cs = S.inv.filter(x => isC(x) && !x.syl && pref.includes(Ph.phonemeKey(x)));
+  const c = cs.length ? clone(pick(rng, cs)) : clone(S.inv.find(x => isC(x) && !x.syl) || { t: 'C', place: 'alv', manner: 'lat', voice: true });
+  delete c._n; c.stress = false;
+  const v = clone(S.commonVowel);
+  const vs = S.inv.filter(x => isV(x) && !x.long && !x.nas);
+  const v2 = vs.length ? Object.assign(clone(pick(rng, vs)), { stress: false }) : clone(v); delete v2._n;
+  const segs = S.finalCRatio > 0.4 ? [v2, c] : [v2, c, v];
+  return { segs, ipa: Ph.render(segs, { noStress: true }) };
+}
+
+function adaptLoan(donorForm, L, rng, keepForeign) {
+  const S = summarize(L);
+  const tgt = S.inv;
+  let out = [];
+  const foreign = [];
+  for (const s of donorForm) {
+    const k = Ph.phonemeKey(s);
+    if (S.invMap.has(k)) { out.push(clone(s)); continue; }
+    if (rng() < keepForeign) { out.push(clone(s)); foreign.push(k); continue; }
+    let best = null, bd = 1e9;
+    for (const t of tgt) { const d = Ph.distance(s, t); if (d < bd) { bd = d; best = t; } }
+    if (best && bd < 50) { const b = clone(best); delete b._n; b.stress = s.stress; out.push(b); }
+    else if (isNuc(s)) out.push(clone(S.commonVowel));
+  }
+  // phonotactic repair
+  const v = () => clone(S.commonVowel);
+  if (S.finalCRatio < 0.05 && isC(out[out.length - 1])) out.push(v());
+  if (S.maxCluster <= 1) {
+    const o = []; for (let i = 0; i < out.length; i++) { o.push(out[i]); if (isC(out[i]) && !out[i].syl && isC(out[i + 1]) && !out[i + 1].syl) o.push(v()); } out = o;
+  }
+  if (!out.some(isNuc)) out.push(v());
+  if (L.stressRule === 'free' && !out.some(s => s.stress)) Ph.applyStress(out, 'penult');
+  Ph.applyStress(out, L.stressRule);
+  return { form: out, foreign };
+}
+
+function lexicalStep(L, gen, rng, opts, contact) {
+  const events = [];
+  const homo = new Map();
+  for (const e of L.entries.values()) { const k = key(e.form); if (!homo.has(k)) homo.set(k, []); homo.get(k).push(e.gloss); }
+  const I = contact ? contact.intensity : 0;
+  const donor = contact ? contact.donor : null;
+  const loanScale = contact && contact.kind === 'shift' ? 0.35 : 1;
+
+  const replace = (e, homophoneWith) => {
+    const opts2 = [];
+    const de = donor && donor.entries.get(e.gloss);
+    if (de) opts2.push({ w: I * e.borrow * 8 * loanScale, type: 'loan' });
+    const paths = D.PATHWAYS.filter(([src, tgt]) => tgt === e.gloss && L.entries.has(src));
+    if (paths.length) opts2.push({ w: 1.2, type: 'shift', path: pick(rng, paths) });
+    const comp = D.COMPOUNDS[e.gloss];
+    if (comp && comp.every(p => L.entries.has(p))) opts2.push({ w: 0.7, type: 'compound', parts: comp });
+    if (['body', 'animal', 'nature', 'kin', 'material', 'quality'].includes(e.field)) opts2.push({ w: 1.1, type: 'derived' });
+    opts2.push({ w: 0.2, type: 'coined' });
+    const ch = weighted(rng, opts2);
+    const old = ipa(e.form);
+    if (ch.type === 'shift' && ipa(L.entries.get(ch.path[0]).form) === old) return;
+    if (ch.type === 'loan' && e.origin.type === 'loan' && e.origin.source === donor.short && gen - e.origin.gen < 6) return;
+    const why = homophoneWith ? ` (its old word ${old} had become identical to the word for ‘${homophoneWith}’)` : '';
+    let note, origin, form;
+    if (ch.type === 'loan') {
+      const a = adaptLoan(de.form, L, rng, contact.keepForeign);
+      form = a.form; origin = { type: 'loan', gen, source: donor.short, sourceForm: ipa(de.form) };
+      note = `borrowed from ${donor.short} ${ipa(de.form)}`;
+      events.push({ gen, kind: 'loan', gloss: e.gloss, from: old, to: ipa(form), source: donor.short, sourceForm: ipa(de.form), foreign: a.foreign, replaced: true, why });
+    } else if (ch.type === 'shift') {
+      const [src, , kind] = ch.path;
+      form = L.entries.get(src).form.map(clone); origin = { type: 'shift', gen, from: src, kind };
+      note = `the word for ‘${src}’ took over this meaning (${kind})`;
+      events.push({ gen, kind: 'shift', gloss: e.gloss, from: old, to: ipa(form), src, pathway: kind, why });
+    } else if (ch.type === 'compound') {
+      form = [...L.entries.get(ch.parts[0]).form, ...L.entries.get(ch.parts[1]).form].map(clone).map(s => Object.assign(s, { stress: false }));
+      Ph.applyStress(form, L.stressRule === 'free' ? 'free' : L.stressRule);
+      origin = { type: 'compound', gen, parts: ch.parts };
+      note = `new compound of ‘${ch.parts[0]}’ + ‘${ch.parts[1]}’`;
+      events.push({ gen, kind: 'compound', gloss: e.gloss, from: old, to: ipa(form), parts: ch.parts, why });
+    } else if (ch.type === 'derived') {
+      if (!L.suffix) L.suffix = makeSuffix(L, rng);
+      form = [...e.form.map(clone), ...L.suffix.segs.map(clone)].map(s => Object.assign(s, { stress: false }));
+      if (L.stressRule === 'free') { const nuc = Ph.nucleusIdx(e.form); const st = e.form.findIndex(s => s.stress); if (st >= 0) form[st].stress = true; }
+      Ph.applyStress(form, L.stressRule);
+      origin = { type: 'derived', gen, base: old, suffix: L.suffix.ipa };
+      note = `the diminutive ${old} + -${L.suffix.ipa} replaced the plain word`;
+      events.push({ gen, kind: 'derived', gloss: e.gloss, from: old, to: ipa(form), suffix: L.suffix.ipa, why });
+    } else {
+      form = coinWord(L, rng); origin = { type: 'coined', gen };
+      note = 'replaced by a new word of unknown origin';
+      events.push({ gen, kind: 'coined', gloss: e.gloss, from: old, to: ipa(form), why });
+    }
+    e.form = form; e.origin = origin;
+    e.history.push({ gen, ipa: ipa(form), note, origin, replaced: old });
+  };
+
+  for (const e of shuffle(rng, [...L.entries.values()])) {
+    let r = opts.lexRate * (1.7 - 1.6 * e.stab);
+    const k = key(e.form);
+    const others = (homo.get(k) || []).filter(g => g !== e.gloss);
+    if (others.length) r *= 2.5;
+    if (donor && donor.entries.has(e.gloss)) r += I * e.borrow * 0.22 * loanScale;
+    const last = e.history[e.history.length - 1];
+    if (last.replaced && gen - last.gen < 3) continue; // a fresh word is not replaced again right away
+    if (rng() < r) replace(e, others[0]);
+  }
+
+  // new concepts arriving with contact (or, rarely, invented at home)
+  const allGlosses = new Set([...(donor ? donor.entries.keys() : []), ...Object.keys(D.MEANINGS)]);
+  for (const g of allGlosses) {
+    if (L.entries.has(g)) continue;
+    const mi = meaningInfo(g);
+    const de = donor && donor.entries.get(g);
+    if (de && rng() < I * mi.borrow * 0.6 * (contact.kind === 'shift' ? 0.6 : 1)) {
+      const a = adaptLoan(de.form, L, rng, contact.keepForeign);
+      L.entries.set(g, newEntry(g, a.form, { type: 'loan', gen, source: donor.short, sourceForm: ipa(de.form), newConcept: true }, gen, `borrowed from ${donor.short} ${ipa(de.form)} along with the thing itself`));
+      events.push({ gen, kind: 'loan', gloss: g, to: ipa(a.form), source: donor.short, sourceForm: ipa(de.form), foreign: a.foreign, newConcept: true });
+    } else if (D.MEANINGS[g] && rng() < 0.006) {
+      const comp = D.COMPOUNDS[g];
+      if (comp && comp.every(p => L.entries.has(p))) {
+        const form = [...L.entries.get(comp[0]).form, ...L.entries.get(comp[1]).form].map(clone).map(s => Object.assign(s, { stress: false }));
+        Ph.applyStress(form, L.stressRule === 'free' ? 'free' : L.stressRule);
+        L.entries.set(g, newEntry(g, form, { type: 'compound', gen, parts: comp, newConcept: true }, gen, `new word for a new thing: ‘${comp[0]}’ + ‘${comp[1]}’`));
+        events.push({ gen, kind: 'compound', gloss: g, to: ipa(form), parts: comp, newConcept: true });
+      }
+    }
+  }
+  return events;
+}
+
+// ---------- substrate / language-shift effects on sound ----------
+function substrateStep(L, gen, rng, contact) {
+  const events = [];
+  if (rng() > contact.intensity * 0.55) return events;
+  const S = summarize(L), DS = summarize(contact.donor);
+  const opts = [];
+  if (contact.donor.stressRule !== 'free' && contact.donor.stressRule !== L.stressRule) opts.push({ w: 1, type: 'stress' });
+  const missing = S.inv.filter(s => !DS.invMap.has(Ph.phonemeKey(s)) && s._n >= 2);
+  if (missing.length) opts.push({ w: 3, type: 'merge' });
+  if (S.inv.some(s => isV(s) && s.long) && !DS.inv.some(s => isV(s) && s.long)) opts.push({ w: 1, type: 'length' });
+  const ch = weighted(rng, opts);
+  if (!ch) return events;
+  let rule;
+  if (ch.type === 'stress') {
+    const r = contact.donor.stressRule;
+    rule = { id: 'contact-stress', name: `Stress pattern copied from ${contact.donor.short}`, desc: `Speakers shifting from ${contact.donor.short} carry over its stress on the ${{ initial: 'first', penult: 'second-to-last', final: 'last' }[r]} syllable.`, notation: `stress > ${r}`, newStressRule: r, applyWord: w => Ph.applyStress(w.map(clone), r) };
+  } else if (ch.type === 'length') {
+    rule = { id: 'contact-length', name: `Vowel length lost under ${contact.donor.short} influence`, desc: `${contact.donor.short} has no long vowels, and the shifting speakers do not keep the distinction.`, notation: 'Vː > V', applyWord: w => w.some(s => isV(s) && s.long) ? w.map(s => isV(s) && s.long ? Object.assign(clone(s), { long: false }) : s) : w };
+  } else {
+    const m = pick(rng, missing);
+    const mk = Ph.phonemeKey(m);
+    let best = null, bd = 1e9; for (const t of DS.inv) { const d = Ph.distance(m, t); if (d < bd) { bd = d; best = t; } }
+    if (!best || bd > 6) return events;
+    const bk = Ph.phonemeKey(best);
+    rule = { id: 'contact-merger', name: `${mk} replaced by ${bk}`, desc: `${contact.donor.short} has no ${mk}. Shifting speakers substitute their own ${bk}, and the substitution spreads to the whole community.`, notation: `${mk} > ${bk}`, applyWord: w => w.some(s => Ph.phonemeKey(s) === mk) ? w.map(s => Ph.phonemeKey(s) === mk ? Object.assign(clone(best), { stress: s.stress, _n: undefined }) : s) : w };
+  }
+  const res = applyRule(L, rule, gen, rng, 0);
+  if (res.affected) events.push({ gen, kind: 'sound', contact: true, id: rule.id, family: 'contact', name: rule.name, desc: rule.desc, notation: rule.notation, ...res });
+  return events;
+}
+
+// ---------- snapshots ----------
+function snapshot(L, gen) {
+  const S = summarize(L);
+  const words = {};
+  const comp = { inherited: 0, derived: 0, shift: 0, compound: 0, loan: 0, coined: 0 };
+  for (const e of L.entries.values()) { words[e.gloss] = { ipa: ipa(e.form), origin: e.origin.type }; comp[e.origin.type]++; }
+  return { gen, words, inventory: S.inv.map(s => ({ key: Ph.phonemeKey(s), seg: s, n: s._n })), stressRule: L.stressRule, comp };
+}
+
+// ---------- main entry ----------
+function simulate(cfg) {
+  const rng = makeRng(cfg.seed + '|target');
+  const drng = makeRng(cfg.seed + '|donor');
+  const opts = { rate: cfg.rate, irregularity: cfg.irregularity, lexRate: cfg.lexRate };
+  const startSpec = cfg.start.random ? randomLanguage(makeRng(cfg.seed + '|gen-target'), cfg.start.name) : cfg.start;
+  const L = makeLanguage(startSpec, rng);
+  let Dn = null;
+  if (cfg.contact && cfg.contact.enabled) {
+    const ds = cfg.contact.donor.random ? randomLanguage(makeRng(cfg.seed + '|gen-donor'), cfg.contact.donor.name) : cfg.contact.donor;
+    Dn = makeLanguage(ds, drng);
+  }
+  const out = {
+    target: { name: L.name, short: L.short, problems: L.problems, snapshots: [snapshot(L, 0)], events: [], startText: startSpec.text },
+    donor: Dn ? { name: Dn.name, short: Dn.short, problems: Dn.problems, snapshots: [snapshot(Dn, 0)], events: [], startText: (cfg.contact.donor.random ? null : cfg.contact.donor.text) } : null,
+    windows: (cfg.contact && cfg.contact.enabled) ? cfg.contact.windows : [],
+  };
+  const mom = {}, dmom = {};
+  const recent = new Map(), drecent = new Map();
+  for (let gen = 1; gen <= cfg.centuries; gen++) {
+    const ev = soundChangeStep(L, gen, rng, opts, mom, recent);
+    let contact = null;
+    if (Dn) {
+      const active = cfg.contact.windows.filter(w => gen >= w.from && gen <= w.to);
+      if (active.length) {
+        const w = active.reduce((a, b) => (b.intensity > a.intensity ? b : a));
+        contact = { donor: Dn, intensity: w.intensity, kind: w.kind, keepForeign: w.kind === 'borrowing' ? Math.pow(w.intensity, 2) * 0.6 : 0.05 };
+      }
+    }
+    ev.push(...lexicalStep(L, gen, rng, opts, contact));
+    if (contact && contact.kind === 'shift') ev.push(...substrateStep(L, gen, rng, contact));
+    out.target.events.push(...ev);
+    out.target.snapshots.push(snapshot(L, gen));
+    if (Dn) {
+      if (cfg.contact.evolves) {
+        const dev = soundChangeStep(Dn, gen, drng, opts, dmom, drecent);
+        dev.push(...lexicalStep(Dn, gen, drng, opts, null));
+        out.donor.events.push(...dev);
+      }
+      out.donor.snapshots.push(snapshot(Dn, gen));
+    }
+  }
+  out.target.entries = [...L.entries.values()].map(e => ({ gloss: e.gloss, field: e.field, origin: e.origin, history: e.history }));
+  if (Dn) out.donor.entries = [...Dn.entries.values()].map(e => ({ gloss: e.gloss, field: e.field, origin: e.origin, history: e.history }));
+  return out;
+}
+
+const API = { simulate, parseLexicon, randomLanguage, makeRng, summarize, makeLanguage };
+if (typeof module !== 'undefined') module.exports = API; else window.Panini = API;
+
+})();
+</script>
+<script>/* synth.js */
+(function () {
+// Panini — a small formant synthesizer that pronounces any word from its features.
+// It is a toy (think 1970s speech chip), not a natural voice, but it renders every sound the
+// simulator can produce, including ones no text-to-speech voice supports.
+// Formant targets, burst bands and fricative spectra are adapted from the MIT-licensed
+// `conlang` package (conlang/speech/phones.py), translated to this project's feature set.
+
+const _P = (typeof require !== 'undefined') ? require('./phonology.js') : window.PaniniPhon;
+
+const SR = 22050;
+const F1_BY_H = [300, 420, 600, 760];
+const F2_BY_B = { f: 2150, c: 1500, b: 900 };
+const PLACE_F2 = { lab: 800, labdent: 1000, dent: 1700, alv: 1700, post: 2000, retro: 1600, pal: 2300, vel: 2000, uvu: 1400, phar: 1200, glot: 1500 };
+const BURST = { lab: 900, labdent: 1200, dent: 2600, alv: 3200, post: 2500, retro: 2200, pal: 2800, vel: 1800, uvu: 1400, phar: 1200, glot: 1000 };
+const VOT = { lab: 0.015, labdent: 0.015, dent: 0.022, alv: 0.025, post: 0.025, retro: 0.025, pal: 0.03, vel: 0.035, uvu: 0.035, phar: 0.03, glot: 0 };
+const FRIC = {
+  lab: [[1000, 1500, 0.7], [2500, 2000, 0.5]], labdent: [[1500, 2000, 0.6], [5500, 2500, 0.6]],
+  dent: [[1800, 2000, 0.5], [6500, 2500, 0.6]], alv: [[4000, 1500, 0.5], [6800, 1000, 1.0]],
+  post: [[2500, 1200, 1.0], [4200, 1500, 0.6]], retro: [[2000, 1200, 1.0], [3000, 1500, 0.5]],
+  pal: [[3000, 1500, 1.0], [5000, 2000, 0.4]], vel: [[1500, 1000, 1.0]], uvu: [[1200, 1000, 1.0]],
+  phar: [[1000, 900, 1.0]], glot: [[1500, 1200, 0.6]],
+};
+
+function vowelF(s) {
+  let f1 = F1_BY_H[s.h], f2 = F2_BY_B[s.b], f3 = s.b === 'f' ? 2600 : 2500;
+  if (s.r) { f2 -= s.b === 'b' ? 150 : 300; f3 -= 200; }
+  return [f1, f2, f3];
+}
+function consF(s) {
+  const f2 = PLACE_F2[s.place] || 1500;
+  if (s.manner === 'nasal') return [260, f2, 2500];
+  if (s.manner === 'lat') return [350, 1100, 2600];
+  if (s.manner === 'trill' || s.manner === 'tap') return [400, 1300, 1700];
+  if (s.manner === 'approx') {
+    if (s.place === 'pal') return [300, 2200, 2900];
+    if (s.place === 'lab' || s.place === 'labdent') return [320, 800, 2200];
+    if (s.place === 'retro' || s.place === 'alv') return [400, 1200, 1600];
+    return [350, 1300, 2400];
+  }
+  return [300, f2, 2500];
+}
+
+// One phone = a formant anchor + a list of excitation segments
+function plan(s, prevSeg, nextSeg) {
+  if (s.t === 'V') {
+    let dur = s.long ? 0.24 : 0.13;
+    if (s.stress) dur *= 1.25;
+    return { f: vowelF(s), res: true, nasal: !!s.nas, stress: !!s.stress, src: [{ d: dur, k: 'v', a: 1 }] };
+  }
+  const f = consF(s), m = s.manner, v = s.voice;
+  const out = { f, res: false, src: [] };
+  if (s.syl) { out.res = true; out.stress = !!s.stress; out.src.push({ d: 0.14 * (s.stress ? 1.2 : 1), k: 'v', a: m === 'nasal' ? 0.55 : 0.7 }); out.nasalMurmur = m === 'nasal'; return out; }
+  if (m === 'stop' || m === 'affr') {
+    out.src.push(v ? { d: 0.05, k: 'v', a: 0.25 } : { d: 0.06, k: 's' });
+    if (s.place !== 'glot') out.src.push({ d: 0.012, k: 'n', a: 0.6, bands: [[BURST[s.place], 1500, 1]] });
+    if (m === 'affr') out.src.push({ d: 0.07, k: 'n', a: 0.5, bands: FRIC[s.place] || FRIC.alv, vn: v });
+    if (s.asp) out.src.push({ d: v ? 0.05 : 0.06, k: 'n', a: 0.28, bands: [[1500, 2000, 1]], vn: v });
+    else if (!v && m === 'stop' && s.place !== 'glot') out.src.push({ d: VOT[s.place] || 0.02, k: 'n', a: 0.15, bands: [[1500, 2000, 1]] });
+    return out;
+  }
+  if (m === 'fric' || m === 'latfric') {
+    const glot = s.place === 'glot';
+    let bands = FRIC[s.place] || FRIC.alv;
+    if (glot) { const nb = [prevSeg, nextSeg].find(x => x && x.t === 'V'); if (nb) bands = [[vowelF(nb)[1], 700, 0.6], [vowelF(nb)[0], 300, 0.4]]; }
+    if (m === 'latfric') bands = [[3500, 2000, 0.7], [5500, 2000, 0.4]];
+    out.src.push({ d: glot ? 0.07 : 0.1, k: 'n', a: glot ? 0.35 : (s.place === 'alv' || s.place === 'post' || s.place === 'retro' ? 0.6 : 0.35), bands, vn: v });
+    return out;
+  }
+  // sonorants
+  out.res = true;
+  if (m === 'nasal') { out.src.push({ d: 0.075, k: 'v', a: 0.45 }); out.nasalMurmur = true; return out; }
+  if (m === 'trill') { out.src.push({ d: 0.09, k: 'v', a: 0.55, mod: 26 }); return out; }
+  if (m === 'tap') { out.src.push({ d: 0.03, k: 'v', a: 0.45 }); return out; }
+  out.src.push({ d: m === 'lat' ? 0.07 : 0.06, k: 'v', a: m === 'lat' ? 0.6 : 0.65 });
+  return out;
+}
+
+function resonator(F, BW) {
+  // Klatt two-pole resonator with time-varying frequency
+  let y1 = 0, y2 = 0;
+  return function (x, f, bw) {
+    const T = 1 / SR, ff = f || F, b0 = bw || BW;
+    const C = -Math.exp(-2 * Math.PI * b0 * T);
+    const B = 2 * Math.exp(-Math.PI * b0 * T) * Math.cos(2 * Math.PI * ff * T);
+    const A = 1 - B - C;
+    const y = A * x + B * y1 + C * y2;
+    y2 = y1; y1 = y; return y;
+  };
+}
+
+function synthesize(segs, opts) {
+  opts = opts || {};
+  const rate = opts.rate || 1;
+  const segsN = segs.length;
+  const phones = segs.map((s, i) => plan(s, segs[i - 1], segs[i + 1]));
+  // velar pinch: velar loci move toward neighbouring vowels' F2
+  segs.forEach((s, i) => {
+    if (s.t === 'C' && s.place === 'vel' && !phones[i].res) {
+      const nb = [segs[i - 1], segs[i + 1]].filter(x => x && x.t === 'V').map(x => vowelF(x)[1]);
+      if (nb.length) phones[i].f = [phones[i].f[0], phones[i].f[1] + 0.6 * (nb.reduce((a, b) => a + b) / nb.length - phones[i].f[1]), phones[i].f[2]];
+    }
+    if (s.labz) phones[i].f = [phones[i].f[0], Math.min(phones[i].f[1], 900), phones[i].f[2]];
+    if (s.palz) phones[i].f = [phones[i].f[0], Math.max(phones[i].f[1], 2200), phones[i].f[2]];
+  });
+  // timeline
+  const lead = 0.05, tail = 0.12;
+  let t = lead;
+  const anchors = [];
+  const pieces = [];
+  phones.forEach((p, i) => {
+    const dur = p.src.reduce((a, s) => a + s.d, 0) / rate;
+    anchors.push({ t: t + dur / 2, f: p.f, res: p.res, start: t, end: t + dur });
+    let tt = t;
+    for (const s of p.src) { pieces.push(Object.assign({}, s, { t0: tt, t1: tt + s.d / rate, phone: p, i })); tt += s.d / rate; }
+    t += dur;
+  });
+  const total = t + tail;
+  const n = Math.ceil(total * SR);
+  const out = new Float32Array(n);
+  if (!anchors.length) return { samples: out, sampleRate: SR };
+
+  // formant track: hold during resonant phones, glide between anchors
+  const fAt = time => {
+    let k = 0; while (k < anchors.length - 1 && anchors[k + 1].t <= time) k++;
+    const a = anchors[k], b = anchors[Math.min(k + 1, anchors.length - 1)];
+    if (time <= anchors[0].t) return anchors[0].f;
+    if (a === b) return a.f;
+    const ha = a.res ? (a.end - a.start) * 0.3 : 0, hb = b.res ? (b.end - b.start) * 0.3 : 0;
+    const s0 = a.t + ha, s1 = b.t - hb;
+    const u = s1 <= s0 ? (time < (a.t + b.t) / 2 ? 0 : 1) : Math.max(0, Math.min(1, (time - s0) / (s1 - s0)));
+    return [0, 1, 2].map(j => a.f[j] + (b.f[j] - a.f[j]) * u);
+  };
+  // pitch: gentle declination, raised on the stressed syllable
+  const stressIdx = phones.findIndex(p => p.stress);
+  const sp = stressIdx >= 0 ? anchors[stressIdx] : null;
+  const f0At = time => {
+    let f0 = 128 - 30 * (time / total);
+    if (sp) { const d = (time - sp.t) / 0.12; f0 += 22 * Math.exp(-d * d); }
+    return f0 * (opts.pitch || 1);
+  };
+
+  const R1 = resonator(500, 60), R2 = resonator(1500, 90), R3 = resonator(2500, 150), RN = resonator(260, 100);
+  let phase = 0, seed = 12345;
+  const noise = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x3fffffff - 1; };
+  const nres = pieces.map(p => (p.bands || []).map(([c, bw, a]) => ({ r: resonator(Math.min(c, SR / 2 - 400), bw), a })));
+  let pi = 0;
+  for (let i = 0; i < n; i++) {
+    const time = i / SR;
+    while (pi < pieces.length - 1 && time >= pieces[pi].t1) pi++;
+    const pc = pieces[pi];
+    const inPiece = time >= pc.t0 && time < pc.t1;
+    // envelope with 6 ms ramps
+    let env = 0;
+    if (inPiece) { const r = 0.006; env = Math.min(1, (time - pc.t0) / r, (pc.t1 - time) / r); env = Math.max(0, env) * (pc.a || 0); }
+    if (pc.mod && inPiece) env *= 0.55 + 0.45 * Math.cos(2 * Math.PI * pc.mod * (time - pc.t0));
+    // glottal source
+    const f0 = f0At(time);
+    phase += f0 / SR; if (phase >= 1) phase -= 1;
+    const glott = phase < 0.6 ? Math.sin(Math.PI * phase / 0.6) ** 2 - 0.35 : -0.35; // Rosenberg-ish pulse
+    const [F1, F2, F3] = fAt(time);
+    let sample = 0;
+    const voiced = inPiece && (pc.k === 'v' || pc.vn);
+    const vAmp = pc.k === 'v' ? env : env * 0.5;
+    let x = voiced ? glott * vAmp : 0;
+    if (inPiece && pc.k === 'v' && pc.phone.nasal) x *= 0.85;
+    const nas = inPiece && (pc.phone.nasalMurmur || pc.phone.nasal);
+    const v1 = R1(x * (pc.phone.nasalMurmur ? 0.35 : 1), F1, pc.phone.nasal ? 150 : 80);
+    const v2 = R2(v1, F2, 100);
+    const v3 = R3(v2, F3, 160);
+    sample += v3 * 0.9 + v1 * 0.25;
+    if (nas) sample += RN(x, 260, 100) * (pc.phone.nasalMurmur ? 1.4 : 0.6);
+    else RN(0, 260, 100);
+    // noise source
+    if (inPiece && pc.k === 'n') {
+      const w = noise();
+      let ns = 0; for (const b of nres[pi]) ns += b.r(w) * b.a;
+      sample += ns * env * 1.6;
+    }
+    out[i] = sample;
+  }
+  // normalize
+  let peak = 0; for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(out[i]));
+  if (peak > 0) for (let i = 0; i < n; i++) out[i] = out[i] / peak * 0.8;
+  return { samples: out, sampleRate: SR };
+}
+
+let ctx = null;
+function speak(form, opts) {
+  const segs = typeof form === 'string' ? _P.applyStress(_P.parse(form).segs, 'free') : form;
+  const { samples, sampleRate } = synthesize(segs, opts);
+  if (typeof window === 'undefined') return samples;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) throw new Error('This browser has no Web Audio support.');
+  if (!ctx) ctx = new AC();
+  if (ctx.state === 'suspended') ctx.resume();
+  const buf = ctx.createBuffer(1, samples.length, sampleRate);
+  buf.copyToChannel ? buf.copyToChannel(samples, 0) : buf.getChannelData(0).set(samples);
+  const node = ctx.createBufferSource();
+  node.buffer = buf; node.connect(ctx.destination); node.start();
+  return node;
+}
+
+const SYNTH = { synthesize, speak, SR };
+if (typeof module !== 'undefined') module.exports = SYNTH; else window.PaniniSynth = SYNTH;
+
+})();
+</script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const D = window.PaniniData, Sim = window.Panini;
+  const ORIGINS = [
+    ['inherited', 'Inherited', 'var(--s1)'], ['loan', 'Borrowed', 'var(--s2)'], ['derived', 'Derived', 'var(--s3)'],
+    ['shift', 'Meaning shift', 'var(--s4)'], ['compound', 'Compound', 'var(--s5)'], ['coined', 'New word', 'var(--s6)'],
+  ];
+  const OR = Object.fromEntries(ORIGINS.map(o => [o[0], o]));
+  const KIND = {
+    sound: ['Sound change', 'var(--accent)'], contactSound: ['Contact effect', 'var(--s2)'], loan: ['Borrowing', 'var(--s2)'],
+    shift: ['Meaning shift', 'var(--s4)'], derived: ['Derivation', 'var(--s3)'], compound: ['Compound', 'var(--s5)'], coined: ['New word', 'var(--s6)'],
+  };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const ipa = s => `<span class="ipa">${esc(s)}</span>`;
+  const SAY_ICON = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1.2v7.6L8.6 5z" fill="currentColor"/></svg>';
+  const say = s => `<button class="say" type="button" data-ipa="${esc(s)}" aria-label="Play ${esc(s)}" title="Hear it">${SAY_ICON}</button>`;
+  const ipaSay = s => ipa(s) + say(s);
+  // capture phase so a play button inside a clickable row does not also open the row
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('.say');
+    if (!b) return;
+    e.stopPropagation(); e.preventDefault();
+    try {
+      const node = window.PaniniSynth.speak(b.dataset.ipa);
+      b.classList.add('playing');
+      node.onended = () => b.classList.remove('playing');
+    } catch (err) { b.title = 'Audio is not available here: ' + err.message; }
+  }, true);
+  const fmtYears = g => g === 0 ? 'the starting point' : `about ${(g * 100).toLocaleString()} years in`;
+
+  let state = { result: null, sel: 0, tab: 'words', open: new Set(), filter: '', field: '', kinds: new Set(Object.keys(KIND)), showTable: false };
+  let periods = [{ from: 8, to: 14, intensity: 0.6, kind: 'borrowing' }];
+
+  // ---------- setup panel ----------
+  function presetText(which, seedSuffix, nameEl, textEl) {
+    if (which === 'pie' || which === 'latin') { textEl.value = D.PRESETS[which].text; nameEl.value = D.PRESETS[which].name; }
+    else if (which === 'random') {
+      const spec = Sim.randomLanguage(Sim.makeRng(($('seed').value || 'x') + seedSuffix + Math.random()));
+      textEl.value = spec.text; nameEl.value = spec.name.replace(/^Random /, '');
+    } else { if (!textEl.dataset.touched) { textEl.value = 'water = wada\nfire = pir\nstone = takra\nmother = ama\nfather = apa'; } nameEl.value = nameEl.value || 'My language'; }
+  }
+  $('startPreset').addEventListener('change', () => presetText($('startPreset').value, 'a', $('startName'), $('startText')));
+  $('donorPreset').addEventListener('change', () => presetText($('donorPreset').value, 'b', $('donorName'), $('donorText')));
+  ['startText', 'donorText'].forEach(id => $(id).addEventListener('input', () => { $(id).dataset.touched = '1'; }));
+  presetText('pie', 'a', $('startName'), $('startText'));
+  presetText('latin', 'b', $('donorName'), $('donorText'));
+
+  const outs = [['rate', 'rateOut', v => (+v).toFixed(1)], ['irr', 'irrOut', v => Math.round(v * 100) + '%'], ['lex', 'lexOut', v => (v * 100).toFixed(1) + '% per century']];
+  outs.forEach(([i, o, f]) => { const u = () => $(o).textContent = f($(i).value); $(i).addEventListener('input', u); u(); });
+  $('reseed').addEventListener('click', () => { const w = ['ashta', 'sutra', 'dhatu', 'varna', 'sandhi', 'guna', 'vrddhi', 'pada', 'karaka', 'samasa']; $('seed').value = w[Math.floor(Math.random() * w.length)] + '-' + Math.floor(Math.random() * 1000); });
+  $('contactOn').addEventListener('change', () => { $('contactBox').hidden = !$('contactOn').checked; });
+
+  function renderPeriods() {
+    $('periods').innerHTML = periods.map((p, i) => `
+      <div class="period">
+        <div class="period-head">Contact period ${i + 1}${periods.length > 1 ? `<button class="btn small" type="button" data-rm="${i}">Remove</button>` : ''}</div>
+        <label class="f">From century <input type="number" min="1" max="80" value="${p.from}" data-i="${i}" data-k="from" id="pf${i}"></label>
+        <label class="f">To century <input type="number" min="1" max="80" value="${p.to}" data-i="${i}" data-k="to" id="pt${i}"></label>
+        <label class="f full"><span class="row">Intensity <output>${Math.round(p.intensity * 100)}%</output></span>
+          <input type="range" min="0.05" max="1" step="0.05" value="${p.intensity}" data-i="${i}" data-k="intensity" id="pi${i}"></label>
+        <label class="f full">Kind
+          <select data-i="${i}" data-k="kind" id="pk${i}">
+            <option value="borrowing"${p.kind === 'borrowing' ? ' selected' : ''}>Borrowing from a prestige language</option>
+            <option value="shift"${p.kind === 'shift' ? ' selected' : ''}>Language shift (substrate)</option>
+          </select></label>
+      </div>`).join('');
+  }
+  $('periods').addEventListener('input', e => {
+    const t = e.target; if (t.dataset.i == null) return;
+    const p = periods[+t.dataset.i]; const k = t.dataset.k;
+    p[k] = k === 'kind' ? t.value : +t.value;
+    if (k === 'intensity') t.parentElement.querySelector('output').textContent = Math.round(p.intensity * 100) + '%';
+  });
+  $('periods').addEventListener('click', e => { const r = e.target.dataset.rm; if (r != null) { periods.splice(+r, 1); renderPeriods(); } });
+  $('addPeriod').addEventListener('click', () => { const last = periods[periods.length - 1]; const f = last ? last.to + 2 : 5; periods.push({ from: f, to: f + 5, intensity: 0.5, kind: 'shift' }); renderPeriods(); });
+  renderPeriods();
+
+  function showProblems(el, list) {
+    el.hidden = !list.length;
+    el.innerHTML = list.slice(0, 6).map(p => `<li>${esc(p)}</li>`).join('') + (list.length > 6 ? `<li>…and ${list.length - 6} more</li>` : '');
+  }
+
+  // ---------- run ----------
+  function run() {
+    const centuries = Math.max(1, Math.min(80, +$('centuries').value || 25));
+    const cfg = {
+      seed: $('seed').value || 'panini', centuries, rate: +$('rate').value, irregularity: +$('irr').value, lexRate: +$('lex').value,
+      start: { name: $('startName').value || 'Language', short: shortName($('startName').value || 'Language'), text: $('startText').value },
+      contact: {
+        enabled: $('contactOn').checked, evolves: $('donorEvolves').checked,
+        donor: { name: $('donorName').value || 'Contact language', short: shortName($('donorName').value || 'Contact'), text: $('donorText').value },
+        windows: periods.map(p => ({ from: Math.min(p.from, p.to), to: Math.max(p.from, p.to), intensity: p.intensity, kind: p.kind })),
+      },
+    };
+    $('run').disabled = true; $('run').textContent = 'Running…'; $('results').classList.add('busy');
+    setTimeout(() => {
+      try {
+        const r = Sim.simulate(cfg);
+        showProblems($('startProblems'), r.target.problems);
+        showProblems($('donorProblems'), r.donor ? r.donor.problems : []);
+        state.result = r; state.sel = centuries; state.open = new Set();
+        $('gen').max = centuries; $('gen').value = centuries;
+        $('donorTab').hidden = !r.donor; if (!r.donor && state.tab === 'donor') state.tab = 'words';
+        $('contactLegend').hidden = !r.donor;
+        render();
+      } catch (err) {
+        console.error(err);
+        showProblems($('startProblems'), ['The simulation stopped with an error: ' + err.message + '. Try another seed or check the word list.']);
+      }
+      $('run').disabled = false; $('run').textContent = 'Run simulation'; $('results').classList.remove('busy');
+    }, 30);
+  }
+  function shortName(n) { const m = n.match(/^(Proto-Indo-European)/); return m ? 'PIE' : n.replace(/\s*\(.*\)\s*/, '').replace(/^Classical /, ''); }
+  $('run').addEventListener('click', run);
+
+  // ---------- scrubber ----------
+  $('gen').addEventListener('input', () => { state.sel = +$('gen').value; render(); });
+  $('prev').addEventListener('click', () => setSel(state.sel - 1));
+  $('next').addEventListener('click', () => setSel(state.sel + 1));
+  $('ticks').addEventListener('click', e => { const t = e.target.closest('.t'); if (t) setSel(+t.dataset.g); });
+  function setSel(g) { const r = state.result; if (!r) return; state.sel = Math.max(0, Math.min(r.target.snapshots.length - 1, g)); $('gen').value = state.sel; render(); }
+
+  document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { state.tab = b.dataset.tab; render(); }));
+
+  function inContact(g) { const r = state.result; return r && r.donor && r.windows.some(w => g >= w.from && g <= w.to); }
+
+  function render() {
+    const r = state.result; if (!r) return;
+    const N = r.target.snapshots.length - 1, g = state.sel;
+    const snap = r.target.snapshots[g];
+    $('selTitle').innerHTML = `${esc(r.target.name)}, century ${g} <small>${fmtYears(g)}</small>`;
+    const counts = new Array(N + 1).fill(0);
+    r.target.events.forEach(e => counts[e.gen]++);
+    const mx = Math.max(1, ...counts);
+    $('ticks').innerHTML = counts.map((c, i) => `<div class="t${i < g ? ' past' : ''}${i === g ? ' sel' : ''}${inContact(i) ? ' contact' : ''}" data-g="${i}" style="height:${i === 0 ? 3 : 4 + (c / mx) * 34}px" title="Century ${i}: ${c} change${c === 1 ? '' : 's'}"></div>`).join('');
+    const total = Object.values(snap.comp).reduce((a, b) => a + b, 0);
+    const pct = n => Math.round(100 * n / Math.max(1, total)) + '%';
+    const soundSoFar = r.target.events.filter(e => e.kind === 'sound' && e.gen <= g).length;
+    const stressLbl = { free: 'free (lexical)', initial: 'first syllable', penult: 'second-to-last', final: 'last syllable' }[snap.stressRule];
+    $('stats').innerHTML = `<span><b>${total}</b> words</span><span><b>${pct(snap.comp.inherited)}</b> inherited</span><span><b>${pct(snap.comp.loan)}</b> borrowed</span><span><b>${soundSoFar}</b> sound changes so far</span><span><b>${snap.inventory.length}</b> distinct sounds</span><span>Stress: <b>${stressLbl}</b></span>`;
+    document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === state.tab));
+    ['words', 'changes', 'sounds', 'origins', 'donor'].forEach(t => { $('tab-' + t).hidden = t !== state.tab; });
+    ({ words: renderWords, changes: renderChanges, sounds: renderSounds, origins: renderOrigins, donor: renderDonor })[state.tab]();
+  }
+
+  // ---------- words ----------
+  function originLabel(o) {
+    if (!o) return '';
+    if (o.type === 'loan') return `Borrowed from ${esc(o.source)}`;
+    if (o.type === 'shift') return `From ‘${esc(o.from)}’`;
+    if (o.type === 'compound') return `‘${esc(o.parts[0])}’ + ‘${esc(o.parts[1])}’`;
+    return OR[o.type] ? OR[o.type][1] : o.type;
+  }
+  function chip(o) { const x = OR[o.type] || OR.coined; return `<span class="chip"><i style="background:${x[2]}"></i>${originLabel(o)}</span>`; }
+  function originAt(entry, g) { let o = null; for (const h of entry.history) if (h.gen <= g) o = h.origin; return o; }
+
+  function wordTable(side, g, opts) {
+    const L = state.result[side];
+    const snap = L.snapshots[g];
+    const startSnap = L.snapshots[0];
+    const q = state.filter.toLowerCase();
+    let rows = L.entries.filter(e => snap.words[e.gloss]);
+    if (q) rows = rows.filter(e => e.gloss.toLowerCase().includes(q) || snap.words[e.gloss].ipa.includes(q));
+    if (state.field) rows = rows.filter(e => e.field === state.field);
+    if (!rows.length) return `<p class="empty">No words match.</p>`;
+    const body = rows.map(e => {
+      const now = snap.words[e.gloss].ipa;
+      const start = startSnap.words[e.gloss] ? startSnap.words[e.gloss].ipa : null;
+      const changedHere = e.history.some(h => h.gen === g && g > 0);
+      const id = side + ':' + e.gloss;
+      const open = state.open.has(id);
+      let html = `<tr class="word${open ? ' open' : ''}" data-id="${esc(id)}" tabindex="0" aria-expanded="${open}"><td class="gloss">${esc(e.gloss)}</td><td class="start">${start ? ipaSay(start) : '<span class="hint">not yet a word</span>'}</td><td class="now"><span class="${changedHere ? 'changed-now' : ''}">${ipa(now)}</span>${say(now)}</td><td>${chip(originAt(e, g))}</td></tr>`;
+      if (open) {
+        html += `<tr class="detail"><td colspan="4"><ul class="hist">${e.history.map(h => `<li class="${h.replaced ? 'rep' : ''}${h.gen > g ? ' future' : ''}"><span class="when">Century ${h.gen}</span><span>${ipaSay(h.ipa)} <span class="what">${esc(h.note)}${h.replaced ? ` (was ${esc(h.replaced)})` : ''}</span></span></li>`).join('')}</ul></td></tr>`;
+      }
+      return html;
+    }).join('');
+    return `<div class="tablewrap"><table><thead><tr><th>Meaning</th><th>Century 0</th><th>Century ${g}</th><th>Origin</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  }
+  function toolbarHTML(note) {
+    const fields = Object.entries(D.FIELDS).map(([k, f]) => `<option value="${k}"${state.field === k ? ' selected' : ''}>${esc(f.label)}</option>`).join('');
+    return `<div class="toolbar"><input type="text" id="filter" placeholder="Find a meaning or form" value="${esc(state.filter)}" aria-label="Find a meaning or form">
+      <select id="fieldSel" aria-label="Meaning group"><option value="">All meaning groups</option>${fields}</select>
+      <span class="hint">${note}</span></div>`;
+  }
+  function bindToolbar(rerender) {
+    const f = $('filter'); if (!f) return;
+    f.addEventListener('input', () => { state.filter = f.value; const pos = f.selectionStart; rerender(); const n = $('filter'); n.focus(); n.setSelectionRange(pos, pos); });
+    $('fieldSel').addEventListener('change', e => { state.field = e.target.value; rerender(); });
+  }
+  function bindRows(root, rerender) {
+    root.querySelectorAll('tr.word').forEach(tr => {
+      const toggle = () => { const id = tr.dataset.id; state.open.has(id) ? state.open.delete(id) : state.open.add(id); rerender(); };
+      tr.addEventListener('click', toggle);
+      tr.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+    });
+  }
+  function renderWords() {
+    const el = $('tab-words');
+    el.innerHTML = toolbarHTML('Click a word to see its full history, or ▶ to hear it. Underlined forms changed in this century.') + wordTable('target', state.sel);
+    bindToolbar(renderWords); bindRows(el, renderWords);
+  }
+
+  // ---------- changes ----------
+  function evKind(e) { return e.kind === 'sound' && e.contact ? 'contactSound' : e.kind; }
+  function evHTML(e) {
+    const k = KIND[evKind(e)];
+    let body;
+    if (e.kind === 'sound') {
+      body = `<div class="name">${esc(e.name)}</div><span class="notation">${esc(e.notation)}</span><div class="desc">${esc(e.desc)} Changed ${e.affected} word${e.affected === 1 ? '' : 's'}${e.exceptions.length ? `; ${e.exceptions.length} escaped (${e.exceptions.slice(0, 4).map(esc).join(', ')}${e.exceptions.length > 4 ? '…' : ''})` : ''}.</div>
+        <div class="ex">${e.examples.map(x => `<span>${esc(x.gloss)} ${ipa(x.from)} <span class="arrow">→</span> ${ipaSay(x.to)}</span>`).join('')}</div>`;
+    } else {
+      const from = e.from ? `${ipa(e.from)} <span class="arrow">→</span> ` : '';
+      let what;
+      if (e.kind === 'loan') what = e.newConcept ? `New word, borrowed from ${esc(e.source)} ${ipa(e.sourceForm)}` : `Native word replaced by ${esc(e.source)} ${ipa(e.sourceForm)}`;
+      else if (e.kind === 'shift') what = `The word for ‘${esc(e.src)}’ took over this meaning (${esc(e.pathway)})`;
+      else if (e.kind === 'derived') what = `A diminutive with -${ipa(e.suffix)} replaced the plain word`;
+      else if (e.kind === 'compound') what = `${e.newConcept ? 'New compound' : 'Replaced by a compound'}: ‘${esc(e.parts[0])}’ + ‘${esc(e.parts[1])}’`;
+      else what = 'Replaced by a word of unknown origin';
+      body = `<div><span class="name">‘${esc(e.gloss)}’</span> ${from}${ipaSay(e.to)}</div><div class="desc">${what}${e.why ? esc(e.why) : ''}.${e.foreign && e.foreign.length ? ` Brought in the new sound${e.foreign.length > 1 ? 's' : ''} ${e.foreign.map(ipa).join(' ')}.` : ''}</div>`;
+    }
+    return `<div class="ev"><div class="kind"><i style="background:${k[1]}"></i>${k[0]}</div><div>${body}</div></div>`;
+  }
+  function renderChanges() {
+    const r = state.result, g = state.sel, el = $('tab-changes');
+    const kinds = Object.entries(KIND).map(([k, v]) => `<label class="check"><input type="checkbox" data-kind="${k}"${state.kinds.has(k) ? ' checked' : ''}>${v[0]}</label>`).join('');
+    const evs = r.target.events.filter(e => e.gen <= g && state.kinds.has(evKind(e)));
+    const by = new Map(); evs.forEach(e => { if (!by.has(e.gen)) by.set(e.gen, []); by.get(e.gen).push(e); });
+    const gens = [...by.keys()].sort((a, b) => b - a);
+    el.innerHTML = `<div class="toolbar">${kinds}<button class="btn small" id="copyRules" type="button">Copy sound changes as rules</button><span class="hint" id="copyNote"></span></div>
+      <div class="events">${gens.length ? gens.map(G => `<div class="century"><h3>Century ${G}${inContact(G) ? ' <span>during contact</span>' : ''}</h3>${by.get(G).map(evHTML).join('')}</div>`).join('') : '<p class="empty">Nothing has happened yet. Move the slider forward.</p>'}</div>`;
+    el.querySelectorAll('input[data-kind]').forEach(c => c.addEventListener('change', () => { c.checked ? state.kinds.add(c.dataset.kind) : state.kinds.delete(c.dataset.kind); renderChanges(); }));
+    $('copyRules').addEventListener('click', () => {
+      const text = r.target.events.filter(e => e.kind === 'sound' && e.gen <= g).map(e => `# Century ${e.gen}: ${e.name}\n${e.notation}`).join('\n\n');
+      const done = ok => { $('copyNote').textContent = ok ? 'Copied.' : 'Copying is blocked here. Select the rules in the list instead.'; };
+      try { navigator.clipboard.writeText(text).then(() => done(true), () => done(false)); } catch (_) { done(false); }
+    });
+  }
+
+  // ---------- sounds ----------
+  function renderSounds() {
+    const r = state.result, g = state.sel, el = $('tab-sounds');
+    const snap = r.target.snapshots[g], start = r.target.snapshots[0];
+    const startKeys = new Set(start.inventory.map(x => x.key));
+    const nowKeys = new Set(snap.inventory.map(x => x.key));
+    const P = window.PaniniPhon;
+    const cons = snap.inventory.filter(x => x.seg.t === 'C');
+    const places = P.PLACES.filter(p => cons.some(x => x.seg.place === p));
+    const manners = P.MANNERS.filter(m => cons.some(x => x.seg.manner === m));
+    const cell = (p, m) => cons.filter(x => x.seg.place === p && x.seg.manner === m).sort((a, b) => (a.seg.voice - b.seg.voice) || a.key.localeCompare(b.key))
+      .map(x => `<span class="${startKeys.has(x.key) ? '' : 'new'}" title="${x.n} occurrence${x.n === 1 ? '' : 's'}${startKeys.has(x.key) ? '' : ', new since century 0'}">${esc(x.key)}</span>`).join('');
+    const ctable = `<div class="tablewrap"><table class="ctable"><thead><tr><th></th>${places.map(p => `<th>${P.PLACE_NAMES[p]}</th>`).join('')}</tr></thead><tbody>
+      ${manners.map(m => `<tr><th class="rowh">${P.MANNER_NAMES[m]}</th>${places.map(p => `<td>${cell(p, m)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    const vs = snap.inventory.filter(x => x.seg.t === 'V');
+    const hn = ['High', 'High-mid', 'Low-mid', 'Low'];
+    let vg = `<div class="h"></div><div class="h">Front</div><div class="h">Central</div><div class="h">Back</div>`;
+    for (let h = 0; h < 4; h++) {
+      vg += `<div class="h">${hn[h]}</div>` + ['f', 'c', 'b'].map(b => `<div>${vs.filter(x => x.seg.h === h && x.seg.b === b).sort((a, c) => a.key.localeCompare(c.key)).map(x => `<span class="${startKeys.has(x.key) ? '' : 'new'}" title="${x.n} occurrences">${esc(x.key)}</span>`).join('')}</div>`).join('');
+    }
+    const lost = [...startKeys].filter(k => !nowKeys.has(k));
+    el.innerHTML = `<p class="hint" style="margin:0 0 12px">Sounds in use in century ${g}. <b style="color:var(--accent)">Bold</b> ones did not exist at the start. Hover a sound to see how often it occurs.</p>
+      <div class="charts"><div><h3 class="sub">Consonants</h3>${ctable}</div><div><h3 class="sub">Vowels</h3><div class="vgrid">${vg}</div></div></div>
+      <div class="lost">${lost.length ? `Lost since century 0: ${lost.map(ipa).join('')}` : 'No sounds lost yet.'}</div>`;
+  }
+
+  // ---------- origins chart ----------
+  function renderOrigins() {
+    const r = state.result, el = $('tab-origins');
+    const snaps = r.target.snapshots, N = snaps.length - 1;
+    const W = 760, H = 300, m = { l: 40, r: 14, t: 10, b: 30 };
+    const x = gg => m.l + (N ? gg / N : 0) * (W - m.l - m.r);
+    const y = p => m.t + (1 - p) * (H - m.t - m.b);
+    const tot = snaps.map(s => Object.values(s.comp).reduce((a, b) => a + b, 0) || 1);
+    let cum = snaps.map(() => 0);
+    let paths = '';
+    for (const [k, , col] of ORIGINS) {
+      const lo = cum.slice(); const hi = cum.map((c, i) => c + snaps[i].comp[k] / tot[i]);
+      if (hi.some((h, i) => h - lo[i] > 0.0005)) {
+        const top = hi.map((h, i) => `${x(i).toFixed(1)},${y(h).toFixed(1)}`);
+        const bot = lo.map((l, i) => `${x(i).toFixed(1)},${y(l).toFixed(1)}`).reverse();
+        paths += `<path d="M${top.join('L')}L${bot.join('L')}Z" fill="${col}" stroke="var(--surface)" stroke-width="1.5" stroke-linejoin="round"></path>`;
+      }
+      cum = hi;
+    }
+    let grid = '';
+    for (const p of [0, 0.25, 0.5, 0.75, 1]) grid += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(p)}" y2="${y(p)}" stroke="var(--rule)" stroke-width="1"></line><text x="${m.l - 6}" y="${y(p) + 4}" text-anchor="end">${p * 100}%</text>`;
+    const step = N > 40 ? 10 : N > 16 ? 5 : N > 8 ? 2 : 1;
+    for (let gg = 0; gg <= N; gg += step) grid += `<text x="${x(gg)}" y="${H - 10}" text-anchor="middle">${gg}</text>`;
+    const bands = r.donor ? r.windows.map(w => `<rect x="${x(Math.max(0, w.from - 0.5))}" y="${H - m.b + 2}" width="${Math.max(2, x(Math.min(N, w.to + 0.5)) - x(Math.max(0, w.from - 0.5)))}" height="3" rx="1.5" fill="var(--s2)"></rect>`).join('') : '';
+    const legend = ORIGINS.map(([k, l, c]) => `<span><i style="background:${c}"></i>${l}</span>`).join('');
+    const table = `<div class="tablewrap" style="margin-top:14px"><table><thead><tr><th>Century</th>${ORIGINS.map(o => `<th>${o[1]}</th>`).join('')}</tr></thead><tbody>${snaps.filter((s, i) => i % step === 0 || i === N).map(s => `<tr><td>${s.gen}</td>${ORIGINS.map(o => `<td style="font-variant-numeric:tabular-nums">${s.comp[o[0]]}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    el.innerHTML = `<div class="toolbar"><span class="hint">Share of the vocabulary by origin, century by century. Click the chart to jump to a century.</span><button class="btn small" id="tblToggle" type="button">${state.showTable ? 'Hide' : 'Show'} the numbers</button></div>
+      <div class="chart-legend">${legend}</div>
+      <div class="chart-wrap" id="cw"><svg class="area" viewBox="0 0 ${W} ${H}" role="img" aria-label="Stacked area chart of word origins over time">${grid}${paths}${bands}
+        <line id="cross" x1="${x(state.sel)}" x2="${x(state.sel)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--ink)" stroke-width="1.5"></line>
+        <rect id="hit" x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent" style="cursor:crosshair"></rect></svg>
+        <div class="tip" id="tip" hidden></div></div>
+      <p class="hint" style="margin-top:6px">Horizontal axis: century. ${r.donor ? 'The orange marks under the axis are contact periods.' : ''}</p>${state.showTable ? table : ''}`;
+    $('tblToggle').addEventListener('click', () => { state.showTable = !state.showTable; renderOrigins(); });
+    const svg = el.querySelector('svg'), tip = $('tip'), cw = $('cw');
+    const genAt = ev => { const b = svg.getBoundingClientRect(); const px = (ev.clientX - b.left) / b.width * W; return Math.max(0, Math.min(N, Math.round((px - m.l) / (W - m.l - m.r) * N))); };
+    $('hit').addEventListener('mousemove', ev => {
+      const gg = genAt(ev); const s = snaps[gg];
+      $('cross').setAttribute('x1', x(gg)); $('cross').setAttribute('x2', x(gg));
+      tip.hidden = false;
+      tip.innerHTML = `<b>Century ${gg}</b>${ORIGINS.slice().reverse().map(([k, l, c]) => `<div><span><i style="background:${c}"></i>${l}</span><span>${s.comp[k]} (${Math.round(100 * s.comp[k] / tot[gg])}%)</span></div>`).join('')}`;
+      const b = cw.getBoundingClientRect(); let left = ev.clientX - b.left + 14; if (left + 180 > b.width) left = ev.clientX - b.left - 190;
+      tip.style.left = Math.max(0, left) + 'px'; tip.style.top = Math.max(0, ev.clientY - b.top - 40) + 'px';
+    });
+    $('hit').addEventListener('mouseleave', () => { tip.hidden = true; $('cross').setAttribute('x1', x(state.sel)); $('cross').setAttribute('x2', x(state.sel)); });
+    $('hit').addEventListener('click', ev => setSel(genAt(ev)));
+  }
+
+  // ---------- donor ----------
+  function renderDonor() {
+    const r = state.result, el = $('tab-donor');
+    if (!r.donor) { el.innerHTML = '<p class="empty">No contact language in this run.</p>'; return; }
+    const loans = r.target.events.filter(e => e.kind === 'loan' && e.gen <= state.sel);
+    el.innerHTML = `<p class="hint" style="margin:0 0 10px">${esc(r.donor.name)} in century ${state.sel}. ${loans.length} word${loans.length === 1 ? '' : 's'} borrowed into ${esc(r.target.name)} so far. ${$('donorEvolves').checked ? 'This language changes on its own too, so later loans come from later forms.' : 'This language is held fixed.'}</p>`
+      + toolbarHTML('Click a word to see its history.') + wordTable('donor', state.sel);
+    bindToolbar(renderDonor); bindRows(el, renderDonor);
+  }
+
+  run();
+})();
+</script>
