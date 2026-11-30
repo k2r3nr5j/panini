@@ -109,6 +109,7 @@ These are **approximations**, not reproductions. None of the values below were c
 
 ### 5.4 Interface
 - The black-and-white, type-led design and the word-by-word flow were specified by the project owner.
+- **The logo** is a rehal, the X-shaped folding stand for manuscripts, holding a palm-leaf manuscript with a lattice cover. It is an original, simplified drawing based on a detail of a traditional Indian painting the project owner supplied as a reference. The painting's title and artist are unknown, and no part of it is reproduced. Panini himself probably composed orally; the palm leaf and rehal stand for the Indian manuscript tradition through which his grammar was later copied.
 - The **blue–grey–red rate scale** follows the general convention of diverging scales (two hues around a neutral midpoint). The specific colors are Panini's.
 
 ---

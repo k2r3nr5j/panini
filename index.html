@@ -1,6 +1,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Panini</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script>
 // Show load-time errors on the page instead of failing silently
 window.addEventListener("error", function (e) { var b = document.getElementById("errbar"); if (!b) { b = document.createElement("div"); b.id = "errbar"; b.setAttribute("role", "alert"); b.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:99;background:#d8352a;color:#fff;font:14px/1.4 Arial,sans-serif;padding:10px 16px"; (document.body || document.documentElement).appendChild(b); } b.textContent = "Something broke on this page: " + (e.message || "unknown error") + ". Please tell the developer which browser you use."; });
@@ -49,7 +50,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 input[type=text], input[type=number], select, textarea { background: var(--bg); border: 1.5px solid var(--line); border-radius: 2px; padding: 8px 10px; min-width: 0; }
 input:focus, select:focus, textarea:focus { border-color: var(--ink); outline: none; }
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 28px; flex-wrap: wrap; }
-.brand { font-weight: 900; font-size: 20px; letter-spacing: -0.02em; background: none; border: 0; padding: 0; cursor: pointer; }
+.brand { font-weight: 900; font-size: 20px; letter-spacing: -0.02em; background: none; border: 0; padding: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.logo-sm { height: 1.15em; width: auto; flex: none; }
+#home h1 { display: flex; align-items: center; gap: 0.14em; }
+.logo { height: 0.86em; width: auto; flex: none; transform: translateY(0.04em); }
 
 /* home */
 #home { display: flex; flex-direction: column; justify-content: center; min-height: calc(100vh - 84px); }
@@ -178,7 +182,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
 <!-- HOME -->
 <section id="v-home" class="wrap">
   <div id="home">
-    <h1>Panini</h1>
+    <h1><svg class="logo" viewBox="0 18 152 102" aria-hidden="true" focusable="false"><polygon points="18,116 40,110 122,22 100,28" fill="currentColor"/><g fill="currentColor" stroke="var(--bg)" stroke-width="3" paint-order="stroke" stroke-linejoin="round"><polygon points="4,60 140,36 140,44 4,68"/><polygon points="4,60 140,36 148,23 12,47"/></g><g fill="none" stroke="var(--bg)" stroke-width="1.6" stroke-linejoin="round"><polyline points="11.0,56.4 26.3,46.8 31.9,52.8 47.1,43.1 52.7,49.1 68.0,39.4 73.6,45.4 88.8,35.8 94.5,41.7 109.7,32.1 115.3,38.0 130.5,28.4 136.2,34.4"/><polyline points="15.8,48.6 21.5,54.6 36.7,45.0 42.3,50.9 57.5,41.3 63.2,47.2 78.4,37.6 84.0,43.6 99.3,33.9 104.9,39.9 120.1,30.2 125.7,36.2 141.0,26.6"/></g><polygon points="112,116 134,110 60,22 38,28" fill="currentColor" stroke="var(--bg)" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round"/></svg>Panini</h1>
     <p class="lede">Invent the words of a language. Watch it split into a family over thousands of years.</p>
     <div class="choices">
       <button class="choice" id="goWords" type="button"><b>Word by word</b><span class="muted" id="goWordsSub">We show you a meaning, you say how it sounds in your language. Around 100 words.</span></button>
@@ -191,7 +195,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
 <!-- WORD BY WORD -->
 <section id="v-words" class="narrow" hidden>
   <div class="topbar">
-    <button class="brand" data-go="home" type="button">Panini</button>
+    <button class="brand" data-go="home" type="button"><svg class="logo-sm" viewBox="0 14 160 108" aria-hidden="true" focusable="false"><polygon points="16,118 42,112 124,20 98,28" fill="currentColor"/><polygon points="2,62 142,34 150,20 10,46 2,62 2,72 142,44 142,34" fill="currentColor" stroke="var(--bg)" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/><polygon points="110,118 136,112 62,20 36,28" fill="currentColor" stroke="var(--bg)" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/></svg>Panini</button>
     <div class="progress"><span id="wCount">0 of 100</span><div class="bar"><i id="wBar"></i><span class="mark" id="wMark"></span></div></div>
     <button class="btn solid small" id="wGrow" type="button" disabled>Grow my family</button>
   </div>
@@ -222,7 +226,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
 
 <!-- LIST -->
 <section id="v-list" class="narrow" hidden>
-  <div class="topbar"><button class="brand" data-go="home" type="button">Panini</button></div>
+  <div class="topbar"><button class="brand" data-go="home" type="button"><svg class="logo-sm" viewBox="0 14 160 108" aria-hidden="true" focusable="false"><polygon points="16,118 42,112 124,20 98,28" fill="currentColor"/><polygon points="2,62 142,34 150,20 10,46 2,62 2,72 142,44 142,34" fill="currentColor" stroke="var(--bg)" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/><polygon points="110,118 136,112 62,20 36,28" fill="currentColor" stroke="var(--bg)" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/></svg>Panini</button></div>
   <div class="setup"><h2>Paste your words</h2></div>
   <p class="hint" style="margin-bottom:12px">One per line, as <i>meaning = word</i>. For example: water = ahgwa.</p>
   <textarea id="lText" spellcheck="false" aria-label="Your words"></textarea>
@@ -238,7 +242,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
 
 <!-- SETUP -->
 <section id="v-setup" class="narrow setup" hidden>
-  <div class="topbar"><button class="brand" data-go="home" type="button">Panini</button><button class="link" id="sBackWords" type="button">← back to the words</button></div>
+  <div class="topbar"><button class="brand" data-go="home" type="button"><svg class="logo-sm" viewBox="0 14 160 108" aria-hidden="true" focusable="false"><polygon points="16,118 42,112 124,20 98,28" fill="currentColor"/><polygon points="2,62 142,34 150,20 10,46 2,62 2,72 142,44 142,34" fill="currentColor" stroke="var(--bg)" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/><polygon points="110,118 136,112 62,20 36,28" fill="currentColor" stroke="var(--bg)" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/></svg>Panini</button><button class="link" id="sBackWords" type="button">← back to the words</button></div>
   <h2>Grow a family</h2>
   <div class="form">
     <label>Name of your language <input type="text" id="sName" value="My language"></label>
@@ -277,7 +281,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
 
 <!-- TREE: grow, name, explore -->
 <section id="v-tree" class="wrap" hidden>
-  <div class="topbar"><button class="brand" data-go="home" type="button">Panini</button><button class="link" data-go="setup" type="button">← settings</button></div>
+  <div class="topbar"><button class="brand" data-go="home" type="button"><svg class="logo-sm" viewBox="0 14 160 108" aria-hidden="true" focusable="false"><polygon points="16,118 42,112 124,20 98,28" fill="currentColor"/><polygon points="2,62 142,34 150,20 10,46 2,62 2,72 142,44 142,34" fill="currentColor" stroke="var(--bg)" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/><polygon points="110,118 136,112 62,20 36,28" fill="currentColor" stroke="var(--bg)" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/></svg>Panini</button><button class="link" data-go="setup" type="button">← settings</button></div>
   <div class="treehead">
     <div><h2 id="tTitle"></h2><div class="counter" id="tCounter"></div></div>
     <div class="legend"><span>slower</span><span class="ramp"></span><span>faster</span><span style="margin-left:10px">✕ died out</span></div>
