@@ -5,7 +5,7 @@ import urllib.parse
 from pathlib import Path
 
 ROOT = Path(__file__).parent
-MODULES = ["phonology.js", "changes.js", "data.js", "engine.js", "synth.js"]
+MODULES = ["phonology.js", "changes.js", "data.js", "engine.js", "synth.js", "speech.js"]
 
 MARKS = "\u0301\u0300\u0303\u0304\u0306\u0325\u0329\u032A\u032C\u030A\u0320\u031F\u0361\u035C\u032F"
 

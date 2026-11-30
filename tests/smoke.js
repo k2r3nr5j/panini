@@ -1,33 +1,37 @@
-// Smoke test: run a few seeded simulations and check basic invariants.
+// Smoke test: run seeded family simulations and check basic invariants.
 // Usage: node tests/smoke.js
 const path = require('path');
 const E = require(path.join(__dirname, '../src/engine.js'));
 const D = require(path.join(__dirname, '../src/data.js'));
 const S = require(path.join(__dirname, '../src/synth.js'));
+const P = require(path.join(__dirname, '../src/phonology.js'));
 let failures = 0;
 const check = (ok, msg) => { if (!ok) { failures++; console.error('FAIL', msg); } };
 const cases = [
-  ['pie-alone', D.PRESETS.pie, null, 'borrowing'],
-  ['latin-alone', D.PRESETS.latin, null, 'borrowing'],
-  ['pie+latin', D.PRESETS.pie, D.PRESETS.latin, 'borrowing'],
-  ['pie+random-shift', D.PRESETS.pie, { random: true }, 'shift'],
-  ['random+random', { random: true }, { random: true }, 'shift'],
+  ['pie', { start: D.PRESETS.pie }],
+  ['latin-fixed-rates', { start: D.PRESETS.latin, fixedRates: true }],
+  ['random-bm', { start: { random: true }, theta: 0 }],
+  ['pie+latin-contact', { start: D.PRESETS.pie, contact: { enabled: true, donor: D.PRESETS.latin, windows: [{ from: 6, to: 14, intensity: 0.7, kind: 'borrowing' }] } }],
+  ['pie+random-shift', { start: D.PRESETS.pie, contact: { enabled: true, donor: { random: true }, windows: [{ from: 6, to: 14, intensity: 0.7, kind: 'shift' }] } }],
+  ['bursty', { start: D.PRESETS.pie, burstProb: 1, lambda: 0.2 }],
 ];
-for (const [name, start, donor, kind] of cases) {
-  const r = E.simulate({ seed: name, centuries: 25, rate: 1.5, irregularity: 0.03, lexRate: 0.01, start,
-    contact: { enabled: !!donor, donor, evolves: true, windows: [{ from: 6, to: 14, intensity: 0.7, kind }] } });
-  check(r.target.snapshots.length === 26, `${name}: snapshot count`);
-  check(r.target.problems.length === 0, `${name}: parse problems ${r.target.problems.join('; ')}`);
-  for (const e of r.target.entries) {
-    const last = e.history[e.history.length - 1].ipa;
-    check(last && !last.includes('?'), `${name}: ${e.gloss} rendered as "${last}"`);
+for (const [name, extra] of cases) {
+  const t0 = Date.now();
+  const r = E.simulate(Object.assign({ seed: name, centuries: 25 }, extra));
+  const L = r.lineages;
+  check(r.problems.length === 0, `${name}: parse problems ${r.problems.join('; ')}`);
+  check(L.some(l => l.endType === 'alive'), `${name}: no living languages`);
+  for (const l of L) {
+    check(l.snaps.length === l.end - l.born + 1, `${name}: ${l.name} has ${l.snaps.length} snapshots for ${l.born}..${l.end}`);
+    if (l.parent != null) check(L[l.parent].end === l.born, `${name}: ${l.name} born ${l.born} but parent ended ${L[l.parent].end}`);
+    for (const [g, w] of Object.entries(l.snaps[l.snaps.length - 1].words)) check(w[0] && !w[0].includes('?'), `${name}: ${l.name} '${g}' rendered as "${w[0]}"`);
   }
-  const sounds = r.target.events.filter(e => e.kind === 'sound').length;
-  check(sounds > 10, `${name}: only ${sounds} sound changes`);
-  if (donor) check(r.target.events.some(e => e.kind === 'loan' || e.contact), `${name}: no contact effects`);
-  const words = Object.values(r.target.snapshots.at(-1).words).slice(0, 15);
-  for (const w of words) { const s = S.synthesize(require('../src/phonology.js').parse(w.ipa).segs).samples; check(s.every(Number.isFinite), `${name}: audio for ${w.ipa}`); }
-  console.log(`${name}: ${sounds} sound changes, final composition ${JSON.stringify(r.target.snapshots.at(-1).comp)}`);
+  if (extra.fixedRates) check(L.every(l => l.snaps.every(s => Math.abs(s.rates.sound - Math.exp(0)) < 1e-9 || s.rates.sound === L[0].snaps[0].rates.sound)), `${name}: fixed rates drifted`);
+  if (extra.contact) check(L.some(l => l.events.some(e => e.kind === 'loan' || e.contact)), `${name}: no contact effects`);
+  if (extra.burstProb === 1 && L.length > 1) check(L.filter(l => l.parent != null).every(l => l.burst), `${name}: bursts missing`);
+  const leaf = L.find(l => l.endType === 'alive');
+  for (const [w] of Object.values(leaf.snaps.at(-1).words).slice(0, 10)) check(S.synthesize(P.parse(w).segs).samples.every(Number.isFinite), `${name}: audio for ${w}`);
+  console.log(`${name}: ${L.length} lineages (${L.filter(l => l.endType === 'alive').length} alive, ${L.filter(l => l.endType === 'extinct').length} extinct), ${Date.now() - t0} ms`);
 }
 console.log(failures ? `${failures} failure(s)` : 'all checks passed');
 process.exit(failures ? 1 : 0);

@@ -2,20 +2,20 @@
 
 A sound change simulator, named after Pāṇini, the Sanskrit grammarian who described language as a system of ordered rules.
 
-Give it a starting vocabulary (a simplified Proto-Indo-European list, Classical Latin, a randomly generated language, or your own words in IPA). Panini then evolves it century by century:
+Give it a starting vocabulary (a simplified Proto-Indo-European list, Classical Latin, a randomly generated language, or your own words in IPA). Panini then simulates a whole language family century by century:
 
-- **Regular sound change.** Each century it draws a few changes from a catalog of about 50 change types that are common in recorded language histories: lenition, palatalization, laryngeal coloring, umlaut, apocope, chain shifts, stress shifts and more. Every change is built from the language's *current* sounds and applied to **every word at once**. Words don't evolve one by one.
-- **Changes that depend on the language's state.** A change can only fire if the sounds it targets exist. A language tends to keep changing in the same direction. Mergers that would create many homophones are less likely. Short words resist further loss.
-- **Exceptions.** A slider lets some words escape a change (lexical diffusion).
-- **Word replacement.** Each meaning has a stability value. Words get replaced by meaning shifts along attested pathways (*see → know*, *head → king*), by diminutives (Latin *auris → auricula*, which became French *oreille*), by compounds, or by new coinages. Words that become homophones are more likely to be replaced.
-- **Language contact.** Add a second language and contact periods:
-  - **Borrowing.** A prestige language lends words, mostly cultural vocabulary. Loans are adapted to the borrowing language's sounds and phonotactics. At high intensity, foreign sounds come in with the loans.
-  - **Language shift (substrate).** Speakers of the other language switch over and carry their sound system with them: mergers of sounds their language lacks, its stress pattern, loss of vowel length.
-- **Pronunciation.** Every form has a ▶ button. A small formant synthesizer pronounces it from its sound features, so it can say any sound the simulation produces, including ones no text-to-speech voice supports. It sounds robotic.
+- **Regular sound change.** Each century, every living branch draws changes from a catalog of about 50 change types that are common in recorded language histories. Each change is built from the branch's *current* sounds and applied to **every word at once**.
+- **Splitting and extinction.** Branches split and die out as a birth–death process (λ splits and μ extinctions per lineage per century, defaults 0.11 and 0.03). A cap limits how many branches are alive at once.
+- **Relaxed-clock rates.** Each branch's rates (sound changes, word replacement, irregularity, receptiveness to borrowing) are log-normal and follow an Ornstein–Uhlenbeck process: Brownian motion with a weak pull to the mean. Daughters inherit their parent's current rates, so sisters start alike and drift apart, and distant branches can differ a lot. Set θ = 0 for pure Brownian motion, or switch to fixed rates.
+- **Inherited tendencies.** Each family of changes (lenition, palatalization, vowel shifts …) also has a drifting, inherited weight, so related languages lean the same way (Sapir's "drift").
+- **Rare bursts.** A daughter may get a burst of extra change right after splitting (punctuational change, after Atkinson et al. 2008). By default this is rare (3% of splits).
+- **Word replacement.** Words are replaced through meaning shifts along attested pathways (*see → know*), diminutives (Latin *auris → auricula*, which became French *oreille*), compounds, or new coinages. Homophones are replaced more often.
+- **Optional contact.** An outside language can lend words to every living branch (borrowing), or reshape their sound systems (language shift).
+- **Pronunciation.** Every form has a ▶ button. It uses [eSpeak NG](https://github.com/espeak-ng/espeak-ng) with its French voice, chosen after probing which voice accepts the most phoneme codes. Panini forms are converted to eSpeak's codes, and the few sounds eSpeak lacks map to their nearest neighbors. When the engine cannot load (for example when `panini.html` is opened straight from disk), a rough built-in synthesizer is used instead.
 
 ## Using it
 
-Open `panini.html` in a browser. It's a single self-contained file.
+Serve the folder and open `panini.html`, for example with `python3 -m http.server` and then http://localhost:8000/panini.html, or through GitHub Pages. Opening the file directly also works, but pronunciation then falls back to the rough built-in synthesizer, because browsers won't load the speech engine from a local file.
 
 ## Developing
 
@@ -24,7 +24,9 @@ src/phonology.js   feature-based segments, IPA parser and renderer
 src/changes.js     the sound change catalog
 src/data.js        meanings, stability and borrowability, semantic pathways, PIE and Latin word lists
 src/engine.js      the simulation loop, word replacement, contact and loanword adaptation
-src/synth.js       the formant synthesizer
+src/synth.js       fallback formant synthesizer
+src/speech.js      IPA to eSpeak conversion and playback
+vendor/espeak-ng/  eSpeak NG compiled to WebAssembly (GPL-3.0); the .wasm is split in two parts
 src/ui.html        the page (scripts are inlined by build.py)
 ```
 
@@ -40,6 +42,10 @@ The engine modules also run in Node (`require('./src/engine.js').simulate({...})
 ## Limits
 
 This is a toy model. It evolves citation forms only, with no paradigms, morphology or analogy yet. Its probabilities are rough, chosen for plausible behaviour, not fitted to data. The PIE list is simplified (stems and citation forms, laryngeals rendered as h, χ, ʁʷ). Change frequencies lean toward well-documented families such as Indo-European.
+
+## License
+
+GPL-3.0-or-later (see `LICENSE`), because Panini bundles eSpeak NG. Parts adapted from conlang are MIT-licensed, which is compatible.
 
 ## Credits
 

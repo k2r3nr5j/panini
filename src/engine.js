@@ -205,9 +205,14 @@ function applyRule(L, rule, gen, rng, irregularity) {
   return { affected, examples, exceptions };
 }
 
-function soundChangeStep(L, gen, rng, opts, momentum, recent) {
+// Draw and apply `n` sound changes. Candidates are drawn from prior weights (catalog weight x the
+// lineage's inherited tendency for that family x length pressure x recency), then accepted or
+// rejected after one preview pass: changes that hit almost nothing, or that would merge many
+// words into homophones, are usually rejected. This needs a few previews per change instead of
+// one per catalog entry, which is what makes trees of many lineages affordable.
+function soundChangeStep(L, gen, rng, opts, recent, tend, n) {
   const events = [];
-  const n = poisson(rng, opts.rate);
+  if (n == null) n = poisson(rng, opts.rate);
   for (let k = 0; k < n; k++) {
     const S = summarize(L);
     const N = L.entries.size || 1;
@@ -216,33 +221,35 @@ function soundChangeStep(L, gen, rng, opts, momentum, recent) {
     // words that are already short resist further loss; long words invite it
     const erosionF = Math.max(0.04, Math.min(1.6, (avgLen - 2.6) / 2.4));
     const epenF = Math.max(0.3, Math.min(3, 4.5 / avgLen));
-    const cands = [];
+    let pool = [];
     for (const c of CATALOG) {
       if (c.id === 'stress-shift' && L.stressRule === 'free' && rng() < 0.5) continue;
-      const rule = c.build(S, rng);
-      if (!rule) continue;
-      const pv = previewRule(L, rule);
-      if (pv.affected === 0) continue;
-      let w = c.weight;
-      w *= 1 + 0.5 * (momentum[c.family] || 0);           // drift: a language keeps going in the same direction
-      w *= Math.exp(-8 * pv.newHomophones / N);           // functional load: mergers that wreck many words are rarer
-      w *= Math.min(1, 0.25 + pv.affected / (N * 0.15));  // changes with almost no targets are less noticeable
+      let w = c.weight * Math.exp((tend && tend[c.family]) || 0);
       if (c.family === 'erosion') w *= erosionF;
       if (c.family === 'epenthesis') w *= epenF;
       const ago = recent.get(c.id);
       if (ago != null) w *= ago < 1 ? 0.1 : ago < 5 ? 0.35 : 1; // the same change rarely recurs soon
-      cands.push({ w, rule, family: c.family, pv });
+      pool.push({ w, c });
     }
-    const ch = weighted(rng, cands);
-    if (!ch) break;
-    const notation = ruleNotation(ch.rule, S);
-    const res = applyRule(L, ch.rule, gen, rng, opts.irregularity);
+    let chosen = null;
+    for (let tries = 0; tries < 25 && pool.length && !chosen; tries++) {
+      const cand = weighted(rng, pool);
+      pool = pool.filter(x => x !== cand);
+      const rule = cand.c.build(S, rng);
+      if (!rule) continue;
+      const pv = previewRule(L, rule);
+      if (!pv.affected) continue;
+      const accept = Math.exp(-8 * pv.newHomophones / N) * Math.min(1, 0.25 + pv.affected / (N * 0.15));
+      if (rng() > accept) continue;
+      chosen = { rule, family: cand.c.family };
+    }
+    if (!chosen) break;
+    const notation = ruleNotation(chosen.rule, S);
+    const res = applyRule(L, chosen.rule, gen, rng, opts.irregularity);
     if (!res.affected) continue;
-    momentum[ch.family] = (momentum[ch.family] || 0) + 1;
-    recent.set(ch.rule.id, 0);
-    events.push({ gen, kind: 'sound', id: ch.rule.id, family: ch.family, name: ch.rule.name, desc: ch.rule.desc, notation, ...res });
+    recent.set(chosen.rule.id, 0);
+    events.push({ gen, lin: L.id, kind: 'sound', id: chosen.rule.id, family: chosen.family, name: chosen.rule.name, desc: chosen.rule.desc, notation, ...res });
   }
-  for (const f of Object.keys(momentum)) momentum[f] *= 0.7;
   for (const [k, v] of recent) recent.set(k, v + 1);
   return events;
 }
@@ -424,60 +431,172 @@ function substrateStep(L, gen, rng, contact) {
 }
 
 // ---------- snapshots ----------
-function snapshot(L, gen) {
-  const S = summarize(L);
+function snapshot(L, gen, rates) {
   const words = {};
   const comp = { inherited: 0, derived: 0, shift: 0, compound: 0, loan: 0, coined: 0 };
-  for (const e of L.entries.values()) { words[e.gloss] = { ipa: ipa(e.form), origin: e.origin.type }; comp[e.origin.type]++; }
-  return { gen, words, inventory: S.inv.map(s => ({ key: Ph.phonemeKey(s), seg: s, n: s._n })), stressRule: L.stressRule, comp };
+  for (const e of L.entries.values()) { words[e.gloss] = [ipa(e.form), e.origin.type]; comp[e.origin.type]++; }
+  return { gen, words, comp, stressRule: L.stressRule, rates };
+}
+
+// Sound inventory of a snapshot (computed on demand by the page)
+function inventoryOf(words) {
+  const inv = new Map();
+  for (const [form] of Object.values(words)) {
+    for (const s of Ph.parse(form).segs) { const k = Ph.phonemeKey(s); if (!inv.has(k)) inv.set(k, { key: k, seg: Object.assign(s, { stress: false }), n: 0 }); inv.get(k).n++; }
+  }
+  return [...inv.values()];
+}
+
+// ---------- relaxed clocks ----------
+// Every lineage carries log-rate multipliers that follow an Ornstein-Uhlenbeck process (Brownian
+// motion with a weak pull back to the mean): x' = x + theta*(0 - x) + sigma*Z per century. Daughters
+// inherit their parent's current values, so sisters start alike and drift apart, distant branches
+// can differ a lot, and a single branch speeds up and slows down over time. theta = 0 gives pure
+// Brownian motion. Each change family gets its own inherited "tendency" process too, so related
+// languages share leanings (Sapir's drift).
+const FAMILIES = [...new Set(CATALOG.map(c => c.family))];
+const CLOCKS = ['sound', 'lex', 'irr', 'borrow'];
+const DEFAULTS = {
+  centuries: 30,
+  lambda: 0.11, mu: 0.03, maxLineages: 24,          // birth-death: splits and extinctions per lineage per century
+  soundRate: 1.5, lexRate: 0.01, irregularity: 0.03, // rates for a lineage whose clock sits at the mean
+  sigma: 0.1, theta: 0.02,                          // clock diffusion and pull, in log units per century
+  tendSigma: 0.15,                                   // diffusion of per-family tendencies
+  burstProb: 0.03, burstChanges: 3, burstLex: 4,    // rare bursts of change right after a split
+  fixedRates: false,
+};
+function gauss(rng) { let u = 0, v = 0; while (!u) u = rng(); while (!v) v = rng(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+const ouStep = (x, rng, sigma, theta) => x + theta * (0 - x) + sigma * gauss(rng);
+const stationarySD = (sigma, theta) => theta > 0 ? sigma / Math.sqrt(2 * theta) : 0;
+
+function copyLanguage(L) {
+  const C = { name: L.name, short: L.short, stressRule: L.stressRule, suffix: L.suffix, entries: new Map(), problems: [] };
+  for (const [g, e] of L.entries) C.entries.set(g, Object.assign({}, e, { form: e.form.map(clone), history: e.history.slice() }));
+  return C;
+}
+
+const NAME_ENDS = ['ic', 'ish', 'an', 'ese', 'ian', 'i', 'ar', 'ene'];
+function nameFrom(L, rng, taken) {
+  const es = [...L.entries.values()];
+  for (let t = 0; t < 30; t++) {
+    let r = romanize(ipa(pick(rng, es).form));
+    if (r.length < 2) continue;
+    r = r.slice(0, 3 + Math.floor(rng() * 3)).replace(/[aeiou]+$/, '');
+    if (r.length < 2) continue;
+    const nm = r[0].toUpperCase() + r.slice(1) + pick(rng, NAME_ENDS);
+    if (!taken.has(nm)) { taken.add(nm); return nm; }
+  }
+  const nm = 'Lineage ' + (taken.size + 1); taken.add(nm); return nm;
 }
 
 // ---------- main entry ----------
-function simulate(cfg) {
-  const rng = makeRng(cfg.seed + '|target');
-  const drng = makeRng(cfg.seed + '|donor');
-  const opts = { rate: cfg.rate, irregularity: cfg.irregularity, lexRate: cfg.lexRate };
-  const startSpec = cfg.start.random ? randomLanguage(makeRng(cfg.seed + '|gen-target'), cfg.start.name) : cfg.start;
-  const L = makeLanguage(startSpec, rng);
-  let Dn = null;
-  if (cfg.contact && cfg.contact.enabled) {
-    const ds = cfg.contact.donor.random ? randomLanguage(makeRng(cfg.seed + '|gen-donor'), cfg.contact.donor.name) : cfg.contact.donor;
-    Dn = makeLanguage(ds, drng);
-  }
-  const out = {
-    target: { name: L.name, short: L.short, problems: L.problems, snapshots: [snapshot(L, 0)], events: [], startText: startSpec.text },
-    donor: Dn ? { name: Dn.name, short: Dn.short, problems: Dn.problems, snapshots: [snapshot(Dn, 0)], events: [], startText: (cfg.contact.donor.random ? null : cfg.contact.donor.text) } : null,
-    windows: (cfg.contact && cfg.contact.enabled) ? cfg.contact.windows : [],
+// A generator so the page can run it a century at a time without freezing.
+function* simulateSteps(userCfg) {
+  const cfg = Object.assign({}, DEFAULTS, userCfg);
+  const seed = cfg.seed || 'panini';
+  const startSpec = cfg.start.random ? randomLanguage(makeRng(seed + '|gen-root'), cfg.start.name) : cfg.start;
+  const treeRng = makeRng(seed + '|tree');
+  const rootRng = makeRng(seed + '|L0');
+  const L0 = makeLanguage(startSpec, rootRng);
+  const taken = new Set();
+  const sd = stationarySD(cfg.sigma, cfg.theta);
+  const lineages = [];
+  const mk = (parent, born, L, clocks, tend, name) => {
+    const id = lineages.length;
+    L.id = id;
+    const lin = { id, parent, born, end: null, endType: null, children: [], name, L, clocks, tend, rng: makeRng(seed + '|L' + id), recent: new Map(), snaps: [], events: [], burstPending: false };
+    lineages.push(lin);
+    if (parent != null) lineages[parent].children.push(id);
+    return lin;
   };
-  const mom = {}, dmom = {};
-  const recent = new Map(), drecent = new Map();
+  const rootClocks = Object.fromEntries(CLOCKS.map(k => [k, cfg.fixedRates ? 0 : sd * gauss(treeRng)]));
+  const rootTend = Object.fromEntries(FAMILIES.map(f => [f, 0]));
+  const root = mk(null, 0, L0, rootClocks, rootTend, startSpec.name);
+  taken.add(root.name);
+  const ratesOf = lin => ({ sound: Math.exp(lin.clocks.sound), lex: Math.exp(lin.clocks.lex), irr: Math.exp(lin.clocks.irr), borrow: Math.exp(lin.clocks.borrow) });
+  root.snaps.push(snapshot(L0, 0, ratesOf(root)));
+
+  let Dn = null; const donorOut = { events: [], snaps: [] };
+  const drng = makeRng(seed + '|donor');
+  if (cfg.contact && cfg.contact.enabled) {
+    const ds = cfg.contact.donor.random ? randomLanguage(makeRng(seed + '|gen-donor'), cfg.contact.donor.name) : cfg.contact.donor;
+    Dn = makeLanguage(ds, drng); Dn.id = 'donor';
+    donorOut.name = Dn.name; donorOut.short = Dn.short; donorOut.problems = Dn.problems;
+    donorOut.snaps.push(snapshot(Dn, 0, null));
+  }
+  const drecent = new Map();
+
   for (let gen = 1; gen <= cfg.centuries; gen++) {
-    const ev = soundChangeStep(L, gen, rng, opts, mom, recent);
-    let contact = null;
+    // contact this century (one outside language, lending to every living lineage)
+    let window = null;
     if (Dn) {
       const active = cfg.contact.windows.filter(w => gen >= w.from && gen <= w.to);
-      if (active.length) {
-        const w = active.reduce((a, b) => (b.intensity > a.intensity ? b : a));
-        contact = { donor: Dn, intensity: w.intensity, kind: w.kind, keepForeign: w.kind === 'borrowing' ? Math.pow(w.intensity, 2) * 0.6 : 0.05 };
-      }
+      if (active.length) window = active.reduce((a, b) => (b.intensity > a.intensity ? b : a));
     }
-    ev.push(...lexicalStep(L, gen, rng, opts, contact));
-    if (contact && contact.kind === 'shift') ev.push(...substrateStep(L, gen, rng, contact));
-    out.target.events.push(...ev);
-    out.target.snapshots.push(snapshot(L, gen));
+    const alive = lineages.filter(l => l.end == null);
+    for (const lin of alive) {
+      const rng = lin.rng;
+      if (!cfg.fixedRates) for (const k of CLOCKS) lin.clocks[k] = ouStep(lin.clocks[k], rng, cfg.sigma, cfg.theta);
+      for (const f of FAMILIES) lin.tend[f] = ouStep(lin.tend[f], rng, cfg.tendSigma, cfg.theta);
+      const r = ratesOf(lin);
+      const opts = { rate: cfg.soundRate * r.sound, lexRate: cfg.lexRate * r.lex, irregularity: Math.min(0.3, cfg.irregularity * r.irr) };
+      let extra = 0;
+      if (lin.burstPending) { extra = poisson(rng, cfg.burstChanges); opts.lexRate *= cfg.burstLex; lin.burstPending = false; }
+      let contact = null;
+      if (window) {
+        const I = Math.min(1, window.intensity * r.borrow);
+        contact = { donor: Dn, intensity: I, kind: window.kind, keepForeign: window.kind === 'borrowing' ? I * I * 0.6 : 0.05 };
+      }
+      const ev = soundChangeStep(lin.L, gen, rng, opts, lin.recent, lin.tend, poisson(rng, opts.rate) + extra);
+      if (extra) ev.forEach(e => { e.burst = true; });
+      ev.push(...lexicalStep(lin.L, gen, rng, opts, contact));
+      if (contact && contact.kind === 'shift') ev.push(...substrateStep(lin.L, gen, rng, contact));
+      ev.forEach(e => { e.lin = lin.id; });
+      for (const e of lin.L.entries.values()) for (let h = e.history.length - 1; h >= 0 && e.history[h].lin == null; h--) e.history[h].lin = lin.id;
+      lin.events.push(...ev);
+      lin.snaps.push(snapshot(lin.L, gen, r));
+    }
     if (Dn) {
-      if (cfg.contact.evolves) {
-        const dev = soundChangeStep(Dn, gen, drng, opts, dmom, drecent);
-        dev.push(...lexicalStep(Dn, gen, drng, opts, null));
-        out.donor.events.push(...dev);
-      }
-      out.donor.snapshots.push(snapshot(Dn, gen));
+      const dev = soundChangeStep(Dn, gen, drng, { rate: cfg.soundRate, irregularity: cfg.irregularity, lexRate: cfg.lexRate }, drecent, null);
+      dev.push(...lexicalStep(Dn, gen, drng, { lexRate: cfg.lexRate }, null));
+      donorOut.events.push(...dev);
+      donorOut.snaps.push(snapshot(Dn, gen, null));
     }
+    // birth-death at the end of the century
+    let living = alive.length;
+    for (const lin of alive) {
+      if (gen === cfg.centuries) break;
+      if (living > 1 && treeRng() < 1 - Math.exp(-cfg.mu)) { lin.end = gen; lin.endType = 'extinct'; living--; continue; }
+      const k = poisson(treeRng, cfg.lambda);
+      if (k > 0 && living + k <= cfg.maxLineages) {
+        lin.end = gen; lin.endType = 'split'; living += k;
+        for (let j = 0; j <= k; j++) {
+          const child = mk(lin.id, gen, copyLanguage(lin.L), Object.assign({}, lin.clocks), Object.assign({}, lin.tend), null);
+          child.name = nameFrom(child.L, child.rng, taken);
+          child.L.name = child.name;
+          child.burstPending = treeRng() < cfg.burstProb;
+          child.burst = child.burstPending;
+          child.snaps.push(Object.assign({}, lin.snaps[lin.snaps.length - 1]));
+        }
+      }
+    }
+    yield { gen, total: cfg.centuries, living };
   }
-  out.target.entries = [...L.entries.values()].map(e => ({ gloss: e.gloss, field: e.field, origin: e.origin, history: e.history }));
-  if (Dn) out.donor.entries = [...Dn.entries.values()].map(e => ({ gloss: e.gloss, field: e.field, origin: e.origin, history: e.history }));
-  return out;
+  for (const lin of lineages) {
+    if (lin.end == null) { lin.end = cfg.centuries; lin.endType = 'alive'; }
+    lin.entries = [...lin.L.entries.values()].map(e => ({ gloss: e.gloss, field: e.field, origin: e.origin, history: e.history }));
+    delete lin.L; delete lin.rng; delete lin.recent;
+  }
+  if (Dn) donorOut.entries = [...Dn.entries.values()].map(e => ({ gloss: e.gloss, field: e.field, origin: e.origin, history: e.history }));
+  return { cfg, centuries: cfg.centuries, lineages, donor: Dn ? donorOut : null, windows: Dn ? cfg.contact.windows : [], problems: L0.problems, startText: startSpec.text };
 }
 
-const API = { simulate, parseLexicon, randomLanguage, makeRng, summarize, makeLanguage };
+function simulate(cfg) {
+  const it = simulateSteps(cfg);
+  let r = it.next();
+  while (!r.done) r = it.next();
+  return r.value;
+}
+
+const API = { simulate, simulateSteps, DEFAULTS, parseLexicon, randomLanguage, makeRng, summarize, makeLanguage, inventoryOf };
 if (typeof module !== 'undefined') module.exports = API; else window.Panini = API;

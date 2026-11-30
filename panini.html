@@ -4,282 +4,206 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gentium+Book+Plus:ital,wght@0,400;0,700;1,400&text=%20%21%22%23%24%25%26%27%28%29%2A%2B%2C-.%2F0123456789%3A%3B%3C%3D%3E%3F%40ABCDEFGHIJKLMNOPQRSTUVWXYZ%5B%5C%5D%5E_%60abcdefghijklmnopqrstuvwxyz%7B%7C%7D~%C3%80%C3%81%C3%83%C3%85%C3%88%C3%89%C3%8C%C3%8D%C3%91%C3%92%C3%93%C3%95%C3%99%C3%9A%C3%9D%C3%A0%C3%A1%C3%A3%C3%A4%C3%A5%C3%A6%C3%A7%C3%A8%C3%A9%C3%AC%C3%AD%C3%B0%C3%B1%C3%B2%C3%B3%C3%B5%C3%B8%C3%B9%C3%BA%C3%BD%C4%80%C4%81%C4%82%C4%83%C4%86%C4%87%C4%92%C4%93%C4%94%C4%95%C4%9E%C4%9F%C4%A7%C4%A8%C4%A9%C4%AA%C4%AB%C4%AC%C4%AD%C4%B9%C4%BA%C5%82%C5%83%C5%84%C5%8B%C5%8C%C5%8D%C5%8E%C5%8F%C5%93%C5%94%C5%95%C5%9A%C5%9B%C5%A8%C5%A9%C5%AA%C5%AB%C5%AC%C5%AD%C5%AE%C5%AF%C5%B9%C5%BA%C7%9F%C7%A3%C7%B4%C7%B5%C7%B8%C7%B9%C7%BA%C7%BB%C7%BD%C7%BF%C8%AC%C8%AD%C8%B2%C8%B3%C9%90%C9%91%C9%92%C9%94%C9%95%C9%96%C9%98%C9%99%C9%9B%C9%9C%C9%9E%C9%9F%C9%A1%C9%A2%C9%A3%C9%A4%C9%A6%C9%A8%C9%AA%C9%AC%C9%AD%C9%AE%C9%AF%C9%B0%C9%B1%C9%B2%C9%B3%C9%B4%C9%B5%C9%B6%C9%B8%C9%B9%C9%BB%C9%BD%C9%BE%CA%80%CA%81%CA%82%CA%83%CA%88%CA%89%CA%8A%CA%8B%CA%8C%CA%8E%CA%90%CA%91%CA%92%CA%94%CA%95%CA%9D%CA%9F%CA%A3%CA%A4%CA%A5%CA%A6%CA%A7%CA%A8%CA%B0%CA%B1%CA%B2%CA%B7%CB%88%CB%8C%CB%90%CC%80%CC%81%CC%83%CC%84%CC%86%CC%88%CC%8A%CC%9F%CC%A0%CC%A5%CC%A9%CC%AA%CC%AC%CC%AF%CD%9C%CD%A1%CD%AF%CE%AC%CE%B1%CE%B2%CE%B8%CF%87%E1%B8%80%E1%B8%81%E1%B8%89%E1%B8%95%E1%B8%96%E1%B8%97%E1%B8%A0%E1%B8%A1%E1%B8%B0%E1%B8%B1%E1%B8%BE%E1%B8%BF%E1%B9%87%E1%B9%8C%E1%B9%8D%E1%B9%91%E1%B9%92%E1%B9%93%E1%B9%94%E1%B9%95%E1%B9%B8%E1%B9%B9%E1%B9%BC%E1%B9%BD%E1%BA%80%E1%BA%81%E1%BA%82%E1%BA%83%E1%BA%98%E1%BA%99%E1%BA%AE%E1%BA%AF%E1%BA%BC%E1%BA%BD%E1%BB%B2%E1%BB%B3%E1%BB%B8%E1%BB%B9%E1%BD%B0%E1%BE%B0%E1%BE%B1%E2%80%94%E2%80%98%E2%80%99%E2%80%A6%E2%82%81%E2%82%82%E2%82%83%E2%86%92%E2%88%85%E2%96%B6%E2%97%80&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gentium+Book+Plus:ital,wght@0,400;0,700;1,400&text=%20%21%22%23%24%25%26%27%28%29%2A%2B%2C-.%2F0123456789%3A%3B%3C%3D%3E%3F%40ABCDEFGHIJKLMNOPQRSTUVWXYZ%5B%5C%5D%5E_%60abcdefghijklmnopqrstuvwxyz%7B%7C%7D~%C2%B7%C3%80%C3%81%C3%83%C3%85%C3%88%C3%89%C3%8C%C3%8D%C3%91%C3%92%C3%93%C3%95%C3%97%C3%99%C3%9A%C3%9D%C3%A0%C3%A1%C3%A3%C3%A4%C3%A5%C3%A6%C3%A7%C3%A8%C3%A9%C3%AC%C3%AD%C3%B0%C3%B1%C3%B2%C3%B3%C3%B5%C3%B8%C3%B9%C3%BA%C3%BD%C4%80%C4%81%C4%82%C4%83%C4%86%C4%87%C4%92%C4%93%C4%94%C4%95%C4%9E%C4%9F%C4%A7%C4%A8%C4%A9%C4%AA%C4%AB%C4%AC%C4%AD%C4%B9%C4%BA%C5%82%C5%83%C5%84%C5%8B%C5%8C%C5%8D%C5%8E%C5%8F%C5%93%C5%94%C5%95%C5%9A%C5%9B%C5%A8%C5%A9%C5%AA%C5%AB%C5%AC%C5%AD%C5%AE%C5%AF%C5%B9%C5%BA%C7%9F%C7%A3%C7%B4%C7%B5%C7%B8%C7%B9%C7%BA%C7%BB%C7%BD%C7%BF%C8%AC%C8%AD%C8%B2%C8%B3%C9%90%C9%91%C9%92%C9%94%C9%95%C9%96%C9%98%C9%99%C9%9B%C9%9C%C9%9E%C9%9F%C9%A1%C9%A2%C9%A3%C9%A4%C9%A6%C9%A8%C9%AA%C9%AC%C9%AD%C9%AE%C9%AF%C9%B0%C9%B1%C9%B2%C9%B3%C9%B4%C9%B5%C9%B6%C9%B8%C9%B9%C9%BB%C9%BD%C9%BE%CA%80%CA%81%CA%82%CA%83%CA%88%CA%89%CA%8A%CA%8B%CA%8C%CA%8E%CA%90%CA%91%CA%92%CA%94%CA%95%CA%9D%CA%9F%CA%A3%CA%A4%CA%A5%CA%A6%CA%A7%CA%A8%CA%B0%CA%B1%CA%B2%CA%B7%CB%88%CB%8C%CB%90%CC%80%CC%81%CC%83%CC%84%CC%86%CC%88%CC%8A%CC%9F%CC%A0%CC%A5%CC%A9%CC%AA%CC%AC%CC%AF%CD%9C%CD%A0%CD%A1%CD%A2%CD%AF%CE%AC%CE%B1%CE%B2%CE%B8%CE%BB%CE%BC%CF%83%CF%87%E1%B8%80%E1%B8%81%E1%B8%89%E1%B8%95%E1%B8%96%E1%B8%97%E1%B8%A0%E1%B8%A1%E1%B8%B0%E1%B8%B1%E1%B8%BE%E1%B8%BF%E1%B9%87%E1%B9%8C%E1%B9%8D%E1%B9%91%E1%B9%92%E1%B9%93%E1%B9%94%E1%B9%95%E1%B9%B8%E1%B9%B9%E1%B9%BC%E1%B9%BD%E1%BA%80%E1%BA%81%E1%BA%82%E1%BA%83%E1%BA%98%E1%BA%99%E1%BA%AE%E1%BA%AF%E1%BA%BC%E1%BA%BD%E1%BB%B2%E1%BB%B3%E1%BB%B8%E1%BB%B9%E1%BD%B0%E1%BE%B0%E1%BE%B1%E2%80%93%E2%80%94%E2%80%98%E2%80%99%E2%82%81%E2%82%82%E2%82%83%E2%86%92%E2%88%85%E2%97%8F%E2%9C%95&display=swap">
 <style>
-/* Layout: a philologist's workbench. Setup rail on the left, a century scrubber across the top of the
-   results, and the lexicon / rule log / sound chart below it. IPA is always set in Gentium. */
+/* Interim styling: the visual redesign is a planned last step. Layout: a slim control bar, the tree,
+   then a comparative table beside the selected language's panel. */
 :root {
   --bg: #f4f5f8; --surface: #ffffff; --sunk: #eceef3; --ink: #1a1e29; --muted: #5b6272; --faint: #8a90a0;
   --rule: #dde1e9; --accent: #3445c4; --accent-soft: #e6e9fb; --accent-ink: #ffffff; --warn: #a15c00;
+  --seq-lo: #c9dcf5; --seq-hi: #0b3f8a;
   --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300;
   --f-ipa: "Gentium Book Plus", "Charis SIL", "Doulos SIL", "Noto Serif", Georgia, serif;
   --f-ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #111319; --surface: #191c24; --sunk: #21252f; --ink: #e7e9ef; --muted: #a0a7b6; --faint: #737a8a;
   --rule: #2c313d; --accent: #8d9cff; --accent-soft: #262c4d; --accent-ink: #111319; --warn: #e3a14a;
+  --seq-lo: #4f6f9c; --seq-hi: #cfe3ff;
   --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; color-scheme: dark; } }
 :root[data-theme="dark"] {
   --bg: #111319; --surface: #191c24; --sunk: #21252f; --ink: #e7e9ef; --muted: #a0a7b6; --faint: #737a8a;
   --rule: #2c313d; --accent: #8d9cff; --accent-soft: #262c4d; --accent-ink: #111319; --warn: #e3a14a;
+  --seq-lo: #4f6f9c; --seq-hi: #cfe3ff;
   --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; color-scheme: dark; }
-
 * { box-sizing: border-box; }
 body { background: var(--bg); color: var(--ink); font: 14px/1.5 var(--f-ui); }
-.wrap { max-width: 1320px; margin: 0 auto; padding-block: 20px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-.ipa { font-family: var(--f-ipa); font-size: 1.12em; letter-spacing: 0.01em; }
-.mono { font-family: var(--f-mono); font-size: 0.92em; }
-h1, h2, h3 { text-wrap: balance; margin: 0; }
+.wrap { max-width: 1400px; margin: 0 auto; padding-block: 18px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 14px; }
+.ipa { font-family: var(--f-ipa); font-size: 1.12em; }
+h1, h2, h3 { margin: 0; text-wrap: balance; }
 button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-header.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 20px; margin-bottom: 18px; }
-header.top h1 { font-family: var(--f-ipa); font-weight: 700; font-size: 2.3rem; line-height: 1; letter-spacing: -0.01em; }
-header.top h1 span { font-weight: 400; font-style: italic; color: var(--muted); font-size: 0.55em; margin-left: 6px; }
-header.top p { margin: 0; color: var(--muted); max-width: 70ch; }
-
-.layout { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 20px; align-items: start; }
-@media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } }
-
-.panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; }
-.setup { padding: 16px; display: flex; flex-direction: column; gap: 18px; }
-@media (min-width: 901px) { .setup { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); max-height: calc(100vh - 24px); overflow: auto; } }
-.setup section { display: flex; flex-direction: column; gap: 10px; }
-.setup section + section { border-top: 1px solid var(--rule); padding-top: 16px; }
-.eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-label.f { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
-label.f > span.row { display: flex; justify-content: space-between; gap: 8px; }
-label.f output { color: var(--ink); font-variant-numeric: tabular-nums; }
-input[type=text], input[type=number], select, textarea { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 6px 8px; color: var(--ink); width: 100%; min-width: 0; }
-textarea { font-family: var(--f-ipa); font-size: 15px; line-height: 1.45; min-height: 150px; resize: vertical; }
-input[type=range] { width: 100%; accent-color: var(--accent); }
-input[type=checkbox] { accent-color: var(--accent); }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.check { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+.panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; }
+.hint { font-size: 12px; color: var(--faint); margin: 0; }
 .btn { border: 1px solid var(--rule); background: var(--surface); border-radius: 6px; padding: 6px 10px; cursor: pointer; }
 .btn:hover { border-color: var(--accent); }
-.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; padding: 9px 12px; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
 .btn.primary:disabled { opacity: 0.6; cursor: progress; }
 .btn.small { font-size: 12px; padding: 3px 8px; }
-.inline { display: flex; gap: 8px; align-items: center; }
-.hint { font-size: 12px; color: var(--faint); margin: 0; }
-details.help summary { cursor: pointer; font-size: 12px; color: var(--accent); }
-details.help div { font-size: 12px; color: var(--muted); padding-top: 6px; }
-details.help code { font-family: var(--f-ipa); font-size: 14px; color: var(--ink); }
-.problems { font-size: 12px; color: var(--warn); margin: 0; padding-left: 16px; }
-.period { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; padding: 10px; background: var(--sunk); border-radius: 8px; }
-.period .full { grid-column: 1 / -1; }
-.period-head { display: flex; justify-content: space-between; align-items: center; grid-column: 1 / -1; font-size: 12px; font-weight: 600; }
+input[type=text], input[type=number], select, textarea { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 5px 8px; min-width: 0; }
+textarea { font-family: var(--f-ipa); font-size: 15px; width: 100%; min-height: 140px; }
 
-.results { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.scrub { padding: 14px 16px 12px; }
-.scrub-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; }
-.scrub-head h2 { font-size: 1.15rem; font-weight: 600; }
-.scrub-head h2 small { font-weight: 400; color: var(--muted); font-size: 0.8em; }
-.ticks { position: relative; height: 38px; margin-top: 10px; display: flex; align-items: flex-end; gap: 2px; cursor: pointer; }
-.ticks .t { flex: 1; background: var(--rule); border-radius: 2px 2px 0 0; min-height: 3px; position: relative; }
-.ticks .t.past { background: color-mix(in srgb, var(--accent) 45%, var(--rule)); }
-.ticks .t.sel { background: var(--accent); }
-.ticks .t.contact::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 3px; background: var(--s2); border-radius: 2px; }
-.scrub input[type=range] { margin-top: 10px; }
-.legend-line { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 6px; }
-.legend-line i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
-.stats { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 10px; font-size: 13px; color: var(--muted); }
-.stats b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+header h1 { font-family: var(--f-ipa); font-size: 1.9rem; line-height: 1; }
+.controls { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 16px; padding: 12px 14px; }
+.controls label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+.controls input[type=number] { width: 84px; }
+.controls .grow { flex: 1; }
+#status { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+details.adv { padding: 0 14px 12px; }
+details.adv summary { cursor: pointer; font-size: 13px; color: var(--accent); padding: 4px 0; }
+.advgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px 20px; padding-top: 8px; }
+.advgrid fieldset { border: 1px solid var(--rule); border-radius: 6px; padding: 8px 10px 10px; margin: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.advgrid legend { font-size: 12px; font-weight: 600; padding: 0 4px; }
+.advgrid label { display: grid; grid-template-columns: 1fr 90px; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
+.advgrid label.wide { grid-template-columns: 1fr; }
+.advgrid label.check { grid-template-columns: auto 1fr; }
+.problems { font-size: 12px; color: var(--warn); margin: 0; padding: 0 14px 10px 30px; }
+.period { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; padding: 6px; background: var(--sunk); border-radius: 6px; }
 
-.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--rule); padding: 0 8px; overflow-x: auto; }
-.tabs button { border: 0; background: none; padding: 10px 12px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.treebox { padding: 10px 12px 8px; }
+.treehead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; align-items: baseline; }
+.treehead h2 { font-size: 1.05rem; font-weight: 600; }
+.treehead h2 small { color: var(--muted); font-weight: 400; }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 12px; color: var(--muted); }
+.ramp { display: inline-block; width: 90px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--seq-lo), var(--seq-hi)); vertical-align: middle; }
+.treescroll { overflow-x: auto; margin-top: 6px; position: relative; }
+svg.tree { display: block; width: 100%; min-width: 640px; height: auto; }
+svg.tree text { fill: var(--ink); font: 12px var(--f-ui); }
+svg.tree text.axis { fill: var(--muted); font-size: 11px; }
+svg.tree text.dead { fill: var(--faint); }
+svg.tree text.sel { font-weight: 700; fill: var(--accent); }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 6px 9px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.12); white-space: nowrap; z-index: 3; }
+
+.lower { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 1000px) { .lower { grid-template-columns: minmax(0, 1fr); } }
+.box { padding: 12px 14px; }
+.boxhead { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-bottom: 8px; }
+.boxhead h3 { font-size: 14px; font-weight: 600; margin-right: auto; }
+.tablewrap { overflow: auto; max-height: 560px; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; }
+th { position: sticky; top: 0; background: var(--surface); text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 5px 8px; border-bottom: 1px solid var(--rule); white-space: nowrap; z-index: 1; }
+th.selcol { color: var(--accent); }
+td { padding: 4px 8px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+td.gloss, th.gloss { position: sticky; left: 0; background: var(--surface); font-weight: 500; z-index: 2; }
+th.gloss { z-index: 3; }
+td.cell { cursor: pointer; }
+td.cell:hover { background: var(--sunk); }
+td.cell.on { background: var(--accent-soft); }
+td.selcol { background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
+.odot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-left: 4px; vertical-align: 2px; }
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--rule); margin: 0 -14px 10px; padding: 0 10px; overflow-x: auto; }
+.tabs button { border: 0; background: none; padding: 7px 10px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .tabs button[aria-selected=true] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
-.tabpanel { padding: 14px 16px 18px; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 12px; }
-.toolbar input[type=text] { max-width: 240px; }
-.toolbar select { width: auto; }
-
-.tablewrap { overflow-x: auto; }
-table { border-collapse: collapse; width: 100%; }
-th { text-align: left; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 6px 10px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
-td { padding: 6px 10px; border-bottom: 1px solid var(--rule); vertical-align: baseline; }
-tr.word { cursor: pointer; }
-tr.word:hover td { background: var(--sunk); }
-tr.word.open td { background: var(--accent-soft); }
-td.gloss { font-weight: 500; white-space: nowrap; }
-td.start { color: var(--muted); }
-td .arrow { color: var(--faint); }
-td.now .ipa { font-size: 1.22em; }
-.changed-now { box-shadow: inset 0 -2px 0 var(--accent); }
-.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); white-space: nowrap; }
-.chip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
-tr.detail td { background: var(--surface); padding: 4px 10px 14px 24px; }
-.hist { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--rule); }
-.hist li { position: relative; padding: 4px 0 4px 16px; display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 2px 12px; }
-.hist li::before { content: ""; position: absolute; left: -5px; top: 12px; width: 8px; height: 8px; border-radius: 50%; background: var(--surface); border: 2px solid var(--faint); }
-.hist li.rep::before { border-color: var(--s2); background: var(--s2); }
-.hist li.future { opacity: 0.38; }
-.hist .when { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.hist .what { font-size: 12.5px; color: var(--muted); }
-
-.events { display: flex; flex-direction: column; gap: 0; }
-.century { padding: 10px 0 4px; }
-.century + .century { border-top: 1px solid var(--rule); }
-.century h3 { font-size: 13px; font-weight: 600; margin-bottom: 6px; font-variant-numeric: tabular-nums; }
-.century h3 span { font-weight: 400; color: var(--faint); }
-.ev { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 2px 14px; padding: 6px 0; }
-@media (max-width: 560px) { .ev { grid-template-columns: minmax(0, 1fr); } }
-.ev .kind { font-size: 12px; color: var(--muted); display: flex; align-items: baseline; gap: 6px; }
-.ev .kind i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; flex: none; transform: translateY(-1px); }
-.ev .name { font-weight: 600; }
-.ev .notation { font-family: var(--f-ipa); font-size: 15px; background: var(--sunk); border-radius: 5px; padding: 1px 7px; display: inline-block; margin: 3px 0; overflow-wrap: anywhere; }
-.ev .desc { color: var(--muted); font-size: 13px; }
-.ev .ex { font-size: 13px; color: var(--muted); margin-top: 2px; }
-.ev .ex span { white-space: nowrap; margin-right: 12px; }
-
-.charts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); gap: 24px; }
-@media (max-width: 1100px) { .charts { grid-template-columns: minmax(0, 1fr); } }
-.ctable th, .ctable td { text-align: center; padding: 4px 6px; }
+.meta { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 8px; }
+.meta b { color: var(--ink); font-weight: 600; }
+.law { padding: 6px 0; border-top: 1px solid var(--rule); }
+.law .top { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.law .when { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 72px; }
+.law .name { font-weight: 600; }
+.law .where { font-size: 12px; color: var(--faint); }
+.law .notation { font-family: var(--f-ipa); font-size: 15px; background: var(--sunk); border-radius: 4px; padding: 0 6px; display: inline-block; margin: 2px 0 0 80px; overflow-wrap: anywhere; }
+.law .ex { font-size: 12.5px; color: var(--muted); margin-left: 80px; }
+.law .ex span { margin-right: 10px; white-space: nowrap; }
+.hist { list-style: none; margin: 0; padding: 0; }
+.hist li { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 2px 10px; padding: 4px 0; border-top: 1px solid var(--rule); font-size: 13px; }
+.hist li .w { color: var(--muted); font-size: 12px; }
+.hist li .lname { color: var(--faint); font-size: 12px; }
+.ctable td, .ctable th { text-align: center; padding: 3px 5px; position: static; }
 .ctable th.rowh { text-align: left; }
-.ctable td { font-family: var(--f-ipa); font-size: 17px; min-width: 44px; }
-.ctable td span { display: inline-block; margin: 0 2px; }
-.ctable td span.new { color: var(--accent); font-weight: 700; }
-.lost { margin-top: 12px; font-size: 13px; color: var(--muted); }
-.lost .ipa { text-decoration: line-through; text-decoration-color: var(--faint); margin-right: 8px; }
-.vgrid { display: grid; grid-template-columns: 64px repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--rule); }
-.vgrid > div { border-bottom: 1px solid var(--rule); padding: 6px; font-family: var(--f-ipa); font-size: 17px; min-height: 36px; }
-.vgrid > div.h { font-family: var(--f-ui); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; }
-.vgrid span { margin-right: 8px; display: inline-block; }
-.vgrid span.new { color: var(--accent); font-weight: 700; }
-h3.sub { font-size: 13px; font-weight: 600; margin: 0 0 8px; }
-
-.chart-wrap { position: relative; }
-.chart-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
-.chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
-.chart-legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
-svg.area { width: 100%; height: auto; display: block; }
-svg.area text { fill: var(--muted); font: 11px var(--f-ui); }
-.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); min-width: 150px; z-index: 2; }
-.tip b { display: block; margin-bottom: 4px; }
-.tip div { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
-.tip i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; margin-right: 6px; }
-
-.empty { color: var(--muted); padding: 20px 0; }
-.say { border: 1px solid var(--rule); background: var(--surface); color: var(--muted); width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; padding: 0; cursor: pointer; vertical-align: -5px; margin-left: 6px; flex: none; }
+.ctable td { font-family: var(--f-ipa); font-size: 16px; }
+.ctable span.new { color: var(--accent); font-weight: 700; }
+.ctable span { margin: 0 2px; }
+.spark { display: block; width: 100%; height: 70px; }
+.spark text { fill: var(--muted); font: 10px var(--f-ui); }
+.say { border: 1px solid var(--rule); background: var(--surface); color: var(--muted); width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; padding: 0; cursor: pointer; vertical-align: -4px; margin-left: 5px; }
 .say:hover, .say.playing { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
-.say svg { width: 10px; height: 10px; display: block; }
-.foot { margin-top: 22px; font-size: 12px; color: var(--faint); max-width: 90ch; }
+.say svg { width: 9px; height: 9px; }
+.empty { color: var(--muted); padding: 12px 0; }
+.busy { opacity: 0.55; }
+.foot { font-size: 12px; color: var(--faint); max-width: 100ch; }
 .foot a { color: var(--accent); }
-.busy { opacity: 0.55; transition: opacity 0.15s; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 
 <div class="wrap">
-  <header class="top">
-    <h1>Pāṇini <span>a sound change simulator</span></h1>
-    <p>Start from a vocabulary, then watch it change century by century. Each sound change applies to every word at once, the way regular sound change does. Words also get replaced, borrowed and shifted in meaning.</p>
+  <header>
+    <h1>Pāṇini</h1>
+    <p class="hint">Simulate a language family: regular sound change, word replacement and splitting, with each branch's rates drifting over time.</p>
   </header>
 
-  <div class="layout">
-    <aside class="panel setup" aria-label="Simulation setup">
-      <section>
-        <div class="eyebrow">Starting language</div>
-        <label class="f">Start from
-          <select id="startPreset">
-            <option value="pie">Proto-Indo-European (simplified)</option>
-            <option value="latin">Classical Latin</option>
-            <option value="random">A new random language</option>
-            <option value="custom">My own word list</option>
-          </select>
-        </label>
-        <label class="f">Name <input type="text" id="startName"></label>
-        <label class="f">Words, one per line as meaning = form
-          <textarea id="startText" spellcheck="false"></textarea>
-        </label>
-        <ul class="problems" id="startProblems" hidden></ul>
-        <details class="help"><summary>How to write words</summary><div>
-          Forms are IPA. Some extra conventions are accepted:
-          <code>h₁ h₂ h₃</code> (or <code>h1 h2 h3</code>) for PIE laryngeals,
-          <code>ḱ ǵ</code> for palatovelars, an acute accent (<code>é</code>) for stress,
-          a macron (<code>ē</code>) or <code>ː</code> for long vowels, and a ring below
-          (<code>r̥ m̥</code>) for syllabic resonants. Write affricates with a tie bar (<code>t͡s t͡ʃ</code>); the old ligatures <code>ʦ ʧ</code> also work.
-          Plain <code>ts</code> is read as two sounds. Meanings outside the built-in list
-          are treated as everyday vocabulary.
-        </div></details>
-      </section>
-
-      <section>
-        <div class="eyebrow">Simulation</div>
-        <div class="two">
-          <label class="f">Centuries <input type="number" id="centuries" min="1" max="80" value="25"></label>
-          <label class="f">Seed
-            <span class="inline"><input type="text" id="seed" value="panini"><button class="btn small" id="reseed" type="button" title="Pick a new random seed">New</button></span>
-          </label>
-        </div>
-        <label class="f"><span class="row">Sound changes per century <output id="rateOut"></output></span>
-          <input type="range" id="rate" min="0.5" max="5" step="0.5" value="1.5"></label>
-        <label class="f"><span class="row">Words that escape a change <output id="irrOut"></output></span>
-          <input type="range" id="irr" min="0" max="0.2" step="0.01" value="0.03"></label>
-        <p class="hint">Real sound change is mostly regular, but some words get left behind as exceptions (lexical diffusion).</p>
-        <label class="f"><span class="row">Word replacement <output id="lexOut"></output></span>
-          <input type="range" id="lex" min="0" max="0.04" step="0.002" value="0.01"></label>
-      </section>
-
-      <section>
-        <div class="eyebrow">Contact language</div>
-        <label class="check"><input type="checkbox" id="contactOn" checked> Add a contact language</label>
-        <div id="contactBox" style="display:flex;flex-direction:column;gap:10px">
-          <label class="f">Contact language
-            <select id="donorPreset">
-              <option value="latin">Classical Latin</option>
-              <option value="pie">Proto-Indo-European (simplified)</option>
-              <option value="random">A new random language</option>
-              <option value="custom">My own word list</option>
-            </select>
-          </label>
-          <label class="f">Name <input type="text" id="donorName"></label>
-          <label class="f">Words <textarea id="donorText" spellcheck="false" style="min-height:110px"></textarea></label>
-          <ul class="problems" id="donorProblems" hidden></ul>
-          <label class="check"><input type="checkbox" id="donorEvolves" checked> The contact language changes over time too</label>
-          <div id="periods" style="display:flex;flex-direction:column;gap:8px"></div>
-          <button class="btn small" id="addPeriod" type="button" style="align-self:flex-start">Add a contact period</button>
-          <p class="hint"><b>Borrowing</b>: a prestige language lends words, mostly cultural vocabulary, and at high intensity its sounds come in with the loans. <b>Language shift</b>: its speakers switch to your language and carry over their own sound system and stress, with fewer loans.</p>
-        </div>
-      </section>
-
-      <button class="btn primary" id="run" type="button">Run simulation</button>
-    </aside>
-
-    <main class="results" id="results">
-      <div class="panel scrub">
-        <div class="scrub-head">
-          <h2 id="selTitle">Century 0</h2>
-          <div class="inline">
-            <button class="btn small" id="prev" type="button" aria-label="Previous century">◀</button>
-            <button class="btn small" id="next" type="button" aria-label="Next century">▶</button>
-          </div>
-        </div>
-        <div class="ticks" id="ticks" aria-hidden="true"></div>
-        <input type="range" id="gen" min="0" max="25" value="25" aria-label="Century shown">
-        <div class="legend-line"><span><i style="background:var(--accent)"></i>Bar height: changes in that century</span><span id="contactLegend"><i style="background:var(--s2)"></i>Contact period</span></div>
-        <div class="stats" id="stats"></div>
+  <div class="panel">
+    <div class="controls">
+      <label>Start from
+        <select id="startPreset">
+          <option value="pie">Proto-Indo-European (simplified)</option>
+          <option value="latin">Classical Latin</option>
+          <option value="random">A new random language</option>
+          <option value="custom">My own word list</option>
+        </select></label>
+      <label>Centuries <input type="number" id="centuries" min="2" max="80" value="30"></label>
+      <label title="Expected splits per lineage per century">Splitting rate λ <input type="number" id="lambda" min="0" max="1" step="0.01" value="0.11"></label>
+      <label title="Expected extinctions per lineage per century">Extinction rate μ <input type="number" id="mu" min="0" max="1" step="0.01" value="0.03"></label>
+      <button class="btn primary" id="run" type="button">Simulate</button>
+      <span class="grow"></span>
+      <span id="status"></span>
+    </div>
+    <ul class="problems" id="problems" hidden></ul>
+    <details class="adv" id="adv">
+      <summary>Advanced settings</summary>
+      <div class="advgrid">
+        <fieldset><legend>Starting words</legend>
+          <label class="wide">Name <input type="text" id="startName"></label>
+          <label class="wide"><textarea id="startText" spellcheck="false" aria-label="Starting words, one per line as meaning = form"></textarea></label>
+          <p class="hint">One per line as meaning = form, in IPA. Also accepted: h₁ h₂ h₃, ḱ ǵ, é for stress, ē for length, r̥ for syllabic, t͡s for affricates.</p>
+        </fieldset>
+        <fieldset><legend>Tree</legend>
+          <label>Seed (blank = new each run) <input type="text" id="seed" value="" placeholder="random"></label>
+          <label>Most lineages alive at once <input type="number" id="maxLineages" min="1" max="60" value="24"></label>
+          <label>Chance of a burst after a split <input type="number" id="burstProb" min="0" max="1" step="0.01" value="0.03"></label>
+          <label>Extra sound changes in a burst <input type="number" id="burstChanges" min="0" max="20" step="1" value="3"></label>
+          <label>Word replacement during a burst (×) <input type="number" id="burstLex" min="1" max="20" step="1" value="4"></label>
+        </fieldset>
+        <fieldset><legend>Rate clocks</legend>
+          <label class="check"><input type="checkbox" id="fixedRates"> Use fixed rates (no drift)</label>
+          <label>Drift per century σ <input type="number" id="sigma" min="0" max="1" step="0.01" value="0.1"></label>
+          <label>Pull to the mean θ <input type="number" id="theta" min="0" max="1" step="0.005" value="0.02"></label>
+          <label>Tendency drift σ <input type="number" id="tendSigma" min="0" max="1" step="0.01" value="0.15"></label>
+          <p class="hint">Rates are log-normal and follow an Ornstein–Uhlenbeck process. Set θ to 0 for pure Brownian motion.</p>
+        </fieldset>
+        <fieldset><legend>Average rates</legend>
+          <label>Sound changes per century <input type="number" id="soundRate" min="0" max="8" step="0.1" value="1.5"></label>
+          <label>Word replacement per century <input type="number" id="lexRate" min="0" max="0.1" step="0.002" value="0.01"></label>
+          <label>Words that escape a change <input type="number" id="irregularity" min="0" max="0.3" step="0.01" value="0.03"></label>
+        </fieldset>
+        <fieldset><legend>Contact language</legend>
+          <label class="check"><input type="checkbox" id="contactOn"> Lend words to every living branch</label>
+          <label class="wide"><select id="donorPreset"><option value="latin">Classical Latin</option><option value="pie">Proto-Indo-European</option><option value="random">A new random language</option></select></label>
+          <div id="periods" style="display:flex;flex-direction:column;gap:6px"></div>
+          <button class="btn small" id="addPeriod" type="button" style="align-self:flex-start">Add a period</button>
+        </fieldset>
       </div>
-
-      <div class="panel">
-        <div class="tabs" role="tablist">
-          <button role="tab" data-tab="words" aria-selected="true">Words</button>
-          <button role="tab" data-tab="changes" aria-selected="false">Changes</button>
-          <button role="tab" data-tab="sounds" aria-selected="false">Sounds</button>
-          <button role="tab" data-tab="origins" aria-selected="false">Where words come from</button>
-          <button role="tab" data-tab="donor" aria-selected="false" id="donorTab">Contact language</button>
-        </div>
-        <div class="tabpanel" id="tab-words"></div>
-        <div class="tabpanel" id="tab-changes" hidden></div>
-        <div class="tabpanel" id="tab-sounds" hidden></div>
-        <div class="tabpanel" id="tab-origins" hidden></div>
-        <div class="tabpanel" id="tab-donor" hidden></div>
-      </div>
-
-      <p class="foot">Panini draws each change from a catalog of about 50 change types that are common in recorded language histories, weighted by what the language currently has. A language tends to keep changing in the same direction, mergers that would create many homophones are less likely, and short words resist further loss. Meaning pathways and the idea that homophones drive replacement are adapted from the MIT-licensed <a href="https://pypi.org/project/conlang/" target="_blank" rel="noopener">conlang</a> package. Stability and borrowability values are rough approximations of Swadesh-list stability studies and the World Loanword Database. The ▶ buttons use a small formant synthesizer built from the same sound features, so it can pronounce any sound the simulation produces. It sounds robotic on purpose. Its formant values are adapted from conlang's synthesizer. This is a toy model: it simulates citation forms, not grammar.</p>
-    </main>
+    </details>
   </div>
+
+  <div class="panel treebox">
+    <div class="treehead">
+      <h2 id="treeTitle">Family tree</h2>
+      <div class="legend"><span>Branch color: sound-change rate <span class="ramp"></span> slower → faster</span><span>✕ extinct</span><span>● burst after split</span></div>
+    </div>
+    <div class="treescroll" id="treescroll"><svg class="tree" id="tree" role="img" aria-label="Family tree of simulated languages"></svg><div class="tip" id="tip" hidden></div></div>
+    <p class="hint">Click the tree to move the time line and pick a language.</p>
+  </div>
+
+  <div class="lower">
+    <div class="panel box">
+      <div class="boxhead"><h3 id="compTitle">Words across the family</h3><input type="text" id="filter" placeholder="Find a meaning" aria-label="Find a meaning"></div>
+      <div class="tablewrap" id="comp"></div>
+      <p class="hint" style="margin-top:6px">Each column is a language alive at the time line. A dot marks a word that is not inherited: <span class="odot" style="background:var(--s2)"></span> borrowed <span class="odot" style="background:var(--s3)"></span> derived <span class="odot" style="background:var(--s4)"></span> meaning shift <span class="odot" style="background:var(--s5)"></span> compound <span class="odot" style="background:var(--s6)"></span> new word. Click a cell for its history.</p>
+    </div>
+    <div class="panel box" id="langpanel"></div>
+  </div>
+
+  <p class="foot">Each century, every living branch draws sound changes from a catalog of about 50 change types common in recorded histories. The draws are weighted by what the branch currently has and by its inherited tendencies. Each change applies to every word at once. Branches split and die out as a birth–death process. Rates drift along branches as a log-normal relaxed clock (Ornstein–Uhlenbeck), so sister languages start alike and drift apart. Meaning pathways, the homophony effect and the synthesizer's formant values are adapted from the MIT-licensed <a href="https://pypi.org/project/conlang/" target="_blank" rel="noopener">conlang</a>. This is a toy model of citation forms, not grammar.</p>
 </div>
 
 <script>/* phonology.js */
@@ -1912,9 +1836,14 @@ function applyRule(L, rule, gen, rng, irregularity) {
   return { affected, examples, exceptions };
 }
 
-function soundChangeStep(L, gen, rng, opts, momentum, recent) {
+// Draw and apply `n` sound changes. Candidates are drawn from prior weights (catalog weight x the
+// lineage's inherited tendency for that family x length pressure x recency), then accepted or
+// rejected after one preview pass: changes that hit almost nothing, or that would merge many
+// words into homophones, are usually rejected. This needs a few previews per change instead of
+// one per catalog entry, which is what makes trees of many lineages affordable.
+function soundChangeStep(L, gen, rng, opts, recent, tend, n) {
   const events = [];
-  const n = poisson(rng, opts.rate);
+  if (n == null) n = poisson(rng, opts.rate);
   for (let k = 0; k < n; k++) {
     const S = summarize(L);
     const N = L.entries.size || 1;
@@ -1923,33 +1852,35 @@ function soundChangeStep(L, gen, rng, opts, momentum, recent) {
     // words that are already short resist further loss; long words invite it
     const erosionF = Math.max(0.04, Math.min(1.6, (avgLen - 2.6) / 2.4));
     const epenF = Math.max(0.3, Math.min(3, 4.5 / avgLen));
-    const cands = [];
+    let pool = [];
     for (const c of CATALOG) {
       if (c.id === 'stress-shift' && L.stressRule === 'free' && rng() < 0.5) continue;
-      const rule = c.build(S, rng);
-      if (!rule) continue;
-      const pv = previewRule(L, rule);
-      if (pv.affected === 0) continue;
-      let w = c.weight;
-      w *= 1 + 0.5 * (momentum[c.family] || 0);           // drift: a language keeps going in the same direction
-      w *= Math.exp(-8 * pv.newHomophones / N);           // functional load: mergers that wreck many words are rarer
-      w *= Math.min(1, 0.25 + pv.affected / (N * 0.15));  // changes with almost no targets are less noticeable
+      let w = c.weight * Math.exp((tend && tend[c.family]) || 0);
       if (c.family === 'erosion') w *= erosionF;
       if (c.family === 'epenthesis') w *= epenF;
       const ago = recent.get(c.id);
       if (ago != null) w *= ago < 1 ? 0.1 : ago < 5 ? 0.35 : 1; // the same change rarely recurs soon
-      cands.push({ w, rule, family: c.family, pv });
+      pool.push({ w, c });
     }
-    const ch = weighted(rng, cands);
-    if (!ch) break;
-    const notation = ruleNotation(ch.rule, S);
-    const res = applyRule(L, ch.rule, gen, rng, opts.irregularity);
+    let chosen = null;
+    for (let tries = 0; tries < 25 && pool.length && !chosen; tries++) {
+      const cand = weighted(rng, pool);
+      pool = pool.filter(x => x !== cand);
+      const rule = cand.c.build(S, rng);
+      if (!rule) continue;
+      const pv = previewRule(L, rule);
+      if (!pv.affected) continue;
+      const accept = Math.exp(-8 * pv.newHomophones / N) * Math.min(1, 0.25 + pv.affected / (N * 0.15));
+      if (rng() > accept) continue;
+      chosen = { rule, family: cand.c.family };
+    }
+    if (!chosen) break;
+    const notation = ruleNotation(chosen.rule, S);
+    const res = applyRule(L, chosen.rule, gen, rng, opts.irregularity);
     if (!res.affected) continue;
-    momentum[ch.family] = (momentum[ch.family] || 0) + 1;
-    recent.set(ch.rule.id, 0);
-    events.push({ gen, kind: 'sound', id: ch.rule.id, family: ch.family, name: ch.rule.name, desc: ch.rule.desc, notation, ...res });
+    recent.set(chosen.rule.id, 0);
+    events.push({ gen, lin: L.id, kind: 'sound', id: chosen.rule.id, family: chosen.family, name: chosen.rule.name, desc: chosen.rule.desc, notation, ...res });
   }
-  for (const f of Object.keys(momentum)) momentum[f] *= 0.7;
   for (const [k, v] of recent) recent.set(k, v + 1);
   return events;
 }
@@ -2131,62 +2062,174 @@ function substrateStep(L, gen, rng, contact) {
 }
 
 // ---------- snapshots ----------
-function snapshot(L, gen) {
-  const S = summarize(L);
+function snapshot(L, gen, rates) {
   const words = {};
   const comp = { inherited: 0, derived: 0, shift: 0, compound: 0, loan: 0, coined: 0 };
-  for (const e of L.entries.values()) { words[e.gloss] = { ipa: ipa(e.form), origin: e.origin.type }; comp[e.origin.type]++; }
-  return { gen, words, inventory: S.inv.map(s => ({ key: Ph.phonemeKey(s), seg: s, n: s._n })), stressRule: L.stressRule, comp };
+  for (const e of L.entries.values()) { words[e.gloss] = [ipa(e.form), e.origin.type]; comp[e.origin.type]++; }
+  return { gen, words, comp, stressRule: L.stressRule, rates };
+}
+
+// Sound inventory of a snapshot (computed on demand by the page)
+function inventoryOf(words) {
+  const inv = new Map();
+  for (const [form] of Object.values(words)) {
+    for (const s of Ph.parse(form).segs) { const k = Ph.phonemeKey(s); if (!inv.has(k)) inv.set(k, { key: k, seg: Object.assign(s, { stress: false }), n: 0 }); inv.get(k).n++; }
+  }
+  return [...inv.values()];
+}
+
+// ---------- relaxed clocks ----------
+// Every lineage carries log-rate multipliers that follow an Ornstein-Uhlenbeck process (Brownian
+// motion with a weak pull back to the mean): x' = x + theta*(0 - x) + sigma*Z per century. Daughters
+// inherit their parent's current values, so sisters start alike and drift apart, distant branches
+// can differ a lot, and a single branch speeds up and slows down over time. theta = 0 gives pure
+// Brownian motion. Each change family gets its own inherited "tendency" process too, so related
+// languages share leanings (Sapir's drift).
+const FAMILIES = [...new Set(CATALOG.map(c => c.family))];
+const CLOCKS = ['sound', 'lex', 'irr', 'borrow'];
+const DEFAULTS = {
+  centuries: 30,
+  lambda: 0.11, mu: 0.03, maxLineages: 24,          // birth-death: splits and extinctions per lineage per century
+  soundRate: 1.5, lexRate: 0.01, irregularity: 0.03, // rates for a lineage whose clock sits at the mean
+  sigma: 0.1, theta: 0.02,                          // clock diffusion and pull, in log units per century
+  tendSigma: 0.15,                                   // diffusion of per-family tendencies
+  burstProb: 0.03, burstChanges: 3, burstLex: 4,    // rare bursts of change right after a split
+  fixedRates: false,
+};
+function gauss(rng) { let u = 0, v = 0; while (!u) u = rng(); while (!v) v = rng(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+const ouStep = (x, rng, sigma, theta) => x + theta * (0 - x) + sigma * gauss(rng);
+const stationarySD = (sigma, theta) => theta > 0 ? sigma / Math.sqrt(2 * theta) : 0;
+
+function copyLanguage(L) {
+  const C = { name: L.name, short: L.short, stressRule: L.stressRule, suffix: L.suffix, entries: new Map(), problems: [] };
+  for (const [g, e] of L.entries) C.entries.set(g, Object.assign({}, e, { form: e.form.map(clone), history: e.history.slice() }));
+  return C;
+}
+
+const NAME_ENDS = ['ic', 'ish', 'an', 'ese', 'ian', 'i', 'ar', 'ene'];
+function nameFrom(L, rng, taken) {
+  const es = [...L.entries.values()];
+  for (let t = 0; t < 30; t++) {
+    let r = romanize(ipa(pick(rng, es).form));
+    if (r.length < 2) continue;
+    r = r.slice(0, 3 + Math.floor(rng() * 3)).replace(/[aeiou]+$/, '');
+    if (r.length < 2) continue;
+    const nm = r[0].toUpperCase() + r.slice(1) + pick(rng, NAME_ENDS);
+    if (!taken.has(nm)) { taken.add(nm); return nm; }
+  }
+  const nm = 'Lineage ' + (taken.size + 1); taken.add(nm); return nm;
 }
 
 // ---------- main entry ----------
-function simulate(cfg) {
-  const rng = makeRng(cfg.seed + '|target');
-  const drng = makeRng(cfg.seed + '|donor');
-  const opts = { rate: cfg.rate, irregularity: cfg.irregularity, lexRate: cfg.lexRate };
-  const startSpec = cfg.start.random ? randomLanguage(makeRng(cfg.seed + '|gen-target'), cfg.start.name) : cfg.start;
-  const L = makeLanguage(startSpec, rng);
-  let Dn = null;
-  if (cfg.contact && cfg.contact.enabled) {
-    const ds = cfg.contact.donor.random ? randomLanguage(makeRng(cfg.seed + '|gen-donor'), cfg.contact.donor.name) : cfg.contact.donor;
-    Dn = makeLanguage(ds, drng);
-  }
-  const out = {
-    target: { name: L.name, short: L.short, problems: L.problems, snapshots: [snapshot(L, 0)], events: [], startText: startSpec.text },
-    donor: Dn ? { name: Dn.name, short: Dn.short, problems: Dn.problems, snapshots: [snapshot(Dn, 0)], events: [], startText: (cfg.contact.donor.random ? null : cfg.contact.donor.text) } : null,
-    windows: (cfg.contact && cfg.contact.enabled) ? cfg.contact.windows : [],
+// A generator so the page can run it a century at a time without freezing.
+function* simulateSteps(userCfg) {
+  const cfg = Object.assign({}, DEFAULTS, userCfg);
+  const seed = cfg.seed || 'panini';
+  const startSpec = cfg.start.random ? randomLanguage(makeRng(seed + '|gen-root'), cfg.start.name) : cfg.start;
+  const treeRng = makeRng(seed + '|tree');
+  const rootRng = makeRng(seed + '|L0');
+  const L0 = makeLanguage(startSpec, rootRng);
+  const taken = new Set();
+  const sd = stationarySD(cfg.sigma, cfg.theta);
+  const lineages = [];
+  const mk = (parent, born, L, clocks, tend, name) => {
+    const id = lineages.length;
+    L.id = id;
+    const lin = { id, parent, born, end: null, endType: null, children: [], name, L, clocks, tend, rng: makeRng(seed + '|L' + id), recent: new Map(), snaps: [], events: [], burstPending: false };
+    lineages.push(lin);
+    if (parent != null) lineages[parent].children.push(id);
+    return lin;
   };
-  const mom = {}, dmom = {};
-  const recent = new Map(), drecent = new Map();
+  const rootClocks = Object.fromEntries(CLOCKS.map(k => [k, cfg.fixedRates ? 0 : sd * gauss(treeRng)]));
+  const rootTend = Object.fromEntries(FAMILIES.map(f => [f, 0]));
+  const root = mk(null, 0, L0, rootClocks, rootTend, startSpec.name);
+  taken.add(root.name);
+  const ratesOf = lin => ({ sound: Math.exp(lin.clocks.sound), lex: Math.exp(lin.clocks.lex), irr: Math.exp(lin.clocks.irr), borrow: Math.exp(lin.clocks.borrow) });
+  root.snaps.push(snapshot(L0, 0, ratesOf(root)));
+
+  let Dn = null; const donorOut = { events: [], snaps: [] };
+  const drng = makeRng(seed + '|donor');
+  if (cfg.contact && cfg.contact.enabled) {
+    const ds = cfg.contact.donor.random ? randomLanguage(makeRng(seed + '|gen-donor'), cfg.contact.donor.name) : cfg.contact.donor;
+    Dn = makeLanguage(ds, drng); Dn.id = 'donor';
+    donorOut.name = Dn.name; donorOut.short = Dn.short; donorOut.problems = Dn.problems;
+    donorOut.snaps.push(snapshot(Dn, 0, null));
+  }
+  const drecent = new Map();
+
   for (let gen = 1; gen <= cfg.centuries; gen++) {
-    const ev = soundChangeStep(L, gen, rng, opts, mom, recent);
-    let contact = null;
+    // contact this century (one outside language, lending to every living lineage)
+    let window = null;
     if (Dn) {
       const active = cfg.contact.windows.filter(w => gen >= w.from && gen <= w.to);
-      if (active.length) {
-        const w = active.reduce((a, b) => (b.intensity > a.intensity ? b : a));
-        contact = { donor: Dn, intensity: w.intensity, kind: w.kind, keepForeign: w.kind === 'borrowing' ? Math.pow(w.intensity, 2) * 0.6 : 0.05 };
-      }
+      if (active.length) window = active.reduce((a, b) => (b.intensity > a.intensity ? b : a));
     }
-    ev.push(...lexicalStep(L, gen, rng, opts, contact));
-    if (contact && contact.kind === 'shift') ev.push(...substrateStep(L, gen, rng, contact));
-    out.target.events.push(...ev);
-    out.target.snapshots.push(snapshot(L, gen));
+    const alive = lineages.filter(l => l.end == null);
+    for (const lin of alive) {
+      const rng = lin.rng;
+      if (!cfg.fixedRates) for (const k of CLOCKS) lin.clocks[k] = ouStep(lin.clocks[k], rng, cfg.sigma, cfg.theta);
+      for (const f of FAMILIES) lin.tend[f] = ouStep(lin.tend[f], rng, cfg.tendSigma, cfg.theta);
+      const r = ratesOf(lin);
+      const opts = { rate: cfg.soundRate * r.sound, lexRate: cfg.lexRate * r.lex, irregularity: Math.min(0.3, cfg.irregularity * r.irr) };
+      let extra = 0;
+      if (lin.burstPending) { extra = poisson(rng, cfg.burstChanges); opts.lexRate *= cfg.burstLex; lin.burstPending = false; }
+      let contact = null;
+      if (window) {
+        const I = Math.min(1, window.intensity * r.borrow);
+        contact = { donor: Dn, intensity: I, kind: window.kind, keepForeign: window.kind === 'borrowing' ? I * I * 0.6 : 0.05 };
+      }
+      const ev = soundChangeStep(lin.L, gen, rng, opts, lin.recent, lin.tend, poisson(rng, opts.rate) + extra);
+      if (extra) ev.forEach(e => { e.burst = true; });
+      ev.push(...lexicalStep(lin.L, gen, rng, opts, contact));
+      if (contact && contact.kind === 'shift') ev.push(...substrateStep(lin.L, gen, rng, contact));
+      ev.forEach(e => { e.lin = lin.id; });
+      for (const e of lin.L.entries.values()) for (let h = e.history.length - 1; h >= 0 && e.history[h].lin == null; h--) e.history[h].lin = lin.id;
+      lin.events.push(...ev);
+      lin.snaps.push(snapshot(lin.L, gen, r));
+    }
     if (Dn) {
-      if (cfg.contact.evolves) {
-        const dev = soundChangeStep(Dn, gen, drng, opts, dmom, drecent);
-        dev.push(...lexicalStep(Dn, gen, drng, opts, null));
-        out.donor.events.push(...dev);
-      }
-      out.donor.snapshots.push(snapshot(Dn, gen));
+      const dev = soundChangeStep(Dn, gen, drng, { rate: cfg.soundRate, irregularity: cfg.irregularity, lexRate: cfg.lexRate }, drecent, null);
+      dev.push(...lexicalStep(Dn, gen, drng, { lexRate: cfg.lexRate }, null));
+      donorOut.events.push(...dev);
+      donorOut.snaps.push(snapshot(Dn, gen, null));
     }
+    // birth-death at the end of the century
+    let living = alive.length;
+    for (const lin of alive) {
+      if (gen === cfg.centuries) break;
+      if (living > 1 && treeRng() < 1 - Math.exp(-cfg.mu)) { lin.end = gen; lin.endType = 'extinct'; living--; continue; }
+      const k = poisson(treeRng, cfg.lambda);
+      if (k > 0 && living + k <= cfg.maxLineages) {
+        lin.end = gen; lin.endType = 'split'; living += k;
+        for (let j = 0; j <= k; j++) {
+          const child = mk(lin.id, gen, copyLanguage(lin.L), Object.assign({}, lin.clocks), Object.assign({}, lin.tend), null);
+          child.name = nameFrom(child.L, child.rng, taken);
+          child.L.name = child.name;
+          child.burstPending = treeRng() < cfg.burstProb;
+          child.burst = child.burstPending;
+          child.snaps.push(Object.assign({}, lin.snaps[lin.snaps.length - 1]));
+        }
+      }
+    }
+    yield { gen, total: cfg.centuries, living };
   }
-  out.target.entries = [...L.entries.values()].map(e => ({ gloss: e.gloss, field: e.field, origin: e.origin, history: e.history }));
-  if (Dn) out.donor.entries = [...Dn.entries.values()].map(e => ({ gloss: e.gloss, field: e.field, origin: e.origin, history: e.history }));
-  return out;
+  for (const lin of lineages) {
+    if (lin.end == null) { lin.end = cfg.centuries; lin.endType = 'alive'; }
+    lin.entries = [...lin.L.entries.values()].map(e => ({ gloss: e.gloss, field: e.field, origin: e.origin, history: e.history }));
+    delete lin.L; delete lin.rng; delete lin.recent;
+  }
+  if (Dn) donorOut.entries = [...Dn.entries.values()].map(e => ({ gloss: e.gloss, field: e.field, origin: e.origin, history: e.history }));
+  return { cfg, centuries: cfg.centuries, lineages, donor: Dn ? donorOut : null, windows: Dn ? cfg.contact.windows : [], problems: L0.problems, startText: startSpec.text };
 }
 
-const API = { simulate, parseLexicon, randomLanguage, makeRng, summarize, makeLanguage };
+function simulate(cfg) {
+  const it = simulateSteps(cfg);
+  let r = it.next();
+  while (!r.done) r = it.next();
+  return r.value;
+}
+
+const API = { simulate, simulateSteps, DEFAULTS, parseLexicon, randomLanguage, makeRng, summarize, makeLanguage, inventoryOf };
 if (typeof module !== 'undefined') module.exports = API; else window.Panini = API;
 
 })();
@@ -2419,330 +2462,342 @@ if (typeof module !== 'undefined') module.exports = SYNTH; else window.PaniniSyn
 
 })();
 </script>
+<script>/* speech.js */
+(function () {
+// Panini — pronunciation through eSpeak NG (GPL-3.0, vendored in vendor/espeak-ng).
+// eSpeak cannot read IPA, but it accepts its own phoneme codes inside [[ ]]. toEspeak() converts a
+// Panini word into codes for the French voice. Probing every code this file emits showed French
+// accepts all of them except ɜ ɑ ʊ (mapped to ə a u here), keeps final consonants voiced, and
+// trills R in any position. The German voice was tried first: it devoices final obstruents and
+// silently drops the rest of a word at the first code it does not know. Sounds eSpeak lacks
+// map to the nearest one it has. If the engine cannot load (for example when the page is opened as a local file),
+// the built-in formant synthesizer is used instead.
+
+const _Ps = (typeof require !== 'undefined') ? require('./phonology.js') : window.PaniniPhon;
+
+const VOICE = 'fr';
+const CONS = {
+  p: 'p', b: 'b', t: 't', d: 'd', k: 'k', g: 'g', q: 'q', 'ɢ': 'g', 'ʔ': '?',
+  't̪': 't', 'd̪': 'd', 'ʈ': 't', 'ɖ': 'd', c: 'c', 'ɟ': 'J',
+  m: 'm', 'ɱ': 'm', n: 'n', 'n̪': 'n', 'ɳ': 'n', 'ɲ': 'n^', 'ŋ': 'N', 'ɴ': 'N',
+  l: 'l', 'l̪': 'l', 'ɭ': 'l', 'ʎ': 'l^', 'ʟ': 'L',
+  r: 'R', 'ɾ': '*', 'ɽ': '*', 'ʀ': 'R', 'ɹ': '*', 'ɻ': '*',
+  'ɸ': 'f', 'β': 'B', f: 'f', v: 'v', 'ʋ': 'v', 'θ': 'T', 'ð': 'D', s: 's', z: 'z', 'ʃ': 'S', 'ʒ': 'Z',
+  'ʂ': 's;', 'ʐ': 'Z', 'ç': 'C', 'ʝ': 'J^', x: 'x', 'ɣ': 'Q', 'χ': 'X', 'ʁ': 'r', 'ħ': 'h', 'ʕ': 'h',
+  h: 'h', 'ɦ': 'h', 'ɬ': 'l#', 'ɮ': 'l',
+  't͡s': 'ts', 'd͡z': 'dz', 't͡ʃ': 'tS', 'd͡ʒ': 'dZ', 't͡ɕ': 'tS;', 'd͡ʑ': 'dz;', 'p͡f': 'pf', 'b͡v': 'bv',
+  't͡θ': 'tT', 'd͡ð': 'dD', 'k͡x': 'kx', 'g͡ɣ': 'gQ', 'ʈ͡ʂ': 'tS', 'ɖ͡ʐ': 'dZ',
+  w: 'w', j: 'j', 'ɰ': 'w',
+};
+const BY_MANNER = { stop: 't', affr: 'ts', fric: 's', latfric: 'l#', nasal: 'n', trill: 'R', tap: '*', lat: 'l', approx: 'j' };
+const VOW = {
+  '0f0': 'i', '0f1': 'y', '0c0': 'I', '0c1': 'y', '0b0': 'u', '0b1': 'u',
+  '1f0': 'e', '1f1': 'Y', '1c0': '@', '1c1': 'Y', '1b0': 'o', '1b1': 'o',
+  '2f0': 'E', '2f1': 'W', '2c0': '@', '2c1': 'W', '2b0': 'V', '2b1': 'O',
+  '3f0': 'E', '3f1': 'W', '3c0': 'a', '3c1': 'O', '3b0': 'a', '3b1': 'O',
+};
+
+function consCode(s) {
+  const bare = Object.assign({}, s, { palz: false, labz: false, asp: false, syl: false, stress: false });
+  let k = _Ps.phonemeKey(bare);
+  let code = CONS[k] || CONS[k.normalize('NFD').replace(/[̀-͢͠-ͯ]/g, '')] || BY_MANNER[s.manner] || 't';
+  if (s.syl) {
+    if (['l', 'R', 'r', 'm', 'n'].includes(code)) code = (code === 'R' ? 'r' : code) + '-';
+    else code = '@' + code;
+  }
+  if (s.palz && s.place !== 'pal') code += 'j';
+  if (s.labz) code += 'w';
+  if (s.asp) code += 'h';
+  return code;
+}
+function vowelCode(s) {
+  if (s.nas) return s.r ? (s.b === 'b' ? 'O~' : 'W~') : s.b === 'f' ? 'E~' : (s.b === 'b' && s.h < 2 ? 'O~' : 'A~');
+  let c = VOW[`${s.h}${s.b}${s.r ? 1 : 0}`] || '@';
+  if (s.long && !c.endsWith(':')) c += ':';
+  return c;
+}
+
+// segments -> eSpeak phoneme string, with ' before the stressed syllable
+function toEspeak(segs) {
+  const codes = segs.map(s => s.t === 'V' ? vowelCode(s) : consCode(s));
+  const si = segs.findIndex(s => s.stress && _Ps.isNuc(s));
+  if (si >= 0 && segs.filter(_Ps.isNuc).length > 1) {
+    let at = si;
+    if (si > 0 && segs[si - 1].t === 'C' && !segs[si - 1].syl) at = si - 1;
+    codes[at] = "'" + codes[at];
+  }
+  return codes.join('');
+}
+
+let engine = null, failed = null, ctx = null;
+const BASE = 'vendor/espeak-ng/';
+function load() {
+  if (!engine) engine = (async () => {
+    const mod = await import(new URL(BASE + 'espeak-ng.js', document.baseURI).href);
+    const parts = await Promise.all(['parta', 'partb'].map(p => fetch(BASE + 'espeak-ng.wasm.' + p).then(r => {
+      if (!r.ok) throw new Error('the speech engine did not load (HTTP ' + r.status + ')');
+      return r.arrayBuffer();
+    })));
+    const bytes = new Uint8Array(parts.reduce((a, b) => a + b.byteLength, 0));
+    let o = 0; for (const p of parts) { bytes.set(new Uint8Array(p), o); o += p.byteLength; }
+    return { ESpeakNG: mod.default, wasm: await WebAssembly.compile(bytes) };
+  })();
+  return engine;
+}
+
+async function wavFor(ipaStr) {
+  const segs = _Ps.applyStress(_Ps.parse(ipaStr).segs, 'free');
+  const phon = toEspeak(segs);
+  const { ESpeakNG, wasm } = await load();
+  const m = await ESpeakNG({
+    arguments: ['-v', VOICE, '-s', '120', '-w', '/o.wav', `[[${phon}]]`],
+    instantiateWasm: (imports, ok) => { WebAssembly.instantiate(wasm, imports).then(inst => ok(inst)); return {}; },
+    print() {}, printErr() {},
+  });
+  return m.FS.readFile('/o.wav');
+}
+
+async function speak(ipaStr) {
+  if (!failed) {
+    try {
+      const wav = await wavFor(ipaStr);
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!ctx) ctx = new AC();
+      if (ctx.state === 'suspended') await ctx.resume();
+      const buf = await ctx.decodeAudioData(wav.buffer.slice(wav.byteOffset, wav.byteOffset + wav.byteLength));
+      const node = ctx.createBufferSource(); node.buffer = buf; node.connect(ctx.destination); node.start();
+      return node;
+    } catch (err) {
+      failed = err.message || String(err);
+      console.warn('eSpeak unavailable, using the built-in synthesizer:', failed);
+      if (API.onFallback) API.onFallback(failed);
+    }
+  }
+  return window.PaniniSynth.speak(ipaStr);
+}
+
+const API = { toEspeak, speak, get fallbackReason() { return failed; }, onFallback: null };
+if (typeof module !== 'undefined') module.exports = API; else window.PaniniSpeech = API;
+
+})();
+</script>
 <script>
 (function () {
   const $ = id => document.getElementById(id);
   const D = window.PaniniData, Sim = window.Panini;
-  const ORIGINS = [
-    ['inherited', 'Inherited', 'var(--s1)'], ['loan', 'Borrowed', 'var(--s2)'], ['derived', 'Derived', 'var(--s3)'],
-    ['shift', 'Meaning shift', 'var(--s4)'], ['compound', 'Compound', 'var(--s5)'], ['coined', 'New word', 'var(--s6)'],
-  ];
-  const OR = Object.fromEntries(ORIGINS.map(o => [o[0], o]));
-  const KIND = {
-    sound: ['Sound change', 'var(--accent)'], contactSound: ['Contact effect', 'var(--s2)'], loan: ['Borrowing', 'var(--s2)'],
-    shift: ['Meaning shift', 'var(--s4)'], derived: ['Derivation', 'var(--s3)'], compound: ['Compound', 'var(--s5)'], coined: ['New word', 'var(--s6)'],
-  };
+  const OR = { inherited: ['Inherited', null], loan: ['Borrowed', 'var(--s2)'], derived: ['Derived', 'var(--s3)'], shift: ['Meaning shift', 'var(--s4)'], compound: ['Compound', 'var(--s5)'], coined: ['New word', 'var(--s6)'] };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const ipa = s => `<span class="ipa">${esc(s)}</span>`;
   const SAY_ICON = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1.2v7.6L8.6 5z" fill="currentColor"/></svg>';
   const say = s => `<button class="say" type="button" data-ipa="${esc(s)}" aria-label="Play ${esc(s)}" title="Hear it">${SAY_ICON}</button>`;
-  const ipaSay = s => ipa(s) + say(s);
-  // capture phase so a play button inside a clickable row does not also open the row
   document.addEventListener('click', e => {
-    const b = e.target.closest && e.target.closest('.say');
-    if (!b) return;
+    const b = e.target.closest && e.target.closest('.say'); if (!b) return;
     e.stopPropagation(); e.preventDefault();
-    try {
-      const node = window.PaniniSynth.speak(b.dataset.ipa);
-      b.classList.add('playing');
-      node.onended = () => b.classList.remove('playing');
-    } catch (err) { b.title = 'Audio is not available here: ' + err.message; }
+    Promise.resolve(window.PaniniSpeech ? window.PaniniSpeech.speak(b.dataset.ipa) : window.PaniniSynth.speak(b.dataset.ipa))
+      .then(node => { b.classList.add('playing'); if (node) node.onended = () => b.classList.remove('playing'); else setTimeout(() => b.classList.remove('playing'), 900); })
+      .catch(err => { b.title = 'Audio is not available here: ' + err.message; });
   }, true);
-  const fmtYears = g => g === 0 ? 'the starting point' : `about ${(g * 100).toLocaleString()} years in`;
 
-  let state = { result: null, sel: 0, tab: 'words', open: new Set(), filter: '', field: '', kinds: new Set(Object.keys(KIND)), showTable: false };
+  if (window.PaniniSpeech) window.PaniniSpeech.onFallback = why => { $('status').textContent = 'Pronunciation is using the rough built-in synthesizer because ' + why + '. Open Panini from a web server (for example GitHub Pages) for clearer speech.'; };
+  let R = null;                 // result
+  const st = { gen: 0, sel: 0, cell: null, tab: 'laws', filter: '' };
   let periods = [{ from: 8, to: 14, intensity: 0.6, kind: 'borrowing' }];
 
-  // ---------- setup panel ----------
-  function presetText(which, seedSuffix, nameEl, textEl) {
-    if (which === 'pie' || which === 'latin') { textEl.value = D.PRESETS[which].text; nameEl.value = D.PRESETS[which].name; }
-    else if (which === 'random') {
-      const spec = Sim.randomLanguage(Sim.makeRng(($('seed').value || 'x') + seedSuffix + Math.random()));
-      textEl.value = spec.text; nameEl.value = spec.name.replace(/^Random /, '');
-    } else { if (!textEl.dataset.touched) { textEl.value = 'water = wada\nfire = pir\nstone = takra\nmother = ama\nfather = apa'; } nameEl.value = nameEl.value || 'My language'; }
+  // ---------- controls ----------
+  function fillStart() {
+    const v = $('startPreset').value;
+    if (v === 'pie' || v === 'latin') { $('startText').value = D.PRESETS[v].text; $('startName').value = D.PRESETS[v].name; }
+    else if (v === 'random') { const s = Sim.randomLanguage(Sim.makeRng(Math.random() + '')); $('startText').value = s.text; $('startName').value = 'Proto-' + s.short; }
+    else { $('adv').open = true; if (!$('startText').dataset.touched) $('startText').value = 'water = wada\nfire = pir\nstone = takra\nmother = ama\nfather = apa'; $('startName').value = 'My language'; $('startText').focus(); }
   }
-  $('startPreset').addEventListener('change', () => presetText($('startPreset').value, 'a', $('startName'), $('startText')));
-  $('donorPreset').addEventListener('change', () => presetText($('donorPreset').value, 'b', $('donorName'), $('donorText')));
-  ['startText', 'donorText'].forEach(id => $(id).addEventListener('input', () => { $(id).dataset.touched = '1'; }));
-  presetText('pie', 'a', $('startName'), $('startText'));
-  presetText('latin', 'b', $('donorName'), $('donorText'));
-
-  const outs = [['rate', 'rateOut', v => (+v).toFixed(1)], ['irr', 'irrOut', v => Math.round(v * 100) + '%'], ['lex', 'lexOut', v => (v * 100).toFixed(1) + '% per century']];
-  outs.forEach(([i, o, f]) => { const u = () => $(o).textContent = f($(i).value); $(i).addEventListener('input', u); u(); });
-  $('reseed').addEventListener('click', () => { const w = ['ashta', 'sutra', 'dhatu', 'varna', 'sandhi', 'guna', 'vrddhi', 'pada', 'karaka', 'samasa']; $('seed').value = w[Math.floor(Math.random() * w.length)] + '-' + Math.floor(Math.random() * 1000); });
-  $('contactOn').addEventListener('change', () => { $('contactBox').hidden = !$('contactOn').checked; });
-
+  $('startPreset').addEventListener('change', fillStart);
+  $('startText').addEventListener('input', () => { $('startText').dataset.touched = '1'; });
+  fillStart();
   function renderPeriods() {
-    $('periods').innerHTML = periods.map((p, i) => `
-      <div class="period">
-        <div class="period-head">Contact period ${i + 1}${periods.length > 1 ? `<button class="btn small" type="button" data-rm="${i}">Remove</button>` : ''}</div>
-        <label class="f">From century <input type="number" min="1" max="80" value="${p.from}" data-i="${i}" data-k="from" id="pf${i}"></label>
-        <label class="f">To century <input type="number" min="1" max="80" value="${p.to}" data-i="${i}" data-k="to" id="pt${i}"></label>
-        <label class="f full"><span class="row">Intensity <output>${Math.round(p.intensity * 100)}%</output></span>
-          <input type="range" min="0.05" max="1" step="0.05" value="${p.intensity}" data-i="${i}" data-k="intensity" id="pi${i}"></label>
-        <label class="f full">Kind
-          <select data-i="${i}" data-k="kind" id="pk${i}">
-            <option value="borrowing"${p.kind === 'borrowing' ? ' selected' : ''}>Borrowing from a prestige language</option>
-            <option value="shift"${p.kind === 'shift' ? ' selected' : ''}>Language shift (substrate)</option>
-          </select></label>
-      </div>`).join('');
+    $('periods').innerHTML = periods.map((p, i) => `<div class="period">
+      <label>From <input type="number" id="pf${i}" data-i="${i}" data-k="from" value="${p.from}" min="1"></label>
+      <label>To <input type="number" id="pt${i}" data-i="${i}" data-k="to" value="${p.to}" min="1"></label>
+      <label>Intensity <input type="number" id="pi${i}" data-i="${i}" data-k="intensity" value="${p.intensity}" min="0.05" max="1" step="0.05"></label>
+      <label>Kind <select id="pk${i}" data-i="${i}" data-k="kind"><option value="borrowing"${p.kind === 'borrowing' ? ' selected' : ''}>Borrowing</option><option value="shift"${p.kind === 'shift' ? ' selected' : ''}>Language shift</option></select></label>
+      ${periods.length > 1 ? `<button class="btn small" type="button" data-rm="${i}">Remove</button>` : ''}</div>`).join('');
   }
-  $('periods').addEventListener('input', e => {
-    const t = e.target; if (t.dataset.i == null) return;
-    const p = periods[+t.dataset.i]; const k = t.dataset.k;
-    p[k] = k === 'kind' ? t.value : +t.value;
-    if (k === 'intensity') t.parentElement.querySelector('output').textContent = Math.round(p.intensity * 100) + '%';
-  });
-  $('periods').addEventListener('click', e => { const r = e.target.dataset.rm; if (r != null) { periods.splice(+r, 1); renderPeriods(); } });
-  $('addPeriod').addEventListener('click', () => { const last = periods[periods.length - 1]; const f = last ? last.to + 2 : 5; periods.push({ from: f, to: f + 5, intensity: 0.5, kind: 'shift' }); renderPeriods(); });
+  $('periods').addEventListener('input', e => { const t = e.target; if (t.dataset.i == null) return; periods[+t.dataset.i][t.dataset.k] = t.dataset.k === 'kind' ? t.value : +t.value; });
+  $('periods').addEventListener('click', e => { if (e.target.dataset.rm != null) { periods.splice(+e.target.dataset.rm, 1); renderPeriods(); } });
+  $('addPeriod').addEventListener('click', () => { const l = periods[periods.length - 1]; periods.push({ from: l ? l.to + 2 : 5, to: (l ? l.to : 5) + 8, intensity: 0.5, kind: 'shift' }); renderPeriods(); });
   renderPeriods();
 
-  function showProblems(el, list) {
-    el.hidden = !list.length;
-    el.innerHTML = list.slice(0, 6).map(p => `<li>${esc(p)}</li>`).join('') + (list.length > 6 ? `<li>…and ${list.length - 6} more</li>` : '');
+  const num = id => +$(id).value;
+  function config() {
+    const donorV = $('donorPreset').value;
+    const donor = donorV === 'random' ? { random: true } : D.PRESETS[donorV];
+    return {
+      seed: $('seed').value.trim() || ('s' + Math.floor(Math.random() * 1e6)), centuries: Math.max(2, Math.min(80, num('centuries') || 30)),
+      lambda: num('lambda'), mu: num('mu'), maxLineages: num('maxLineages'),
+      burstProb: num('burstProb'), burstChanges: num('burstChanges'), burstLex: num('burstLex'),
+      fixedRates: $('fixedRates').checked, sigma: num('sigma'), theta: num('theta'), tendSigma: num('tendSigma'),
+      soundRate: num('soundRate'), lexRate: num('lexRate'), irregularity: num('irregularity'),
+      start: { name: $('startName').value || 'Proto-language', short: ($('startName').value || 'Proto').replace(/\s*\(.*\)/, ''), text: $('startText').value },
+      contact: { enabled: $('contactOn').checked, donor: Object.assign({}, donor, donor.name ? { short: donor.short } : {}), windows: periods.map(p => ({ from: Math.min(p.from, p.to), to: Math.max(p.from, p.to), intensity: p.intensity, kind: p.kind })) },
+    };
   }
 
-  // ---------- run ----------
   function run() {
-    const centuries = Math.max(1, Math.min(80, +$('centuries').value || 25));
-    const cfg = {
-      seed: $('seed').value || 'panini', centuries, rate: +$('rate').value, irregularity: +$('irr').value, lexRate: +$('lex').value,
-      start: { name: $('startName').value || 'Language', short: shortName($('startName').value || 'Language'), text: $('startText').value },
-      contact: {
-        enabled: $('contactOn').checked, evolves: $('donorEvolves').checked,
-        donor: { name: $('donorName').value || 'Contact language', short: shortName($('donorName').value || 'Contact'), text: $('donorText').value },
-        windows: periods.map(p => ({ from: Math.min(p.from, p.to), to: Math.max(p.from, p.to), intensity: p.intensity, kind: p.kind })),
-      },
+    const cfg = config();
+    $('run').disabled = true; document.querySelector('.lower').classList.add('busy');
+    const it = Sim.simulateSteps(cfg);
+    const t0 = performance.now();
+    const step = () => {
+      let r; const until = performance.now() + 40;
+      try { do { r = it.next(); } while (!r.done && performance.now() < until); }
+      catch (err) { console.error(err); $('status').textContent = 'The simulation stopped with an error: ' + err.message; $('run').disabled = false; return; }
+      if (!r.done) { $('status').textContent = `Century ${r.value.gen} of ${r.value.total} · ${r.value.living} living`; setTimeout(step, 0); return; }
+      R = r.value;
+      const P = R.problems; $('problems').hidden = !P.length; $('problems').innerHTML = P.slice(0, 6).map(p => `<li>${esc(p)}</li>`).join('');
+      const alive = R.lineages.filter(l => l.endType === 'alive');
+      $('status').textContent = `Seed ${R.cfg.seed} · ${R.lineages.length} lineages, ${alive.length} alive, ${R.lineages.filter(l => l.endType === 'extinct').length} extinct · ${Math.round(performance.now() - t0)} ms`;
+      st.gen = R.centuries; st.sel = (alive[0] || R.lineages[0]).id; st.cell = null;
+      $('run').disabled = false; document.querySelector('.lower').classList.remove('busy');
+      layout(); render();
     };
-    $('run').disabled = true; $('run').textContent = 'Running…'; $('results').classList.add('busy');
-    setTimeout(() => {
-      try {
-        const r = Sim.simulate(cfg);
-        showProblems($('startProblems'), r.target.problems);
-        showProblems($('donorProblems'), r.donor ? r.donor.problems : []);
-        state.result = r; state.sel = centuries; state.open = new Set();
-        $('gen').max = centuries; $('gen').value = centuries;
-        $('donorTab').hidden = !r.donor; if (!r.donor && state.tab === 'donor') state.tab = 'words';
-        $('contactLegend').hidden = !r.donor;
-        render();
-      } catch (err) {
-        console.error(err);
-        showProblems($('startProblems'), ['The simulation stopped with an error: ' + err.message + '. Try another seed or check the word list.']);
-      }
-      $('run').disabled = false; $('run').textContent = 'Run simulation'; $('results').classList.remove('busy');
-    }, 30);
+    setTimeout(step, 10);
   }
-  function shortName(n) { const m = n.match(/^(Proto-Indo-European)/); return m ? 'PIE' : n.replace(/\s*\(.*\)\s*/, '').replace(/^Classical /, ''); }
   $('run').addEventListener('click', run);
 
-  // ---------- scrubber ----------
-  $('gen').addEventListener('input', () => { state.sel = +$('gen').value; render(); });
-  $('prev').addEventListener('click', () => setSel(state.sel - 1));
-  $('next').addEventListener('click', () => setSel(state.sel + 1));
-  $('ticks').addEventListener('click', e => { const t = e.target.closest('.t'); if (t) setSel(+t.dataset.g); });
-  function setSel(g) { const r = state.result; if (!r) return; state.sel = Math.max(0, Math.min(r.target.snapshots.length - 1, g)); $('gen').value = state.sel; render(); }
+  // ---------- helpers ----------
+  const L = id => R.lineages[id];
+  const visibleAt = (l, g) => (l.id === 0 ? 0 : l.born + 1) <= g && g <= l.end;
+  const snapAt = (l, g) => l.snaps[g - l.born];
+  const aliveAt = g => R.lineages.filter(l => visibleAt(l, g)).sort((a, b) => a.y - b.y);
+  const path = l => { const p = []; for (let x = l; x; x = x.parent == null ? null : L(x.parent)) p.unshift(x); return p; };
+  function lineageAt(l, g) { for (const x of path(l).reverse()) if (visibleAt(x, g)) return x; return l; }
 
-  document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { state.tab = b.dataset.tab; render(); }));
+  // ---------- tree ----------
+  let geo = null;
+  function layout() {
+    let row = 0;
+    const place = l => { if (!l.children.length) { l.y = row++; return; } l.children.forEach(c => place(L(c))); const ys = l.children.map(c => L(c).y); l.y = (Math.min(...ys) + Math.max(...ys)) / 2; };
+    place(L(0));
+    const W = 1000, rowH = 22, padT = 14, padB = 28, padL = 14, padR = 130;
+    geo = { W, H: padT + Math.max(1, row - 1) * rowH + padB + 8, x: g => padL + (g / R.centuries) * (W - padL - padR), y: r => padT + r * rowH, rowH, padT, padL, padR };
+  }
+  function rateColor(m) { const p = Math.max(0, Math.min(1, (Math.log(m) + 1) / 2)) * 100; return `color-mix(in oklab, var(--seq-hi) ${p.toFixed(0)}%, var(--seq-lo))`; }
+  function renderTree() {
+    const { x, y, W, H } = geo;
+    let s = '';
+    const step = R.centuries > 40 ? 10 : 5;
+    for (let g = 0; g <= R.centuries; g += step) s += `<line x1="${x(g)}" x2="${x(g)}" y1="${geo.padT - 8}" y2="${H - 22}" stroke="var(--rule)" stroke-width="1"></line><text class="axis" x="${x(g)}" y="${H - 8}" text-anchor="middle">${g}</text>`;
+    for (const l of R.lineages) {
+      const yy = y(l.y);
+      if (l.parent != null) s += `<line x1="${x(l.born)}" x2="${x(l.born)}" y1="${y(L(l.parent).y)}" y2="${yy}" stroke="var(--faint)" stroke-width="1.5"></line>`;
+      for (let g = Math.max(l.born, 0); g < l.end; g++) {
+        const sn = l.snaps[g + 1 - l.born]; const m = sn && sn.rates ? sn.rates.sound : 1;
+        s += `<line x1="${x(g)}" x2="${x(g + 1)}" y1="${yy}" y2="${yy}" stroke="${rateColor(m)}" stroke-width="${l.id === st.sel ? 5 : 3.5}" stroke-linecap="butt"></line>`;
+      }
+      if (l.burst) s += `<circle cx="${x(l.born) + 5}" cy="${yy}" r="3.5" fill="var(--s2)" stroke="var(--surface)" stroke-width="1.5"></circle>`;
+      if (l.endType === 'extinct') s += `<text x="${x(l.end) + 3}" y="${yy + 4}" class="dead" font-size="11">✕</text>`;
+      if (!l.children.length) s += `<text x="${x(l.end) + (l.endType === 'extinct' ? 16 : 6)}" y="${yy + 4}" class="${l.endType === 'extinct' ? 'dead' : ''}${l.id === st.sel ? ' sel' : ''}">${esc(l.name)}</text>`;
+    }
+    s += `<line x1="${x(st.gen)}" x2="${x(st.gen)}" y1="${geo.padT - 10}" y2="${H - 22}" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 3"></line>`;
+    const svg = $('tree');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.innerHTML = s + `<rect id="hit" x="0" y="0" width="${W}" height="${H}" fill="transparent" style="cursor:crosshair"></rect>`;
+    const pt = ev => { const b = svg.getBoundingClientRect(); return { px: (ev.clientX - b.left) / b.width * W, py: (ev.clientY - b.top) / b.height * H, b }; };
+    const near = (px, py) => {
+      const g = Math.max(0, Math.min(R.centuries, Math.round((px - geo.padL) / (W - geo.padL - geo.padR) * R.centuries)));
+      let best = null, bd = 1e9; for (const l of aliveAt(g)) { const d = Math.abs(y(l.y) - py); if (d < bd) { bd = d; best = l; } }
+      return { g, l: best };
+    };
+    $('hit').addEventListener('mousemove', ev => {
+      const { px, py } = pt(ev); const { g, l } = near(px, py); const tip = $('tip');
+      if (!l) { tip.hidden = true; return; }
+      const sn = snapAt(l, g); tip.hidden = false;
+      tip.innerHTML = `<b>${esc(l.name)}</b>, century ${g}<br>Sound changes ×${sn.rates.sound.toFixed(2)} · word replacement ×${sn.rates.lex.toFixed(2)}`;
+      const sb = $('treescroll').getBoundingClientRect();
+      tip.style.left = Math.min(ev.clientX - sb.left + 12, sb.width - 260) + 'px'; tip.style.top = (ev.clientY - sb.top + 12) + 'px';
+    });
+    $('hit').addEventListener('mouseleave', () => { $('tip').hidden = true; });
+    $('hit').addEventListener('click', ev => { const { px, py } = pt(ev); const { g, l } = near(px, py); st.gen = g; if (l) st.sel = l.id; st.cell = null; render(); });
+  }
 
-  function inContact(g) { const r = state.result; return r && r.donor && r.windows.some(w => g >= w.from && g <= w.to); }
+  // ---------- comparative table ----------
+  function renderComp() {
+    const cols = aliveAt(st.gen);
+    $('compTitle').textContent = `Words across the family, century ${st.gen}`;
+    const q = st.filter.toLowerCase();
+    const glosses = Object.keys(D.MEANINGS).concat([...new Set(R.lineages.flatMap(l => Object.keys(l.snaps[0].words)))].filter(g => !D.MEANINGS[g]))
+      .filter(g => cols.some(c => snapAt(c, st.gen).words[g])).filter(g => !q || g.toLowerCase().includes(q));
+    if (!glosses.length) { $('comp').innerHTML = '<p class="empty">No words match.</p>'; return; }
+    const head = `<tr><th class="gloss">Meaning</th>${cols.map(c => `<th class="${c.id === st.sel ? 'selcol' : ''}">${esc(c.name)}</th>`).join('')}</tr>`;
+    const body = glosses.map(g => `<tr><td class="gloss">${esc(g)}</td>${cols.map(c => {
+      const w = snapAt(c, st.gen).words[g];
+      if (!w) return `<td class="${c.id === st.sel ? 'selcol' : ''}"></td>`;
+      const o = OR[w[1]]; const on = st.cell && st.cell.g === g && st.cell.l === c.id;
+      return `<td class="cell${c.id === st.sel ? ' selcol' : ''}${on ? ' on' : ''}" data-g="${esc(g)}" data-l="${c.id}" title="${esc(o[0])}">${ipa(w[0])}${o[1] ? `<span class="odot" style="background:${o[1]}"></span>` : ''}</td>`;
+    }).join('')}</tr>`).join('');
+    $('comp').innerHTML = `<table><thead>${head}</thead><tbody>${body}</tbody></table>`;
+    $('comp').querySelectorAll('td.cell').forEach(td => td.addEventListener('click', () => { st.cell = { g: td.dataset.g, l: +td.dataset.l }; st.sel = +td.dataset.l; st.tab = 'word'; render(); }));
+  }
+  $('filter').addEventListener('input', e => { st.filter = e.target.value; renderComp(); });
+
+  // ---------- language panel ----------
+  function sparkline(l) {
+    const pts = [];
+    for (const x of path(l)) for (let g = (x.id === 0 ? 0 : x.born + 1); g <= Math.min(x.end, st.gen); g++) if (x.snaps[g - x.born]) pts.push([g, x.snaps[g - x.born].rates]);
+    if (pts.length < 2) return '';
+    const W = 420, H = 70, m = { l: 30, r: 8, t: 8, b: 16 };
+    const ys = pts.flatMap(p => [Math.log(p[1].sound), Math.log(p[1].lex)]); const lo = Math.min(-0.7, ...ys), hi = Math.max(0.7, ...ys);
+    const X = g => m.l + g / R.centuries * (W - m.l - m.r), Y = v => m.t + (1 - (v - lo) / (hi - lo)) * (H - m.t - m.b);
+    const line = k => pts.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)},${Y(Math.log(p[1][k])).toFixed(1)}`).join('');
+    return `<svg class="spark" viewBox="0 0 ${W} ${H}" role="img" aria-label="Rate history along this lineage"><line x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--rule)"></line><text x="${m.l - 4}" y="${Y(0) + 3}" text-anchor="end">×1</text><text x="${m.l - 4}" y="${Y(hi) + 8}" text-anchor="end">×${Math.exp(hi).toFixed(1)}</text>
+      <path d="${line('sound')}" fill="none" stroke="var(--s1)" stroke-width="2"></path><path d="${line('lex')}" fill="none" stroke="var(--s2)" stroke-width="2"></path></svg>
+      <div class="legend"><span><span class="odot" style="background:var(--s1)"></span> sound changes</span><span><span class="odot" style="background:var(--s2)"></span> word replacement</span></div>`;
+  }
+  function renderLang() {
+    const l = lineageAt(L(st.sel), st.gen);
+    const sn = snapAt(l, st.gen);
+    const anc = path(l);
+    const tabs = [['laws', 'Sound laws'], ['words', 'Words'], ['sounds', 'Sounds']].concat(st.cell ? [['word', `‘${st.cell.g}’`]] : []);
+    if (!tabs.some(t => t[0] === st.tab)) st.tab = 'laws';
+    const total = Object.values(sn.comp).reduce((a, b) => a + b, 0);
+    let html = `<div class="boxhead"><h3>${esc(l.name)}</h3></div>
+      <div class="meta"><span>${l.id === 0 ? 'Root language' : `Split from <b>${esc(L(l.parent).name)}</b> in century ${l.born}`}</span><span>${l.endType === 'extinct' ? `Died out in century ${l.end}` : l.endType === 'split' ? `Split in century ${l.end}` : 'Alive at the end'}</span><span><b>${Math.round(100 * sn.comp.inherited / total)}%</b> inherited words</span>${l.burst ? '<span>Burst of change after its split</span>' : ''}</div>
+      ${sparkline(l)}
+      <div class="tabs" role="tablist">${tabs.map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${st.tab === k}">${esc(t)}</button>`).join('')}</div>`;
+    if (st.tab === 'laws') {
+      const evs = anc.flatMap(x => x.events.filter(e => e.kind === 'sound' && e.gen <= st.gen && (x === l || e.gen <= x.end))).sort((a, b) => a.gen - b.gen);
+      html += `<div class="boxhead"><span class="hint">${evs.length} sound laws from the root to ${esc(l.name)} at century ${st.gen}, in order.</span><button class="btn small" id="copyLaws" type="button">Copy as rules</button></div>` +
+        (evs.length ? evs.map(e => `<div class="law"><div class="top"><span class="when">Century ${e.gen}</span><span class="name">${esc(e.name)}</span><span class="where">in ${esc(L(e.lin).name)}${e.burst ? ', burst' : ''}${e.contact ? ', contact' : ''}</span></div><span class="notation">${esc(e.notation)}</span><div class="ex">${e.examples.slice(0, 3).map(x => `<span>${esc(x.gloss)} ${ipa(x.from)} → ${ipa(x.to)}</span>`).join('')}</div></div>`).join('') : '<p class="empty">No sound changes yet.</p>');
+      $('langpanel').innerHTML = html;
+      $('copyLaws') && $('copyLaws').addEventListener('click', ev => { const t = evs.map(e => `# Century ${e.gen}, ${L(e.lin).name}: ${e.name}\n${e.notation}`).join('\n\n'); navigator.clipboard.writeText(t).then(() => { ev.target.textContent = 'Copied'; }, () => { ev.target.textContent = 'Copy blocked here'; }); });
+    } else if (st.tab === 'words') {
+      const root = L(0).snaps[0].words;
+      html += `<div class="tablewrap" style="max-height:420px"><table><thead><tr><th class="gloss">Meaning</th><th>Root</th><th>Here</th></tr></thead><tbody>${Object.entries(sn.words).map(([g, w]) => `<tr><td class="gloss">${esc(g)}</td><td>${root[g] ? ipa(root[g][0]) + say(root[g][0]) : '<span class="hint">new</span>'}</td><td>${ipa(w[0])}${say(w[0])}${OR[w[1]][1] ? `<span class="odot" style="background:${OR[w[1]][1]}" title="${OR[w[1]][0]}"></span>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
+      $('langpanel').innerHTML = html;
+    } else if (st.tab === 'sounds') {
+      const P = window.PaniniPhon;
+      const startKeys = new Set(Sim.inventoryOf(L(0).snaps[0].words).map(x => x.key));
+      const inv = Sim.inventoryOf(sn.words);
+      const cons = inv.filter(x => x.seg.t === 'C'), vs = inv.filter(x => x.seg.t === 'V');
+      const places = P.PLACES.filter(p => cons.some(x => x.seg.place === p)), manners = P.MANNERS.filter(m => cons.some(x => x.seg.manner === m));
+      const sp = x => `<span class="${startKeys.has(x.key) ? '' : 'new'}" title="${x.n} occurrences">${esc(x.key)}</span>`;
+      html += `<div class="tablewrap"><table class="ctable"><thead><tr><th></th>${places.map(p => `<th>${P.PLACE_NAMES[p]}</th>`).join('')}</tr></thead><tbody>${manners.map(m => `<tr><th class="rowh">${P.MANNER_NAMES[m]}</th>${places.map(p => `<td>${cons.filter(x => x.seg.place === p && x.seg.manner === m).map(sp).join('')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+        <div class="tablewrap" style="margin-top:8px"><table class="ctable"><thead><tr><th></th><th>Front</th><th>Central</th><th>Back</th></tr></thead><tbody>${['High', 'High-mid', 'Low-mid', 'Low'].map((h, i) => `<tr><th class="rowh">${h}</th>${['f', 'c', 'b'].map(b => `<td>${vs.filter(x => x.seg.h === i && x.seg.b === b).map(sp).join('')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+        <p class="hint" style="margin-top:6px"><b style="color:var(--accent)">Bold</b> sounds were not in the root language.</p>`;
+      $('langpanel').innerHTML = html;
+    } else {
+      const e = l.entries.find(x => x.gloss === st.cell.g);
+      const hist = e ? e.history.filter(h => h.gen <= st.gen) : [];
+      html += hist.length ? `<ul class="hist">${hist.map(h => `<li><span class="w">Century ${h.gen}<br><span class="lname">${esc(h.lin != null ? L(h.lin).name : L(0).name)}</span></span><span>${ipa(h.ipa)}${say(h.ipa)} <span class="w">${esc(h.note)}${h.replaced ? ` (was ${esc(h.replaced)})` : ''}</span></span></li>`).join('')}</ul>` : '<p class="empty">No history for this word here.</p>';
+      $('langpanel').innerHTML = html;
+    }
+    $('langpanel').querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { st.tab = b.dataset.tab; renderLang(); }));
+  }
 
   function render() {
-    const r = state.result; if (!r) return;
-    const N = r.target.snapshots.length - 1, g = state.sel;
-    const snap = r.target.snapshots[g];
-    $('selTitle').innerHTML = `${esc(r.target.name)}, century ${g} <small>${fmtYears(g)}</small>`;
-    const counts = new Array(N + 1).fill(0);
-    r.target.events.forEach(e => counts[e.gen]++);
-    const mx = Math.max(1, ...counts);
-    $('ticks').innerHTML = counts.map((c, i) => `<div class="t${i < g ? ' past' : ''}${i === g ? ' sel' : ''}${inContact(i) ? ' contact' : ''}" data-g="${i}" style="height:${i === 0 ? 3 : 4 + (c / mx) * 34}px" title="Century ${i}: ${c} change${c === 1 ? '' : 's'}"></div>`).join('');
-    const total = Object.values(snap.comp).reduce((a, b) => a + b, 0);
-    const pct = n => Math.round(100 * n / Math.max(1, total)) + '%';
-    const soundSoFar = r.target.events.filter(e => e.kind === 'sound' && e.gen <= g).length;
-    const stressLbl = { free: 'free (lexical)', initial: 'first syllable', penult: 'second-to-last', final: 'last syllable' }[snap.stressRule];
-    $('stats').innerHTML = `<span><b>${total}</b> words</span><span><b>${pct(snap.comp.inherited)}</b> inherited</span><span><b>${pct(snap.comp.loan)}</b> borrowed</span><span><b>${soundSoFar}</b> sound changes so far</span><span><b>${snap.inventory.length}</b> distinct sounds</span><span>Stress: <b>${stressLbl}</b></span>`;
-    document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === state.tab));
-    ['words', 'changes', 'sounds', 'origins', 'donor'].forEach(t => { $('tab-' + t).hidden = t !== state.tab; });
-    ({ words: renderWords, changes: renderChanges, sounds: renderSounds, origins: renderOrigins, donor: renderDonor })[state.tab]();
+    if (!R) return;
+    $('treeTitle').innerHTML = `${esc(L(0).name)} family <small>· century ${st.gen} of ${R.centuries}</small>`;
+    renderTree(); renderComp(); renderLang();
   }
-
-  // ---------- words ----------
-  function originLabel(o) {
-    if (!o) return '';
-    if (o.type === 'loan') return `Borrowed from ${esc(o.source)}`;
-    if (o.type === 'shift') return `From ‘${esc(o.from)}’`;
-    if (o.type === 'compound') return `‘${esc(o.parts[0])}’ + ‘${esc(o.parts[1])}’`;
-    return OR[o.type] ? OR[o.type][1] : o.type;
-  }
-  function chip(o) { const x = OR[o.type] || OR.coined; return `<span class="chip"><i style="background:${x[2]}"></i>${originLabel(o)}</span>`; }
-  function originAt(entry, g) { let o = null; for (const h of entry.history) if (h.gen <= g) o = h.origin; return o; }
-
-  function wordTable(side, g, opts) {
-    const L = state.result[side];
-    const snap = L.snapshots[g];
-    const startSnap = L.snapshots[0];
-    const q = state.filter.toLowerCase();
-    let rows = L.entries.filter(e => snap.words[e.gloss]);
-    if (q) rows = rows.filter(e => e.gloss.toLowerCase().includes(q) || snap.words[e.gloss].ipa.includes(q));
-    if (state.field) rows = rows.filter(e => e.field === state.field);
-    if (!rows.length) return `<p class="empty">No words match.</p>`;
-    const body = rows.map(e => {
-      const now = snap.words[e.gloss].ipa;
-      const start = startSnap.words[e.gloss] ? startSnap.words[e.gloss].ipa : null;
-      const changedHere = e.history.some(h => h.gen === g && g > 0);
-      const id = side + ':' + e.gloss;
-      const open = state.open.has(id);
-      let html = `<tr class="word${open ? ' open' : ''}" data-id="${esc(id)}" tabindex="0" aria-expanded="${open}"><td class="gloss">${esc(e.gloss)}</td><td class="start">${start ? ipaSay(start) : '<span class="hint">not yet a word</span>'}</td><td class="now"><span class="${changedHere ? 'changed-now' : ''}">${ipa(now)}</span>${say(now)}</td><td>${chip(originAt(e, g))}</td></tr>`;
-      if (open) {
-        html += `<tr class="detail"><td colspan="4"><ul class="hist">${e.history.map(h => `<li class="${h.replaced ? 'rep' : ''}${h.gen > g ? ' future' : ''}"><span class="when">Century ${h.gen}</span><span>${ipaSay(h.ipa)} <span class="what">${esc(h.note)}${h.replaced ? ` (was ${esc(h.replaced)})` : ''}</span></span></li>`).join('')}</ul></td></tr>`;
-      }
-      return html;
-    }).join('');
-    return `<div class="tablewrap"><table><thead><tr><th>Meaning</th><th>Century 0</th><th>Century ${g}</th><th>Origin</th></tr></thead><tbody>${body}</tbody></table></div>`;
-  }
-  function toolbarHTML(note) {
-    const fields = Object.entries(D.FIELDS).map(([k, f]) => `<option value="${k}"${state.field === k ? ' selected' : ''}>${esc(f.label)}</option>`).join('');
-    return `<div class="toolbar"><input type="text" id="filter" placeholder="Find a meaning or form" value="${esc(state.filter)}" aria-label="Find a meaning or form">
-      <select id="fieldSel" aria-label="Meaning group"><option value="">All meaning groups</option>${fields}</select>
-      <span class="hint">${note}</span></div>`;
-  }
-  function bindToolbar(rerender) {
-    const f = $('filter'); if (!f) return;
-    f.addEventListener('input', () => { state.filter = f.value; const pos = f.selectionStart; rerender(); const n = $('filter'); n.focus(); n.setSelectionRange(pos, pos); });
-    $('fieldSel').addEventListener('change', e => { state.field = e.target.value; rerender(); });
-  }
-  function bindRows(root, rerender) {
-    root.querySelectorAll('tr.word').forEach(tr => {
-      const toggle = () => { const id = tr.dataset.id; state.open.has(id) ? state.open.delete(id) : state.open.add(id); rerender(); };
-      tr.addEventListener('click', toggle);
-      tr.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
-    });
-  }
-  function renderWords() {
-    const el = $('tab-words');
-    el.innerHTML = toolbarHTML('Click a word to see its full history, or ▶ to hear it. Underlined forms changed in this century.') + wordTable('target', state.sel);
-    bindToolbar(renderWords); bindRows(el, renderWords);
-  }
-
-  // ---------- changes ----------
-  function evKind(e) { return e.kind === 'sound' && e.contact ? 'contactSound' : e.kind; }
-  function evHTML(e) {
-    const k = KIND[evKind(e)];
-    let body;
-    if (e.kind === 'sound') {
-      body = `<div class="name">${esc(e.name)}</div><span class="notation">${esc(e.notation)}</span><div class="desc">${esc(e.desc)} Changed ${e.affected} word${e.affected === 1 ? '' : 's'}${e.exceptions.length ? `; ${e.exceptions.length} escaped (${e.exceptions.slice(0, 4).map(esc).join(', ')}${e.exceptions.length > 4 ? '…' : ''})` : ''}.</div>
-        <div class="ex">${e.examples.map(x => `<span>${esc(x.gloss)} ${ipa(x.from)} <span class="arrow">→</span> ${ipaSay(x.to)}</span>`).join('')}</div>`;
-    } else {
-      const from = e.from ? `${ipa(e.from)} <span class="arrow">→</span> ` : '';
-      let what;
-      if (e.kind === 'loan') what = e.newConcept ? `New word, borrowed from ${esc(e.source)} ${ipa(e.sourceForm)}` : `Native word replaced by ${esc(e.source)} ${ipa(e.sourceForm)}`;
-      else if (e.kind === 'shift') what = `The word for ‘${esc(e.src)}’ took over this meaning (${esc(e.pathway)})`;
-      else if (e.kind === 'derived') what = `A diminutive with -${ipa(e.suffix)} replaced the plain word`;
-      else if (e.kind === 'compound') what = `${e.newConcept ? 'New compound' : 'Replaced by a compound'}: ‘${esc(e.parts[0])}’ + ‘${esc(e.parts[1])}’`;
-      else what = 'Replaced by a word of unknown origin';
-      body = `<div><span class="name">‘${esc(e.gloss)}’</span> ${from}${ipaSay(e.to)}</div><div class="desc">${what}${e.why ? esc(e.why) : ''}.${e.foreign && e.foreign.length ? ` Brought in the new sound${e.foreign.length > 1 ? 's' : ''} ${e.foreign.map(ipa).join(' ')}.` : ''}</div>`;
-    }
-    return `<div class="ev"><div class="kind"><i style="background:${k[1]}"></i>${k[0]}</div><div>${body}</div></div>`;
-  }
-  function renderChanges() {
-    const r = state.result, g = state.sel, el = $('tab-changes');
-    const kinds = Object.entries(KIND).map(([k, v]) => `<label class="check"><input type="checkbox" data-kind="${k}"${state.kinds.has(k) ? ' checked' : ''}>${v[0]}</label>`).join('');
-    const evs = r.target.events.filter(e => e.gen <= g && state.kinds.has(evKind(e)));
-    const by = new Map(); evs.forEach(e => { if (!by.has(e.gen)) by.set(e.gen, []); by.get(e.gen).push(e); });
-    const gens = [...by.keys()].sort((a, b) => b - a);
-    el.innerHTML = `<div class="toolbar">${kinds}<button class="btn small" id="copyRules" type="button">Copy sound changes as rules</button><span class="hint" id="copyNote"></span></div>
-      <div class="events">${gens.length ? gens.map(G => `<div class="century"><h3>Century ${G}${inContact(G) ? ' <span>during contact</span>' : ''}</h3>${by.get(G).map(evHTML).join('')}</div>`).join('') : '<p class="empty">Nothing has happened yet. Move the slider forward.</p>'}</div>`;
-    el.querySelectorAll('input[data-kind]').forEach(c => c.addEventListener('change', () => { c.checked ? state.kinds.add(c.dataset.kind) : state.kinds.delete(c.dataset.kind); renderChanges(); }));
-    $('copyRules').addEventListener('click', () => {
-      const text = r.target.events.filter(e => e.kind === 'sound' && e.gen <= g).map(e => `# Century ${e.gen}: ${e.name}\n${e.notation}`).join('\n\n');
-      const done = ok => { $('copyNote').textContent = ok ? 'Copied.' : 'Copying is blocked here. Select the rules in the list instead.'; };
-      try { navigator.clipboard.writeText(text).then(() => done(true), () => done(false)); } catch (_) { done(false); }
-    });
-  }
-
-  // ---------- sounds ----------
-  function renderSounds() {
-    const r = state.result, g = state.sel, el = $('tab-sounds');
-    const snap = r.target.snapshots[g], start = r.target.snapshots[0];
-    const startKeys = new Set(start.inventory.map(x => x.key));
-    const nowKeys = new Set(snap.inventory.map(x => x.key));
-    const P = window.PaniniPhon;
-    const cons = snap.inventory.filter(x => x.seg.t === 'C');
-    const places = P.PLACES.filter(p => cons.some(x => x.seg.place === p));
-    const manners = P.MANNERS.filter(m => cons.some(x => x.seg.manner === m));
-    const cell = (p, m) => cons.filter(x => x.seg.place === p && x.seg.manner === m).sort((a, b) => (a.seg.voice - b.seg.voice) || a.key.localeCompare(b.key))
-      .map(x => `<span class="${startKeys.has(x.key) ? '' : 'new'}" title="${x.n} occurrence${x.n === 1 ? '' : 's'}${startKeys.has(x.key) ? '' : ', new since century 0'}">${esc(x.key)}</span>`).join('');
-    const ctable = `<div class="tablewrap"><table class="ctable"><thead><tr><th></th>${places.map(p => `<th>${P.PLACE_NAMES[p]}</th>`).join('')}</tr></thead><tbody>
-      ${manners.map(m => `<tr><th class="rowh">${P.MANNER_NAMES[m]}</th>${places.map(p => `<td>${cell(p, m)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-    const vs = snap.inventory.filter(x => x.seg.t === 'V');
-    const hn = ['High', 'High-mid', 'Low-mid', 'Low'];
-    let vg = `<div class="h"></div><div class="h">Front</div><div class="h">Central</div><div class="h">Back</div>`;
-    for (let h = 0; h < 4; h++) {
-      vg += `<div class="h">${hn[h]}</div>` + ['f', 'c', 'b'].map(b => `<div>${vs.filter(x => x.seg.h === h && x.seg.b === b).sort((a, c) => a.key.localeCompare(c.key)).map(x => `<span class="${startKeys.has(x.key) ? '' : 'new'}" title="${x.n} occurrences">${esc(x.key)}</span>`).join('')}</div>`).join('');
-    }
-    const lost = [...startKeys].filter(k => !nowKeys.has(k));
-    el.innerHTML = `<p class="hint" style="margin:0 0 12px">Sounds in use in century ${g}. <b style="color:var(--accent)">Bold</b> ones did not exist at the start. Hover a sound to see how often it occurs.</p>
-      <div class="charts"><div><h3 class="sub">Consonants</h3>${ctable}</div><div><h3 class="sub">Vowels</h3><div class="vgrid">${vg}</div></div></div>
-      <div class="lost">${lost.length ? `Lost since century 0: ${lost.map(ipa).join('')}` : 'No sounds lost yet.'}</div>`;
-  }
-
-  // ---------- origins chart ----------
-  function renderOrigins() {
-    const r = state.result, el = $('tab-origins');
-    const snaps = r.target.snapshots, N = snaps.length - 1;
-    const W = 760, H = 300, m = { l: 40, r: 14, t: 10, b: 30 };
-    const x = gg => m.l + (N ? gg / N : 0) * (W - m.l - m.r);
-    const y = p => m.t + (1 - p) * (H - m.t - m.b);
-    const tot = snaps.map(s => Object.values(s.comp).reduce((a, b) => a + b, 0) || 1);
-    let cum = snaps.map(() => 0);
-    let paths = '';
-    for (const [k, , col] of ORIGINS) {
-      const lo = cum.slice(); const hi = cum.map((c, i) => c + snaps[i].comp[k] / tot[i]);
-      if (hi.some((h, i) => h - lo[i] > 0.0005)) {
-        const top = hi.map((h, i) => `${x(i).toFixed(1)},${y(h).toFixed(1)}`);
-        const bot = lo.map((l, i) => `${x(i).toFixed(1)},${y(l).toFixed(1)}`).reverse();
-        paths += `<path d="M${top.join('L')}L${bot.join('L')}Z" fill="${col}" stroke="var(--surface)" stroke-width="1.5" stroke-linejoin="round"></path>`;
-      }
-      cum = hi;
-    }
-    let grid = '';
-    for (const p of [0, 0.25, 0.5, 0.75, 1]) grid += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(p)}" y2="${y(p)}" stroke="var(--rule)" stroke-width="1"></line><text x="${m.l - 6}" y="${y(p) + 4}" text-anchor="end">${p * 100}%</text>`;
-    const step = N > 40 ? 10 : N > 16 ? 5 : N > 8 ? 2 : 1;
-    for (let gg = 0; gg <= N; gg += step) grid += `<text x="${x(gg)}" y="${H - 10}" text-anchor="middle">${gg}</text>`;
-    const bands = r.donor ? r.windows.map(w => `<rect x="${x(Math.max(0, w.from - 0.5))}" y="${H - m.b + 2}" width="${Math.max(2, x(Math.min(N, w.to + 0.5)) - x(Math.max(0, w.from - 0.5)))}" height="3" rx="1.5" fill="var(--s2)"></rect>`).join('') : '';
-    const legend = ORIGINS.map(([k, l, c]) => `<span><i style="background:${c}"></i>${l}</span>`).join('');
-    const table = `<div class="tablewrap" style="margin-top:14px"><table><thead><tr><th>Century</th>${ORIGINS.map(o => `<th>${o[1]}</th>`).join('')}</tr></thead><tbody>${snaps.filter((s, i) => i % step === 0 || i === N).map(s => `<tr><td>${s.gen}</td>${ORIGINS.map(o => `<td style="font-variant-numeric:tabular-nums">${s.comp[o[0]]}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-    el.innerHTML = `<div class="toolbar"><span class="hint">Share of the vocabulary by origin, century by century. Click the chart to jump to a century.</span><button class="btn small" id="tblToggle" type="button">${state.showTable ? 'Hide' : 'Show'} the numbers</button></div>
-      <div class="chart-legend">${legend}</div>
-      <div class="chart-wrap" id="cw"><svg class="area" viewBox="0 0 ${W} ${H}" role="img" aria-label="Stacked area chart of word origins over time">${grid}${paths}${bands}
-        <line id="cross" x1="${x(state.sel)}" x2="${x(state.sel)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--ink)" stroke-width="1.5"></line>
-        <rect id="hit" x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent" style="cursor:crosshair"></rect></svg>
-        <div class="tip" id="tip" hidden></div></div>
-      <p class="hint" style="margin-top:6px">Horizontal axis: century. ${r.donor ? 'The orange marks under the axis are contact periods.' : ''}</p>${state.showTable ? table : ''}`;
-    $('tblToggle').addEventListener('click', () => { state.showTable = !state.showTable; renderOrigins(); });
-    const svg = el.querySelector('svg'), tip = $('tip'), cw = $('cw');
-    const genAt = ev => { const b = svg.getBoundingClientRect(); const px = (ev.clientX - b.left) / b.width * W; return Math.max(0, Math.min(N, Math.round((px - m.l) / (W - m.l - m.r) * N))); };
-    $('hit').addEventListener('mousemove', ev => {
-      const gg = genAt(ev); const s = snaps[gg];
-      $('cross').setAttribute('x1', x(gg)); $('cross').setAttribute('x2', x(gg));
-      tip.hidden = false;
-      tip.innerHTML = `<b>Century ${gg}</b>${ORIGINS.slice().reverse().map(([k, l, c]) => `<div><span><i style="background:${c}"></i>${l}</span><span>${s.comp[k]} (${Math.round(100 * s.comp[k] / tot[gg])}%)</span></div>`).join('')}`;
-      const b = cw.getBoundingClientRect(); let left = ev.clientX - b.left + 14; if (left + 180 > b.width) left = ev.clientX - b.left - 190;
-      tip.style.left = Math.max(0, left) + 'px'; tip.style.top = Math.max(0, ev.clientY - b.top - 40) + 'px';
-    });
-    $('hit').addEventListener('mouseleave', () => { tip.hidden = true; $('cross').setAttribute('x1', x(state.sel)); $('cross').setAttribute('x2', x(state.sel)); });
-    $('hit').addEventListener('click', ev => setSel(genAt(ev)));
-  }
-
-  // ---------- donor ----------
-  function renderDonor() {
-    const r = state.result, el = $('tab-donor');
-    if (!r.donor) { el.innerHTML = '<p class="empty">No contact language in this run.</p>'; return; }
-    const loans = r.target.events.filter(e => e.kind === 'loan' && e.gen <= state.sel);
-    el.innerHTML = `<p class="hint" style="margin:0 0 10px">${esc(r.donor.name)} in century ${state.sel}. ${loans.length} word${loans.length === 1 ? '' : 's'} borrowed into ${esc(r.target.name)} so far. ${$('donorEvolves').checked ? 'This language changes on its own too, so later loans come from later forms.' : 'This language is held fixed.'}</p>`
-      + toolbarHTML('Click a word to see its history.') + wordTable('donor', state.sel);
-    bindToolbar(renderDonor); bindRows(el, renderDonor);
-  }
-
   run();
 })();
 </script>
