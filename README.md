@@ -11,11 +11,13 @@ Give it a starting vocabulary (a simplified Proto-Indo-European list, Classical 
 - **Rare bursts.** A daughter may get a burst of extra change right after splitting (punctuational change, after Atkinson et al. 2008). By default this is rare (3% of splits).
 - **Word replacement.** Words are replaced through meaning shifts along attested pathways (*see → know*), diminutives (Latin *auris → auricula*, which became French *oreille*), compounds, or new coinages. Homophones are replaced more often.
 - **Optional contact.** An outside language can lend words to every living branch (borrowing), or reshape their sound systems (language shift).
-- **Pronunciation.** Every form has a ▶ button. It uses [eSpeak NG](https://github.com/espeak-ng/espeak-ng) with its French voice, chosen after probing which voice accepts the most phoneme codes. Panini forms are converted to eSpeak's codes, and the few sounds eSpeak lacks map to their nearest neighbors. When the engine cannot load (for example when `panini.html` is opened straight from disk), a rough built-in synthesizer is used instead.
+- **Pronunciation.** Every form has a ▶ button. It uses [eSpeak NG](https://github.com/espeak-ng/espeak-ng) with its French voice, chosen after probing which voice accepts the most phoneme codes. Panini forms are converted to eSpeak's codes, and the few sounds eSpeak lacks map to their nearest neighbors. When the engine cannot load (for example when `index.html` is opened straight from disk), a rough built-in synthesizer is used instead.
 
 ## Using it
 
-Serve the folder and open `panini.html`, for example with `python3 -m http.server` and then http://localhost:8000/panini.html, or through GitHub Pages. Opening the file directly also works, but pronunciation then falls back to the rough built-in synthesizer, because browsers won't load the speech engine from a local file.
+Use it at **https://k2r3nr5j.github.io/panini/** (GitHub Pages, built from `main`).
+
+To run it locally, serve the folder (for example `python3 -m http.server`, then http://localhost:8000/). Opening `index.html` straight from disk also works, but pronunciation then falls back to the rough built-in synthesizer, because browsers won't load the speech engine from a local file.
 
 ## Developing
 
@@ -27,7 +29,7 @@ src/engine.js      the simulation loop, word replacement, contact and loanword a
 src/synth.js       fallback formant synthesizer
 src/speech.js      IPA to eSpeak conversion and playback
 vendor/espeak-ng/  eSpeak NG compiled to WebAssembly (GPL-3.0); the .wasm is split in two parts
-src/ui.html        the page (scripts are inlined by build.py)
+src/ui.html        the page template (build.py inlines the scripts into index.html)
 ```
 
 After editing, rebuild and run the smoke test:

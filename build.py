@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build panini.html: inline the engine modules into the page so it is one self-contained file."""
+"""Build index.html: inline the engine modules into the page so it is one self-contained file."""
 import unicodedata
 import urllib.parse
 from pathlib import Path
@@ -44,8 +44,8 @@ def main():
     sources = [page] + [(ROOT / "src" / n).read_text(encoding="utf-8") for n in MODULES]
     link, nchars = ipa_font_link(sources)
     out = page.replace("<!--SCRIPTS-->", "\n".join(scripts)).replace("<!--IPAFONT-->", link)
-    (ROOT / "panini.html").write_text(out, encoding="utf-8")
-    print(f"wrote panini.html ({len(out) // 1024} KB, IPA font subset of {nchars} characters)")
+    (ROOT / "index.html").write_text(out, encoding="utf-8")
+    print(f"wrote index.html ({len(out) // 1024} KB, IPA font subset of {nchars} characters)")
 
 if __name__ == "__main__":
     main()
