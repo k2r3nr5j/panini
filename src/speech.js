@@ -39,6 +39,7 @@ function consCode(s) {
     if (['l', 'R', 'r', 'm', 'n'].includes(code)) code = (code === 'R' ? 'r' : code) + '-';
     else code = '@' + code;
   }
+  if (s.prenas) code = ({ lab: 'm', labdent: 'm', vel: 'N', uvu: 'N', pal: 'n^' }[s.place] || 'n') + code; // ᵐb as m + b
   if (s.palz && s.place !== 'pal') code += 'j';
   if (s.labz) code += 'w';
   if (s.asp) code += 'h';
@@ -80,8 +81,7 @@ function load() {
 }
 
 async function wavFor(ipaStr) {
-  const segs = _Ps.applyStress(_Ps.parse(ipaStr).segs, 'free');
-  const phon = toEspeak(segs);
+  const phon = toEspeak(_Ps.applyStress(_Ps.parse(ipaStr).segs, 'free'));
   const { ESpeakNG, wasm } = await load();
   const m = await ESpeakNG({
     arguments: ['-v', VOICE, '-s', '120', '-w', '/o.wav', `[[${phon}]]`],
@@ -94,11 +94,19 @@ async function wavFor(ipaStr) {
 async function speak(ipaStr) {
   if (!failed) {
     try {
-      const wav = await wavFor(ipaStr);
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!ctx) ctx = new AC();
       if (ctx.state === 'suspended') await ctx.resume();
-      const buf = await ctx.decodeAudioData(wav.buffer.slice(wav.byteOffset, wav.byteOffset + wav.byteLength));
+      // a sentence: each word is synthesized on its own and joined with a short pause
+      const words = ipaStr.trim().split(/\s+/).filter(Boolean);
+      const bufs = [];
+      for (const w of words) { const wav = await wavFor(w); bufs.push(await ctx.decodeAudioData(wav.buffer.slice(wav.byteOffset, wav.byteOffset + wav.byteLength))); }
+      // trim eSpeak's own silence around each word so the pause between words is exactly `gap`
+      const parts = bufs.map(b => { const d = b.getChannelData(0); let i = 0, j = d.length - 1; if (bufs.length > 1) { while (i < j && Math.abs(d[i]) < 0.01) i++; while (j > i && Math.abs(d[j]) < 0.01) j--; } return d.subarray(i, j + 1); });
+      const gap = Math.round(0.2 * bufs[0].sampleRate);
+      const total = parts.reduce((n, d) => n + d.length, 0) + gap * (parts.length - 1);
+      const buf = ctx.createBuffer(1, total, bufs[0].sampleRate);
+      let at = 0; for (const d of parts) { buf.getChannelData(0).set(d, at); at += d.length + gap; }
       const node = ctx.createBufferSource(); node.buffer = buf; node.connect(ctx.destination); node.start();
       return node;
     } catch (err) {

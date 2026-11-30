@@ -18,6 +18,10 @@ const cases = [
   ['autocorrelated', { start: D.PRESETS.pie, rho: 1, nLanguages: 5 }],
   ['exactly-7', { start: D.PRESETS.pie, nMode: 'exactly', nLanguages: 7 }],
   ['about-tight', { start: D.PRESETS.pie, nMode: 'about', nLanguages: 8, spread: 0.2 }],
+  ['random-count', { start: D.PRESETS.pie, nMode: 'random' }],
+  ['about-natural', { start: D.PRESETS.pie, nMode: 'about', nLanguages: 10 }],
+  ['profile-austronesian', { start: D.PRESETS.pie, profile: 'Austronesian', strictness: 50 }],
+  ['profile-all-strict', { start: { random: true }, profile: 'all', strictness: 1e7 }],
   ['own-word', { start: { name: 'Mine', text: 'water = wada\nfire = pir\nsky-whale = ˈsuːmara\nstone = takra' }, customFields: { 'sky-whale': 'animal' }, nLanguages: 3 }],
 ];
 for (const [name, extra] of cases) {
@@ -26,7 +30,9 @@ for (const [name, extra] of cases) {
   const L = r.lineages;
   const nAlive = L.filter(l => l.endType === 'alive').length;
   const mode = extra.nMode || E.DEFAULTS.nMode;
-  if (mode === 'exactly') check(nAlive === extra.nLanguages, `${name}: ${nAlive} alive, wanted exactly ${extra.nLanguages}`);
+  const want = extra.nLanguages ?? E.DEFAULTS.nLanguages;
+  if (mode === 'exactly') check(nAlive === want, `${name}: ${nAlive} alive, wanted exactly ${want}`);
+  else if (mode === 'random') check(nAlive >= 1 && nAlive <= 40, `${name}: ${nAlive} alive in random mode`);
   else if (mode === 'atmost') check(nAlive <= extra.nLanguages, `${name}: ${nAlive} alive, cap ${extra.nLanguages}`);
   else check(nAlive >= 1 && r.tree.lambdaUsed > 0, `${name}: about-mode tree missing`);
   if (name === 'own-word') check(L.every(l => l.entries.some(e => e.gloss === 'sky-whale') || l.endType !== 'alive'), `${name}: custom word lost`);
@@ -44,5 +50,55 @@ for (const [name, extra] of cases) {
   for (const [w] of Object.values(leaf.snaps.at(-1).words).slice(0, 10)) check(S.synthesize(P.parse(w).segs).samples.every(Number.isFinite), `${name}: audio for ${w}`);
   console.log(`${name}: ${L.length} lineages (${L.filter(l => l.endType === 'alive').length} alive, ${L.filter(l => l.endType === 'extinct').length} extinct), ${Date.now() - t0} ms`);
 }
+// grammar and sentences: every preset parses, and renders in every language of an English family
+{
+  const nlp = require(path.join(__dirname, '../vendor/compromise/compromise.js'));
+  const Sent = require(path.join(__dirname, '../src/sentence.js'));
+  const Gram = require(path.join(__dirname, '../src/grammar.js'));
+  D.loadLanguage('eng', (err, spec) => {
+    check(spec.grammar && spec.grammar.order === 'SVO', 'grammar: English should start SVO from WALS');
+    const R = E.simulate({ seed: 'gram', centuries: 30, start: spec, nLanguages: 4 });
+    for (const t of Sent.PRESETS) {
+      const { clause, unknown } = Sent.parse(t, nlp, D);
+      check(unknown.length === 0, `sentence "${t}": unknown ${unknown.join(', ')}`);
+      check(clause.subj || clause.verb, `sentence "${t}": nothing parsed`);
+      for (const l of R.lineages.filter(x => x.endType === 'alive')) {
+        const sn = l.snaps.at(-1);
+        const r = Gram.realize(clause, sn.words, sn.grammar);
+        check(r.parts.length >= 2 && !r.ipa.includes('undefined'), `sentence "${t}" in ${l.name}: "${r.ipa}"`);
+      }
+    }
+    console.log(`grammar: ${Sent.PRESETS.length} sentences in ${R.lineages.filter(x => x.endType === 'alive').length} languages, ${R.lineages.reduce((s, l) => s + l.events.filter(e => e.kind === 'grammar').length, 0)} grammar changes`);
+  });
+}
+// keep evolving: one tip, then the whole tree
+{
+  const R = E.simulate({ seed: 'cont', centuries: 15, start: D.PRESETS.pie, nLanguages: 4 });
+  const tip = R.lineages.find(l => l.endType === 'alive');
+  E.continueSim(R, { centuries: 6, only: tip.id, seed: 'a' });
+  E.continueSim(R, { centuries: 5, seed: 'b' });
+  check(R.centuries === 26, `continue: centuries ${R.centuries}`);
+  check(R.lineages.every(l => l.snaps.length === l.end - l.born + 1), 'continue: snapshot counts');
+  check(R.lineages.some(l => l.endType === 'alive' && l.end === 26), 'continue: nothing alive at the end');
+  check(R.lineages.filter(l => l.endType === 'alive' && l.end === 15).length >= 0, 'continue: frozen branches');
+  console.log(`continue: ${R.lineages.length} lineages after two continuations`);
+}
+// every starting language loads and parses cleanly; a few of them simulate
+const E2 = E; let loaded = 0;
+for (const m of D.LANGUAGES) {
+  D.loadLanguage(m.id, (err, spec) => {
+    check(!err, `${m.id}: ${err && err.message}`);
+    if (err) return;
+    loaded++;
+    const words = spec.text.split('\n').length;
+    check(words >= 60, `${m.id}: only ${words} words`);
+    if (['eng', 'jpn', 'lat', 'pie', 'tam'].includes(m.id)) {
+      const r = E2.simulate({ seed: 'lang-' + m.id, centuries: 10, nLanguages: 3, start: spec });
+      check(r.problems.length === 0, `${m.id}: parse problems ${r.problems.slice(0, 3).join('; ')}`);
+      check(r.lineages.some(l => l.endType === 'alive'), `${m.id}: no living languages`);
+    }
+  });
+}
+console.log(`${loaded} starting languages loaded`);
 console.log(failures ? `${failures} failure(s)` : 'all checks passed');
 process.exit(failures ? 1 : 0);

@@ -41,7 +41,51 @@ Sources: https://github.com/espeak-ng/espeak-ng and https://www.npmjs.com/packag
 - **Panini's own work on top:** the conversion from Panini's sounds to eSpeak's phoneme codes (`src/speech.js`), the choice of the French voice, the cleanup of eSpeak's IPA output, and the detection of silent switches to English. The mappings were found by **probing eSpeak**: feeding it each code and reading back the IPA it reports. They come from no external table.
 - **Bundled data:** eSpeak contains pronunciation dictionaries and phoneme tables written by its many contributors. Panini's spelling feature depends entirely on them.
 
-### 2.3 Fonts (SIL Open Font License, via Google Fonts)
+### 2.3 NorthEuraLex 0.9 (CC-BY 4.0)
+Dellert, J., Daneyko, T., Münch, A., et al. (2020). NorthEuraLex: a wide-coverage lexical database of Northern Eurasia. *Language Resources and Evaluation* 54, 273–301. Data from the CLDF edition at https://github.com/lexibank/northeuralex.
+
+- **Taken:** the word lists of all 107 languages (about 1,000 concepts each, phonetic transcriptions), the concept list, and each language's name, family and subfamily.
+- **Changed:**
+  - `tools/import-northeuralex.js` converts the transcriptions to the IPA Panini models. Tone, ejection, pharyngealization, velarization, half-length and some vowel distinctions are dropped; diphthongs become vowel + glide (section 9 of [MODELS.md](MODELS.md)).
+  - Only the first form listed for each concept is kept.
+  - Latin forms get Classical stress by rule.
+  - Some concepts that share a name (two senses of *nail*, *end*, *give* …) get new keys, such as "nail (metal)".
+- **Panini's own additions:** each concept's field (and so its stability and borrowability), the stress rule for each language, and which flag or emblem it shows.
+- The generated files (`src/lexdata.js`, `data/langs/*.js`) carry the source and license in their headers. The page credits NorthEuraLex under the language search.
+
+### 2.4 Ancient and reconstructed word lists (CLDF, CC-BY 4.0)
+Converted by `tools/import-ancient.js`, with the same simplifications as NorthEuraLex plus those in section 9 of [MODELS.md](MODELS.md).
+- **IE-CoR:** Heggarty, P., et al. (2023). Language trees with sampled ancestors support a hybrid model for the origin of Indo-European languages. *Science* 381, eabg0818. Data: https://github.com/lexibank/iecor. Taken: forms and segments for 36 historical languages.
+- **Sagart et al. (2019):** Sagart, L., Jacques, G., Lai, Y., et al. Dated language phylogenies shed light on the ancestry of Sino-Tibetan. *PNAS* 116, 10317–10322. Data: https://github.com/lexibank/sagartst. Taken: Old Chinese, Old Tibetan, Old Burmese and Tangut forms.
+- **Austronesian Comparative Dictionary:** Blust, R., Trussel, S., & Smith, A. D. (2023). CLDF dataset derived from Blust's ACD. Data: https://github.com/lexibank/acd. Taken: Proto-Austronesian, Proto-Malayo-Polynesian and Proto-Oceanic reconstructions.
+- **Panini's own work:** the phonetic reading of Blust's notation and of Hittite transliteration, gloss matching, and eras.
+
+### 2.4b Index Diachronica (CC BY-NC-SA 3.0)
+*Index Diachronica* v10.2, compiled by Pogostick Man and contributors, https://chridd.nfshost.com/diachronica/.
+- **Taken:** counts only. `tools/import-diachronica.js` sorts its rules into Panini's change types and counts them per family, and counts which types follow which. No rule text is copied into Panini.
+- **License:** the derived counts in `src/changedata.js` are shared under the same CC BY-NC-SA 3.0 license, so that file is **non-commercial**. The rest of Panini stays GPL-3.0-or-later.
+- **Panini's own work:** the classification, and how counts become profiles and follow-on boosts. Index Diachronica itself says its lists, mostly gathered from published sources and Wikipedia, are not guaranteed complete or correct.
+
+### 2.5 WALS (CC-BY 4.0)
+Dryer, M. S., & Haspelmath, M. (eds.) (2013). *The World Atlas of Language Structures Online*. Data: https://github.com/cldf-datasets/wals.
+- **Taken:** 16 feature values per language, giving the starting grammar of 105 starting languages (`tools/import-wals.js` → `src/grammardata.js`), and the word-order frequencies used for invented languages.
+- **Panini's own work:** how feature values map to its settings and markers, which cases become affixes, the corrections, and the hand sketches for languages WALS lacks.
+
+### 2.6 compromise 14 (MIT)
+https://github.com/spencermountain/compromise, by Spencer Kelly. Vendored unmodified in `vendor/compromise/`. It tags the English sentences typed into the sentence box, and loads only when a sentence is asked for. License: [`licenses/compromise-MIT.txt`](../licenses/compromise-MIT.txt).
+
+### 2.7 Fuse.js 7.0.0 (Apache-2.0)
+https://fusejs.io, by Kiro Risk. Vendored unmodified in `vendor/fuse/` and inlined into the page by `build.py`. It powers the fuzzy search in the starting-language picker. License: [`licenses/fuse.js-Apache-2.0.txt`](../licenses/fuse.js-Apache-2.0.txt).
+
+### 2.8 flag-icons 7.2.3 (MIT)
+https://github.com/lipis/flag-icons, by Panayiotis Lipiridis. The 48 country flags the picker uses are vendored unmodified in `vendor/flags/`. License: [`licenses/flag-icons-MIT.txt`](../licenses/flag-icons-MIT.txt).
+- **Panini's own choice:** which country's flag stands for each language (usually the country with the most speakers).
+- **Panini's own drawings:**
+  - the monograms for stateless languages
+  - double-framed italic monograms for ancient languages
+  - the emblems: a sparkle for an invented language, a spoked wheel for Proto-Indo-European (after *kʷékʷlos*, "wheel"), a laurel wreath on vexillum red for Latin, and a die for a random language
+
+### 2.9 Fonts (SIL Open Font License, via Google Fonts)
 - **Gentium Book Plus** (SIL International) for all IPA. Requested as a subset that contains only the characters Panini uses.
 - **Archivo** (Omnibus-Type) for the interface.
 

@@ -2,6 +2,88 @@
 
 All notable changes to Panini, newest first. Dates are when the change was pushed.
 
+## 2026-11-30
+
+### Starting languages
+- **Pick any of 151 starting languages** from a searchable list with fuzzy matching (Fuse.js), so you can ask how English, Japanese or Tamil might sound 2,000 years from now.
+  - "An invented language" makes one up.
+  - "Surprise me" picks one of the real languages at random.
+  - Living languages show the flag of the country most associated with them. Stateless languages show a monogram.
+  - Proto-Indo-European has a chariot-wheel emblem and Latin a laurel wreath.
+- **43 ancient and reconstructed languages:**
+  - 36 historical Indo-European languages from IE-CoR, among them Hittite, Vedic Sanskrit, Ancient Greek, Gothic, Old English, Old Norse, Old Irish, Old Church Slavonic, Avestan, Tocharian and Pali
+  - Old Chinese, Old Tibetan, Old Burmese and Tangut from Sagart et al. (2019)
+  - Proto-Austronesian, Proto-Malayo-Polynesian and Proto-Oceanic from the Austronesian Comparative Dictionary
+- **107 languages from NorthEuraLex** (CC-BY 4.0), about 1,000 words each. Latin combines NorthEuraLex's list with the hand-made one, with Classical stress by rule. The contact language can now be any of them too.
+- **About 1,030 meanings** instead of about 150. New fields: thought and speech, shapes and amounts, time, and function words. Word-by-word input still walks through the core list of about 100.
+- **A filter above the word table** on the explore screen.
+- **Play a word's whole history.** On the explore screen, a play button next to "How ‘…’ got there" speaks every stage in turn and becomes a pause button while it plays.
+
+### Sound change profiles (step 4, first part)
+- **Sound changes can follow real frequencies.** About 8,750 attested changes from *Index Diachronica* were sorted into Panini's change types and counted, overall and for 31 families.
+- **"Sound changes like"** on the settings screen: Auto (the starting language's family, or all languages), any family, or Panini's original weights.
+- **"How closely runs follow the sound profile"** in More settings: each run draws its own mix around the profile, tight or loose.
+- **Changes that tend to follow each other** in real histories become more likely after one another.
+- **Six common changes** the counts showed missing: vowel raising, lowering, a > ɑ, loss of consonants between vowels, fortition, devoicing next to voiceless sounds.
+- `src/changedata.js` (the counts) is CC BY-NC-SA 3.0, like its source.
+
+### Wider sound change catalog (step 3)
+- **Eight new change types** common outside Indo-European:
+  - consonant mergers (l/r and the like)
+  - metathesis
+  - a final vowel added to consonant-final words
+  - vowel height harmony
+  - initial p > f > h
+  - Polynesian k > ʔ, then t > k
+  - retroflexion of r + t/d/n/l/s
+  - prenasalized stops (ᵐb ⁿd ᵑg), a new kind of consonant
+- They fire in any language that has the right sounds.
+
+### Words
+- **Word tables say where a new word came from:** "from ‘see’", "‘eye’ + ‘water’", "from Latin", "diminutive -ka" or "novel". A novel word's history names the word whose shape it copied.
+- **The sentence box translates only when asked.**
+- The "add a word" button just says "Add".
+
+### Grammar and sentences (step 2, first layer)
+- **Every language has a grammar:**
+  - word order, where adjectives, possessors and numbers go, prepositions or postpositions, and question words
+  - 13 grammatical markers: plural, articles, past, future, negation, a question particle and six cases
+- **Real starting grammars from WALS** for 105 starting languages, and hand sketches for PIE, Latin, Ancient Greek, Sanskrit, Gothic, Old English, Old Chinese, Proto-Austronesian and other ancient languages. Invented languages draw theirs from WALS frequencies.
+- **Grammar changes over time:**
+  - word order shifts
+  - adjective and possessor order flips
+  - marker words fuse into affixes, and worn-down affixes are lost
+  - lost markers are renewed from ordinary words (go → future, that → "the", one → "a" …)
+  - Marker forms go through the same sound changes as every other word.
+- **A sentence box** on the explore screen: type English, or pick one of eight presets, and see it in every language of the family at the chosen century, with a word-by-word gloss and a play button. Sentences are spoken word by word, with a short pause between words.
+- **A Grammar tab** for each language: its settings, its markers with their forms, and every grammar change on the way from the ancestor.
+
+### Fixes
+- **"Settings" from the family screen** now offers "back to your family", so a finished run isn't lost by checking a setting.
+
+### Rates
+- **Pure Brownian motion is now the default** for rate clocks (θ = 0). The pull back to the average is still in More settings. A check with English as the start found the change makes little difference to how far languages drift (see MODELS.md 7.1).
+
+### Keep evolving
+- **Grow a finished family further.** On the explore screen, "Keep evolving" grows the branch you picked for the number of centuries you choose. It starts on the whole family; click an ancestor or a tip on the tree to grow just that branch's living languages. The new growth animates, starting close on the branches that grow and widening to the whole tree. Branches left out stay as they were and still appear in word comparisons.
+
+### Number of languages
+- **"Exactly N" is the default**, so asking for 10 gives 10.
+- **Randomize** lets the family grow to whatever size the birth–death process gives. The count controls are replaced by "Any number" and a **Decide** button that brings them back.
+- The note about how many languages you got appears only once the animation ends.
+
+### Word by word
+- The IPA keyboard opens with the IPA tab and closes with the spelling tab. There's no separate link anymore.
+- **Your own words join the main flow.** "Add a word of your own" now asks only for the meaning and kind of word, then makes it the next card, where you say how it sounds like any other word. Its card has a "remove" link.
+
+### Under the hood
+- `tools/import-northeuralex.js` converts NorthEuraLex transcriptions to Panini's IPA. It drops tone, ejectives and pharyngealization, and splits diphthongs into vowel + glide.
+- Word lists load on demand from `data/langs/`, so the page itself only grew by about 60 KB.
+- Simulation is about 40% faster on large word lists, with identical output: the language summary and word keys are now cached.
+- Fixed: the IPA parser read ç as c.
+- The smoke test now loads every starting language and simulates five of them.
+- `tools/import-ancient.js` imports IE-CoR, Sagart et al. and the ACD. `tools/import-wals.js` builds the starting grammars.
+
 ## 2026-11-29
 
 ### Growing tree
@@ -55,5 +137,4 @@ All notable changes to Panini, newest first. Dates are when the change was pushe
 - Proto-Indo-European, Latin and random starting languages.
 
 ## Planned
-- **Voice audition:** compare natural-sounding Piper voices (male and female pairs in English, German, French and Hindi) against eSpeak by ear, then switch to the winner.
-- Optional microphone input, as a rough draft to correct.
+See [docs/ROADMAP.md](docs/ROADMAP.md).

@@ -5,7 +5,9 @@ import urllib.parse
 from pathlib import Path
 
 ROOT = Path(__file__).parent
-MODULES = ["phonology.js", "changes.js", "data.js", "engine.js", "synth.js", "speech.js"]
+MODULES = ["phonology.js", "changes.js", "lexdata.js", "lexdata-ancient.js", "grammardata.js", "changedata.js", "data.js", "grammar.js", "sentence.js", "engine.js", "synth.js", "speech.js"]
+# third-party scripts inlined before the modules (they define globals such as Fuse)
+VENDOR = ["vendor/fuse/fuse.min.js"]
 
 MARKS = "\u0301\u0300\u0303\u0304\u0306\u0325\u0329\u032A\u032C\u030A\u0320\u031F\u0361\u035C\u032F"
 
@@ -41,7 +43,9 @@ def main():
         code = (ROOT / "src" / name).read_text(encoding="utf-8")
         # each module runs in its own scope; modules talk through window.Panini* globals
         scripts.append(f"<script>/* {name} */\n(function () {{\n{code}\n}})();\n</script>")
+    scripts = [f"<script>/* {v} */\n{(ROOT / v).read_text(encoding='utf-8')}\n</script>" for v in VENDOR] + scripts
     sources = [page] + [(ROOT / "src" / n).read_text(encoding="utf-8") for n in MODULES]
+    sources += [f.read_text(encoding="utf-8") for f in sorted((ROOT / "data" / "langs").glob("*.js"))]  # word lists load later
     link, nchars = ipa_font_link(sources)
     out = page.replace("<!--SCRIPTS-->", "\n".join(scripts)).replace("<!--IPAFONT-->", link)
     (ROOT / "index.html").write_text(out, encoding="utf-8")

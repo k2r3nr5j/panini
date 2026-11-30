@@ -48,7 +48,7 @@ Every word is a sequence of **segments**, and each segment is a bundle of featur
 
 ### 3.1 The catalog
 
-The catalog has about 50 **change types** drawn from changes that recur across recorded language histories, grouped into families:
+The catalog has about 60 **change types** drawn from changes that recur across recorded language histories, grouped into families:
 
 | Family | Examples |
 |---|---|
@@ -65,6 +65,14 @@ The catalog has about 50 **change types** drawn from changes that recur across r
 | vowel | monophthongization, mergers, length loss, umlaut, u-fronting, unrounding, nasalization, breaking, open-syllable lengthening, lowering, final raising, hiatus resolution |
 | chain shift | a long-vowel chain shift, modeled on the English Great Vowel Shift |
 | prosody | stress shift |
+| merger | a rarer consonant merges with its nearest neighbour (l/r, Proto-Austronesian \*C/\*t, Dravidian ḻ) |
+| vowel (added from the data) | general raising of mid vowels, e o > ɛ ɔ lowering, a > ɑ backing |
+| lenition, fortition, erosion (added from the data) | loss of consonants between vowels, initial voiced fricatives > stops, devoicing before voiceless consonants |
+| metathesis | consonant clusters swap (sk > ks); a liquid or retroflex moves into the first onset, CVL- > CLV- (Telugu–Kui) |
+
+Added 2026-11-30, for patterns common outside Indo-European:
+- in existing families: a final vowel added to consonant-final words (Telugu, Kannada -u; Malagasy -a), height harmony (i u > e o before a), initial p > f > h (Kannada, Japanese), Polynesian k > ʔ and then t > k, retroflexion of r + coronal (Indo-Aryan, Swedish), prenasalized stops ᵐb ⁿd ᵑg (Oceanic, Bantu)
+- prenasalization is a new consonant feature, rendered with a superscript nasal and spoken as a nasal + stop
 
 Each entry **builds a concrete rule from the language's current state**, or declines if nothing fits. The rule's output can also be drawn at random: "velar palatalization" picks ʧ or ʦ as its result, and "syllabic resonants" picks which vowel develops and on which side. Each built rule gets notation in sound-change-applier style (`p t k > b d g / V_V`).
 
@@ -103,6 +111,13 @@ For each change to draw:
    where N is the number of words. The first factor makes mergers that would wreck many distinctions unlikely. The idea is functional load: Wedel et al. (2013) found that mergers are less likely when the contrast distinguishes many words. The second factor makes changes that would barely touch anything less likely to be noticed.
 4. A rejected or empty candidate is removed and another is drawn, up to 25 tries.
 
+**Sound change profiles** (`drawProfile` in `engine.js`, `src/changedata.js`). The base weight above can come from data instead of Panini's guesses.
+- **The data.** `tools/import-diachronica.js` reads *Index Diachronica* (v10.2: about 8,750 attested sound changes in 402 language histories) and sorts each change into Panini's change types automatically. It decodes the input and output sounds, reads their features, and compares them, using the environment to tell close types apart. 85% of rules get a type, and 75% of those are types the catalog has. This is coarse: for example, any change in vowel height counts as raising or lowering.
+- **A profile** is the share of each change type, either across all families or within one family (31 families with at least 50 classified changes). Counts are smoothed toward the all-family shares, and those toward Panini's own weights (pseudo-counts 40 and 30), so a type a family never shows keeps a small chance.
+- **Each run** draws its own shares from a Dirichlet distribution centred on the profile. Its concentration is "How closely runs follow the sound profile" (default 300). High keeps every run near the profile; low lets runs differ a lot.
+- **"Auto"** picks the starting language's family when the data has it (Tamil → Elamo-Dravidian, Turkish → Altaic as Index Diachronica groups it), and "All languages" otherwise. "Panini's original weights" is the old behaviour.
+- **What tends to follow what.** From the same histories, Panini counts how often type B comes within three rules after type A, relative to B's overall share. With a data profile, a change that fired in the last three centuries multiplies the weight of each follower by the square root of that ratio, capped between 0.6 and 2.
+
 This is rejection sampling. It costs a few previews per change instead of one preview per catalog entry, which is what keeps large trees fast.
 
 ---
@@ -110,6 +125,10 @@ This is rejection sampling. It costs a few previews per change instead of one pr
 ## 4. Word replacement (`lexicalStep` in `engine.js`, `data.js`)
 
 ### 4.1 Meanings, stability and borrowability
+
+There are about 1,030 meanings:
+- **The hand-made core list** of about 150. Word-by-word input walks through these.
+- **About 885 more** from the NorthEuraLex concept list (section 9).
 
 About 150 meanings are grouped into fields. Each has a **stability** `s` between 0 and 1 and a **borrowability** `b`. These are rough approximations of the stability ordering in Swadesh-list studies (Pagel et al. 2007) and of World Loanword Database borrowability by field (Haspelmath & Tadmor 2009). They are *approximations*, not the published numbers.
 
@@ -201,21 +220,30 @@ Each century except the last, every living lineage:
 1. **goes extinct** with probability `1 − e^(−μ)`, otherwise
 2. **splits** into `k + 1` daughters, where `k ~ Poisson(λ)`. Usually k = 1, a two-way split; k ≥ 2 gives rare multi-way splits.
 
-The defaults are λ = 0.11 and μ = 0.03 per lineage per century, a net diversification of about 0.08. *Calibration:* Indo-European has about 400 languages after roughly 6,000 years, and ln(400)/60 ≈ 0.10. Real diversification is much less even than a constant rate implies (section 9).
+The defaults are λ = 0.11 and μ = 0.03 per lineage per century, a net diversification of about 0.08. *Calibration:* Indo-European has about 400 languages after roughly 6,000 years, and ln(400)/60 ≈ 0.10. Real diversification is much less even than a constant rate implies (section 11).
 
 ### 6.2 Conditioning and the number of languages
 
-The tree is generated before any language, so redrawing it is cheap. Every mode conditions on **survival**: a tree in which every lineage died out is always rejected and redrawn with a seed derived from the original. Results are therefore samples of families *that survived*, the standard conditioning in phylogenetic birth–death models. The number of languages at the end has three modes:
+The tree is generated before any language, so redrawing it is cheap. Every mode conditions on **survival**: a tree in which every lineage died out is always rejected and redrawn with a seed derived from the original. Results are therefore samples of families *that survived*, the standard conditioning in phylogenetic birth–death models. The number of languages at the end has four modes:
 
-- **About N (default N = 10).** You choose the *expected* number of surviving languages, and Panini sets λ to produce it.
+- **About N.** You choose the *expected* number of surviving languages, and Panini sets λ to produce it.
   - **The theory.** For a constant-rate birth–death process starting from one lineage and conditioned on survival, the count at time T is geometric with mean `e^{(λ−μ)T} / P(survive)`, where `P(survive) = (λ−μ) / (λ − μ e^{−(λ−μ)T})` (Kendall 1948).
   - **Calibrated by simulation.** Panini works in whole centuries (deaths are checked before splits, and nothing happens in the last century), so the formula overestimates its mean: 14.8 against 11.9 simulated at λ = 0.11, μ = 0.03, T = 30. Panini therefore **calibrates λ by bisection on simulated trees** (1,000 fixed-seed trees per step, cached for each combination of N, μ and T). Checks with 2,000 trees gave means of 4.8, 9.5 and 18.9 for N = 5, 10 and 20.
   - **Spread, natural (default).** The count varies as the birth–death process naturally makes it vary, which is roughly geometric. The spread is wide: for N = 10 the median is about 7, the 10th percentile 1 or 2, and the 90th percentile about 20. The λ setting is ignored in this mode.
   - **Spread, tighter.** A slider (0.15–1) sets how tightly the count clusters. Panini draws a target `1 + NegativeBinomial(mean N − 1, shape k = 1/spread²)` (a gamma–Poisson mixture: k = 1 is the geometric, natural case, and larger k is tighter), then redraws trees with the calibrated λ until exactly that many languages survive. With spread 0.3 and N = 10, 80% of runs end with between 6 and 16 languages.
-- **Exactly N.** Trees are redrawn until exactly N lineages are alive at the end, up to 20,000 attempts. A tree that clearly overshoots (more than 4N + 8 alive) is abandoned early. If no attempt hits N, the closest one is used and the page says so.
+- **Exactly N (default, N = 10).** Trees are redrawn until exactly N lineages are alive at the end, up to 20,000 attempts. A tree that clearly overshoots (more than 4N + 8 alive) is abandoned early. If no attempt hits N, the closest one is used and the page says so.
 - **At most N.** Splits that would push the number alive above N are suppressed. That turns the process into a **diversity-dependent** one, roughly languages competing for speakers and territory. It is a modeling choice, not neutral conditioning.
+- **Any number (Randomize).** Plain birth–death with the λ and μ set in More settings. The first tree that survives is used, whatever its size. Only a tree with more than 40 living languages is redrawn, to keep runs fast.
 
-### 6.3 Bursts after a split
+### 6.3 Keep evolving (`continueSteps` in `engine.js`)
+
+A finished run can be extended, either for every living language or for one living tip.
+- **The extension tree** is a plain birth–death process with the run's λ (the calibrated one, in About mode) and μ. It is redrawn until at least one growing lineage survives and no more than 40 are alive.
+- **Each lineage continues from exactly where it stopped:** its language, rate clocks, change tendencies and random stream.
+- **Branches left out** keep their last state.
+- **The contact language** keeps changing only when the whole tree continues.
+
+### 6.4 Bursts after a split
 
 Each daughter gets a **burst** with probability `burstProb` (default 0.03). In its first century it undergoes `Poisson(3)` extra sound changes, and its word-replacement rate is ×4. This follows the punctuational-change hypothesis (Atkinson et al. 2008). That result has been questioned as possibly an artifact of how trees are reconstructed, so bursts are rare by default.
 
@@ -242,12 +270,14 @@ Each century, each clock takes one step:
 
 This is a discretized **Ornstein–Uhlenbeck** process: Brownian motion with a pull of strength θ back toward the long-term average (x = 0, a multiplier of 1).
 
-- Defaults: σ = 0.1 and θ = 0.02 per century.
-- With θ > 0 the clock settles into a stationary normal distribution with standard deviation `σ / √(2θ)`. With the defaults that's 0.5, so 95% of lineages run between about ×0.37 and ×2.7 of the average.
-- With **θ = 0** this is pure Brownian motion, and the spread keeps growing without limit (variance `σ² t`).
+- Defaults: σ = 0.1 per century and **θ = 0, pure Brownian motion** (since 2026-11-30). θ is in More settings: a positive value adds a pull back to the average.
+- With θ > 0 the clock settles into a stationary normal distribution with standard deviation `σ / √(2θ)`. With θ = 0.02 that's 0.5, so 95% of lineages run between about ×0.37 and ×2.7 of the average.
+- With **θ = 0** (the default) this is pure Brownian motion, and the spread keeps growing without limit (variance `σ² t`). After 30 centuries the standard deviation is about 0.55, so 95% of lineages run between about ×0.34 and ×3 of the average. After 50 centuries it is about 0.7 (×0.25 to ×4).
 - **Fixed rates** turn all clocks off (x = 0 everywhere).
 
-**Why a pull at all?** Rates of language change have no known hard bounds, but observed rates fall in a fairly narrow range. Lexical retention rates in Indo-European vary by a few-fold, not by orders of magnitude, after millennia. Pure Brownian motion would predict a spread that keeps growing. A weak pull keeps the spread bounded without picking arbitrary hard limits; reflecting barriers would need them (section 9). The pull is a **regularizer, not an established fact**.
+**Does the pull matter much?** A check starting from English (four runs per setting, 3 languages each) found it doesn't. After 50 centuries, with θ = 0.02 and with θ = 0 alike, fewer than 1% of words are unchanged and the mean normalized edit distance from the English form is 0.77. About a third to a half of the words have been replaced. The pull only bounds how far apart the *rates* drift; it never pulls *words* back.
+
+**Why a pull at all?** Rates of language change have no known hard bounds, but observed rates fall in a fairly narrow range. Lexical retention rates in Indo-European vary by a few-fold, not by orders of magnitude, after millennia. Pure Brownian motion would predict a spread that keeps growing. A weak pull keeps the spread bounded without picking arbitrary hard limits; reflecting barriers would need them (section 11). The pull is a **regularizer, not an established fact**.
 
 ### 7.2 Clocks at a split: the inheritance parameter ρ
 
@@ -288,12 +318,94 @@ When eSpeak silently switches to English because the text isn't in the selected 
 
 ---
 
-## 9. Limits and open questions
+## 9. Starting languages (`data.js`, `data/langs/`, `tools/import-northeuralex.js`)
+
+- **The picker.** It lists 151 starting languages, plus an invented one and "Surprise me", which picks one of the real ones at random:
+  - **107 from NorthEuraLex** (Dellert et al. 2020): every language in the database, from English and Japanese to Ket and Ainu. Each has about 1,000 concepts.
+  - **Proto-Indo-European**, from Panini's hand-made list (about 125 reconstructions).
+  - **Latin** is NorthEuraLex's Latin, with the hand-made Latin list taking precedence where both have a word.
+- **43 ancient, medieval and reconstructed languages** from three CLDF datasets (all CC-BY 4.0):
+  - **IE-CoR** (Heggarty et al. 2023): 36 historical Indo-European languages with about 100–170 meanings each, including Hittite, Vedic Sanskrit, Ancient and Koine Greek, Gothic, Old English, Old Norse, Old High German, Old Irish, Old Church Slavonic, Avestan, Tocharian A and B, Classical Armenian, Pali, Sogdian and Old Spanish. Varieties with fewer than 60 usable words are left out (Mycenaean, Old Persian, Old Welsh, Bactrian). Meanings are matched through Concepticon IDs.
+    - Where IE-CoR has phonetic segments, they are used. Otherwise the phonemic ones are.
+    - Vedic accents are carried over from the phonemic segments. Greek accents become stress.
+    - **Hittite** has transliterations only, read conventionally: ḫ as χ, š as s, z as t͡s, macrons as length.
+  - **Sagart et al. (2019)**: Old Chinese (the Baxter–Sagart reconstruction), Old Tibetan, Old Burmese and Tangut, about 200–250 meanings each. Old Chinese pharyngealization (type A syllables) and Tangut tone are dropped for now.
+  - **The Austronesian Comparative Dictionary** (Blust, Trussel & Smith): Proto-Austronesian, Proto-Malayo-Polynesian and Proto-Oceanic, about 250–330 meanings each.
+    - Meanings are matched by the first sense of the English gloss. "to …" glosses match only verbs, and affixes are skipped.
+    - Blust's letters are read phonetically: \*C t͡s, \*S s, \*N ʎ, \*R ʁ, \*D ɖ, \*Z ɟ, \*j gʲ, \*q q, \*e ə. Proto-Oceanic \*j is read as d͡ʒ and \*R as r. Several of these values are debated, like PIE's laryngeals.
+- **Random languages** now get a word for every meaning (about 1,000), except that 60% of cultural words are left out, as before.
+- **Meanings.** NorthEuraLex concepts that Panini's core list already had keep their old key (with *human* → person, *thou* → you, *town* → city). The rest get the NorthEuraLex name. A name used for two senses gets a distinguishing key, such as "nail (metal)" or "you (plural)".
+- **Fields.** NorthEuraLex orders its concepts by topic, so nouns get the field of the topic block they sit in. Verbs are actions, adjectives qualities, and pronouns and question words grammar. Adverbs, prepositions and conjunctions get a new **function** field (stability 0.6, borrowability 0.12). Three other fields are new: **mind** (thought, feeling, speech: 0.55, 0.15), **abstract** (shapes, places, amounts: 0.5, 0.15) and **time** (0.6, 0.2). Month and weekday names count as culture, because they are often borrowed. All of these values are *heuristic*.
+- **Converting transcriptions.** NorthEuraLex is richer than Panini's feature system, so the importer simplifies:
+  - **dropped:** tone (Mandarin, Swedish and Norwegian pitch accents), ejection (Georgian, Caucasian languages), pharyngealization and velarization (Arabic emphatics, Irish broad consonants), half-length, Korean tense consonants, unreleased stops
+  - **merged:** ɕ ʑ with ç ʝ, and lax vowels ɪ ʊ ʏ with i u y
+  - **split:** a diphthong becomes a vowel plus a glide (English *aɪ* → *aj*)
+  - **simplified affricates:** some become plain stops (cç → c, qχ → q)
+  - **devoiced:** voiceless sonorants lose the voiceless mark, and voiceless-marked obstruents become voiceless
+  - Every converted form parses without unknown symbols.
+- **Stress.** NorthEuraLex doesn't mark stress, so each language gets the closest fixed rule Panini has: initial (Finnish, Czech, English as an approximation), penultimate (Polish, Spanish) or final (French, Turkish). Latin gets its real rule: stress the penult if it is heavy, otherwise the antepenult. Free-stress languages like Russian are approximated.
+- **Small lists.** Ancient lists cover 100–330 meanings against about 1,000 for modern ones, so they have fewer words to change and to borrow.
+- **One form per concept.** Only the first form listed is kept, which isn't always the most common word (Hindi "water" comes out as *d͡ʒəl*, not *paːniː*).
+
+---
+
+## 10. Grammar and sentences (`grammar.js`, `sentence.js`, `grammardata.js`)
+
+**What a grammar is.** Each language has:
+- **Six settings:**
+  - basic word order (SOV, SVO, VSO, VOS, OVS, OSV)
+  - adjective before or after the noun
+  - possessor before or after the noun
+  - number before or after the noun
+  - prepositions or postpositions
+  - question words moved to the front or left in place
+- **Thirteen grammatical markers:** plural, definite, indefinite, past, future, negation, yes/no question, and six cases (object, possessor, recipient or direction, place, company, source).
+  - Each marker is a separate word before or after its host, a prefix, a suffix, or unmarked.
+  - Its form is a lexicon entry ("~PL", "~PAST" …), so it goes through every sound change the language does. Markers are never replaced the way ordinary words are.
+
+**Starting grammars.**
+- **105 real starting languages:** from **WALS** (Dryer & Haspelmath 2013), matched by Glottocode or ISO code, using features 81A, 87A, 86A, 89A, 85A, 93A, 33A, 37A, 38A, 69A, 112A, 143A, 116A, 49A, 51A and 26A.
+  - Where WALS lists a number of cases, the commonest cases get affixes first: object from 2 cases, possessor from 3, recipient from 4, place and source from 6, company from 8. The others become adpositions.
+  - A few known misreadings of WALS's coarse codes are corrected by hand (English future "will" is a word; the Arabic and Hebrew article is a prefix).
+- **19 languages WALS lacks** (PIE, Latin, Ancient Greek, Sanskrit, Gothic, Old English, Old Chinese, Proto-Austronesian …): hand sketches after standard grammars, named in the Grammar tab.
+- **Invented languages, and settings WALS leaves blank:** drawn from WALS frequencies (word order from 81A counts), following the usual correlations (Greenberg 1963; Dryer 1992). OV languages lean toward postpositions, possessor before noun, and suffixes.
+- **Marker forms:**
+  - "not" for negation, and, where WALS says so, "that" for the definite article and "one" for the indefinite.
+  - Otherwise *invented* from the language's commonest sounds, at least two segments long, with no two markers alike. No open dataset gives these forms in IPA across languages; see the roadmap.
+
+**Change over time** (per lineage per century, all *heuristic*):
+
+| Event | Probability |
+|---|---|
+| Basic word order changes | 0.004, ×6 when there is no object marking and the object comes before the subject. Destinations follow rough transition tendencies (SOV mostly → SVO; SVO → VSO or SOV …), after Maurits & Griffiths (2014) |
+| Adpositions follow a change between OV and VO | 0.35 at that moment |
+| Adjective order flips | 0.003 |
+| Possessor order flips | 0.003 |
+| Number order flips | 0.002 |
+| Question-word strategy flips | 0.0015 |
+| A separate marker word fuses into an affix | 0.006 |
+| An affix is lost | 0.001, or 0.008 once sound change has worn it down to one sound or less (negation is never lost) |
+| A lost marker is renewed from an ordinary word | 0.004, along pathways in the *World Lexicon of Grammaticalization* (Kuteva et al. 2019): go/want/come → future, finish/already → past, that → definite, one → indefinite, give → recipient, companion → "with" … |
+
+The emergent result: as endings erode and fall away, languages lean on word order and on new marker words, which in turn fuse into new endings.
+
+**Sentences.**
+- **Parsing:** English is tagged by compromise (parts of speech, tense, plurals, lemmas). `sentence.js` groups the words into subject, verb, object and prepositional phrases, then maps each word to a Panini meaning.
+  - It covers statements, negation, past, present and future, yes/no and wh-questions, adjectives, numbers, possessors ("my mother", "the king of the city") and prepositional phrases.
+  - Words Panini lacks stay in English, in angle brackets.
+- **Rendering:** `grammar.js` places each part by the language's settings at the chosen century and attaches the markers.
+  - Copulas are left out ("the woman strong").
+  - Pronouns don't change form, and nothing agrees with anything.
+  - Affixes are simply joined to the word. They don't yet change *together* with it (no sandhi or fusion across the boundary), so paradigms stay perfectly regular.
+
+---
+
+## 11. Limits and open questions
 
 - **Constant λ and μ.** Real diversification comes in pulses tied to geography and expansions, as in Bantu and Austronesian. Languages die out through speakers switching to another language, not at random. A planned map simulator could drive splits and contact instead.
 - **Instant splits.** Real languages separate gradually through dialect continua and keep influencing each other afterwards (the wave model). Panini's families are perfectly tree-like, which real families never are.
 - **Discrete sound changes.** Real sound change spreads gradually through communities. Panini treats it as discrete, instant, mostly regular events, and the count of "changes per century" depends on how changes are individuated.
-- **No grammar.** Panini models citation forms only: no paradigms, no morphology, no analogy.
+- **Shallow grammar.** Word order and markers change, but there are no paradigms, agreement or analogy, and affixes don't fuse with the words they attach to (section 10).
 - **Bias toward Indo-European.** Change types and weights lean toward the well-documented Indo-European family.
 - **Uncalibrated numbers.** Parameters are heuristic. Use Panini for intuition and generating examples, not for inferring anything about real languages.
 

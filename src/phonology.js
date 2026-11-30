@@ -71,10 +71,11 @@ const LARYNGEAL = { '1': 'h', '₁': 'h', '2': 'χ', '₂': 'χ', '3': 'ʁʷ', '
 
 P.parse = function parse(input) {
   // r-colored vowels as eSpeak writes them, before decomposing
-  const str = (input || '').replace(/ɚ/g, 'əɹ').replace(/ɝ/g, 'ɜɹ').normalize('NFD').trim();
+  const str = (input || '').replace(/ɚ/g, 'əɹ').replace(/ɝ/g, 'ɜɹ').normalize('NFD').replace(/c\u0327/g, 'ç').trim(); // keep ç whole: NFD splits it into c + cedilla
   const out = [];
   const unknown = [];
   let pendingStress = false;
+  let pendingPrenas = false; // ᵐb ⁿd ᵑg: a nasal onset written before the stop
   let i = 0;
   const isComb = ch => /[̀-ͯ]/.test(ch);
   while (i < str.length) {
@@ -82,6 +83,7 @@ P.parse = function parse(input) {
     if (ch === ' ' || ch === '-' || ch === '.' || ch === '*' || ch === '/' || ch === '|') { i++; continue; }
     if (ch === 'ˈ' || ch === "'") { pendingStress = true; i++; continue; }
     if (ch === 'ˌ') { i++; continue; }
+    if ('ᵐⁿᵑᶯᶮᶬᶰ'.includes(ch)) { pendingPrenas = true; i++; continue; }
     // modifier letters that attach to the previous segment
     const prev = out[out.length - 1];
     if (prev && 'ʰʱʷʲː:'.includes(ch)) {
@@ -143,6 +145,7 @@ P.parse = function parse(input) {
         else seg.palz = true;
       }
     }
+    if (pendingPrenas && seg.t === 'C') { seg.prenas = true; pendingPrenas = false; }
     out.push(seg);
   }
   return { segs: out, unknown };
@@ -171,6 +174,7 @@ function renderC(s) {
     }
   }
   if (!sym) sym = '?';
+  if (s.prenas) sym = ({ lab: 'ᵐ', labdent: 'ᶬ', pal: 'ᶮ', vel: 'ᵑ', uvu: 'ᶰ', retro: 'ᶯ' }[s.place] || 'ⁿ') + sym;
   if (s.syl) sym += '̩';
   if (s.palz && s.place !== 'pal') sym += 'ʲ';
   if (s.labz) sym += 'ʷ';
@@ -224,7 +228,7 @@ P.distance = function distance(a, b) {
   const pd = Math.abs(P.PLACES.indexOf(a.place) - P.PLACES.indexOf(b.place)) * 0.6;
   const mclass = m => P.OBSTRUENT.has(m) ? 0 : 1;
   const md = a.manner === b.manner ? 0 : (mclass(a.manner) === mclass(b.manner) ? 1 : 2.5);
-  return pd + md + (a.voice === b.voice ? 0 : 0.7) + (!!a.asp === !!b.asp ? 0 : 0.5) + (!!a.labz === !!b.labz ? 0 : 0.5) + (!!a.palz === !!b.palz ? 0 : 0.5) + (!!a.syl === !!b.syl ? 0 : 1.5);
+  return pd + md + (a.voice === b.voice ? 0 : 0.7) + (!!a.asp === !!b.asp ? 0 : 0.5) + (!!a.labz === !!b.labz ? 0 : 0.5) + (!!a.palz === !!b.palz ? 0 : 0.5) + (!!a.syl === !!b.syl ? 0 : 1.5) + (!!a.prenas === !!b.prenas ? 0 : 0.6);
 };
 
 if (typeof module !== 'undefined') module.exports = P; else window.PaniniPhon = P;

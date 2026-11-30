@@ -777,6 +777,222 @@ const CATALOG = [
     }),
   },
 
+  // ===== Changes common outside Indo-European (added 2026-11-30) =====
+  {
+    // l/r, Proto-Austronesian *C/*t, Dravidian ḻ > ɭ/j/ɾ: a rarer consonant merges with its nearest neighbour
+    id: 'consonant-merger', family: 'merger', weight: 3,
+    build: (L, rng) => {
+      const cons = L.inv.filter(x => isC(x) && !x.syl);
+      if (cons.length < 6) return null;
+      const rare = cons.filter(x => x._n <= Math.max(3, 0.6 * cons.reduce((a, b) => a + b._n, 0) / cons.length));
+      const pairs = [];
+      for (const a of rare) for (const b of cons) if (a !== b && b._n >= a._n) { const d = Ph.distance(a, b); if (d <= 1.4) pairs.push({ a, b, w: 1 / (0.2 + d) }); }
+      if (!pairs.length) return null;
+      const t = pairs.length === 1 ? pairs[0] : pairs[Math.floor(rng() * pairs.length)];
+      const ka = Ph.phonemeKey(t.a), kb = Ph.phonemeKey(t.b);
+      return segRule({
+        id: 'consonant-merger', family: 'merger', name: `${ka} merges with ${kb}`,
+        desc: `The rarer consonant ${ka} falls together with its closest neighbour ${kb} (like l and r in many languages, or Proto-Austronesian *C and *t in the Philippines).`,
+        target: s => isC(s) && Ph.phonemeKey(Object.assign(clone(s), { stress: false })) === ka,
+        change: s => { const n = clone(t.b); delete n._n; n.stress = s.stress; return n; }, env: E.any,
+      });
+    },
+  },
+  {
+    id: 'metathesis', family: 'metathesis', weight: 1.5,
+    build: (L, rng) => {
+      // either a consonant cluster swaps (sk > ks), or (Telugu–Kui) #CVL- > #CLV- with a liquid or retroflex
+      const mode = rng() < 0.5 ? 'cluster' : 'onset';
+      if (mode === 'onset') {
+        const isL = s => isC(s) && !s.syl && (s.manner === 'trill' || s.manner === 'tap' || s.manner === 'lat' || s.place === 'retro');
+        if (!L.inv.some(isL)) return null;
+        return customRule({
+          id: 'metathesis', family: 'metathesis', name: 'Liquids move into the first syllable\'s onset',
+          desc: 'A liquid or retroflex after the first vowel jumps in front of it: CVL- > CLV- (as in Telugu–Kui, and Slavic *gord- > grad).',
+          notation: '#CVL > #CLV / _C',
+          applyWord: w => (w.length >= 4 && isC(w[0]) && !w[0].syl && isV(w[1]) && isL(w[2]) && isC(w[3]) && !w[3].syl) ? [w[0], w[2], w[1], ...w.slice(3)] : w,
+        });
+      }
+      // the first sibilant–stop cluster the rule meets becomes the one that swaps, across the whole lexicon
+      const pairKey = (a, b) => Ph.phonemeKey(a) + Ph.phonemeKey(b);
+      let target = null;
+      return customRule({
+        id: 'metathesis', family: 'metathesis', name: 'Consonant clusters swap', desc: 'Two consonants side by side change places (as in Old English ascian > ask, Spanish peligro < periculum).',
+        notation: 'C₁C₂ > C₂C₁',
+        applyWord: w => {
+          if (!target) {
+            for (let i = 0; i + 1 < w.length; i++) if (isObs(w[i]) && isObs(w[i + 1]) && (w[i].manner === 'fric') !== (w[i + 1].manner === 'fric')) { target = pairKey(w[i], w[i + 1]); break; }
+            if (!target) return w;
+          }
+          for (let i = 0; i + 1 < w.length; i++) if (isC(w[i]) && isC(w[i + 1]) && pairKey(w[i], w[i + 1]) === target) { const o = w.slice(); o[i] = w[i + 1]; o[i + 1] = w[i]; return o; }
+          return w;
+        },
+      });
+    },
+  },
+  {
+    // Telugu and Kannada add -u to consonant-final words; Malagasy and many Bantu loans add -a or -i
+    id: 'final-vowel', family: 'epenthesis', weight: 2.5,
+    build: (L, rng) => {
+      if (L.finalCRatio < 0.25) return null;
+      const vs = L.inv.filter(x => isV(x) && !x.long && !x.nas && (x.h === 0 || x.h === 3 || (x.h === 1 && x.b === 'c')));
+      if (!vs.length) return null;
+      const v = Object.assign(clone(pick(rng, vs)), { stress: false }); delete v._n;
+      const vk = Ph.renderSeg(v);
+      return customRule({
+        id: 'final-vowel', family: 'epenthesis', name: `A final ${vk} is added to consonant-final words`,
+        desc: `Words that end in a consonant get a vowel ${vk} at the end (as Telugu and Kannada added -u, and Malagasy -a).`,
+        notation: `∅ > ${vk} / C_#`,
+        applyWord: w => isC(w[w.length - 1]) && !w[w.length - 1].syl ? [...w, clone(v)] : w,
+      });
+    },
+  },
+  {
+    // Dravidian, Germanic a-umlaut: high vowels lower before a low vowel in the next syllable
+    id: 'height-harmony', family: 'vowel', weight: 2,
+    build: (L) => L.inv.some(x => isV(x) && x.h === 0) && L.inv.some(x => isV(x) && x.h === 3) && customRule({
+      id: 'height-harmony', family: 'vowel', name: 'i u lower to e o before a',
+      desc: 'A high vowel is lowered when the next syllable has a low vowel (as in Dravidian, and Germanic *wiraz > Old English wer).',
+      notation: 'i u > e o / _C(C)a',
+      applyWord: w => {
+        let ch = false;
+        const o = w.map((s, i) => {
+          if (!(isV(s) && s.h === 0)) return s;
+          let j = i + 1; while (j < w.length && isC(w[j]) && !w[j].syl) j++;
+          if (j > i + 1 && j <= i + 3 && isV(w[j]) && w[j].h === 3) { ch = true; const c = clone(s); c.h = 1; return c; }
+          return s;
+        });
+        return ch ? o : w;
+      },
+    }),
+  },
+  {
+    // Kannada p- > h-, Celtic and Japanese p > f > h: one step at a time, at the start of a word
+    id: 'initial-p-weakening', family: 'lenition', weight: 2,
+    build: (L, rng) => {
+      const hasP = L.inv.some(x => isC(x) && x.place === 'lab' && x.manner === 'stop' && !x.voice);
+      const hasF = L.inv.some(x => isC(x) && (x.place === 'lab' || x.place === 'labdent') && x.manner === 'fric' && !x.voice);
+      if (hasF && (!hasP || rng() < 0.5)) return segRule({
+        id: 'initial-p-weakening', family: 'lenition', name: 'Initial f becomes h', desc: 'f (or ɸ) at the start of a word weakens to h (as in Kannada, Old Japanese, Spanish hacer < facere).',
+        target: s => isC(s) && (s.place === 'lab' || s.place === 'labdent') && s.manner === 'fric' && !s.voice,
+        change: s => Object.assign(s, { place: 'glot', manner: 'fric', voice: false }), env: E.initial, envText: '#_',
+      });
+      return hasP && segRule({
+        id: 'initial-p-weakening', family: 'lenition', name: 'Initial p becomes f', desc: 'p at the start of a word becomes a fricative (the first step of p > f > h, as in Kannada and Celtic).',
+        target: s => isC(s) && s.place === 'lab' && s.manner === 'stop' && !s.voice, change: s => Object.assign(s, { manner: 'fric', place: 'labdent' }), env: E.initial, envText: '#_',
+      });
+    },
+  },
+  {
+    // Polynesian: k > ʔ everywhere (Hawaiian, Samoan), then t > k fills the gap (Hawaiian)
+    id: 'polynesian-shift', family: 'place', weight: 1.5,
+    build: (L) => {
+      const hasK = L.inv.some(x => isC(x) && x.place === 'vel' && x.manner === 'stop' && !x.voice && !x.asp);
+      const hasT = L.inv.some(x => isC(x) && (x.place === 'alv' || x.place === 'dent') && x.manner === 'stop' && !x.voice && !x.asp);
+      if (hasK) return segRule({
+        id: 'polynesian-shift', family: 'place', name: 'k becomes ʔ', desc: 'k weakens to a glottal stop everywhere (as in Hawaiian and Samoan).',
+        target: s => isC(s) && s.place === 'vel' && s.manner === 'stop' && !s.voice && !s.asp, change: s => Object.assign(s, { place: 'glot', labz: false, palz: false }), env: E.any,
+      });
+      return hasT && segRule({
+        id: 'polynesian-shift', family: 'place', name: 't becomes k', desc: 'With no k left, t moves back to k (as in Hawaiian, where Proto-Polynesian *tapu became kapu).',
+        target: s => isC(s) && (s.place === 'alv' || s.place === 'dent') && s.manner === 'stop' && !s.voice && !s.asp, change: s => Object.assign(s, { place: 'vel' }), env: E.any,
+      });
+    },
+  },
+  {
+    // Indo-Aryan, Swedish, Norwegian: r + coronal fuse into a retroflex
+    id: 'retroflexion', family: 'assimilation', weight: 2,
+    build: (L) => L.inv.some(x => isC(x) && (x.manner === 'trill' || x.manner === 'tap')) && customRule({
+      id: 'retroflexion', family: 'assimilation', name: 'r + t d n l s fuse into retroflexes',
+      desc: 'An r before a dental or alveolar consonant merges with it into a retroflex (as in Swedish and Norwegian rt > ʈ, and in Indo-Aryan).',
+      notation: 'r + [coronal] > [retroflex]',
+      applyWord: w => {
+        let ch = false; const o = [];
+        for (let i = 0; i < w.length; i++) {
+          const s = w[i], n = w[i + 1];
+          if (isC(s) && !s.syl && (s.manner === 'trill' || s.manner === 'tap') && isC(n) && !n.syl && (n.place === 'alv' || n.place === 'dent') && n.manner !== 'trill' && n.manner !== 'tap') {
+            const r = clone(n); r.place = 'retro'; o.push(r); i++; ch = true; continue;
+          }
+          o.push(s);
+        }
+        return ch ? o : w;
+      },
+    }),
+  },
+  {
+    // Oceanic and Bantu: a nasal before a voiced stop becomes part of it (ᵐb ⁿd ᵑg)
+    id: 'prenasalization', family: 'assimilation', weight: 1.5,
+    build: () => customRule({ // rejected by the engine when no word has a nasal + voiced stop
+      id: 'prenasalization', family: 'assimilation', name: 'Nasal + voiced stop become prenasalized stops',
+      desc: 'A nasal and a following voiced stop merge into one prenasalized consonant, ᵐb ⁿd ᵑg (as in Fijian, Proto-Oceanic and many Bantu languages).',
+      notation: 'N + D > ᴺD',
+      applyWord: w => {
+        let ch = false; const o = [];
+        for (let i = 0; i < w.length; i++) {
+          const s = w[i], n = w[i + 1];
+          if (isC(s) && s.manner === 'nasal' && !s.syl && isC(n) && n.manner === 'stop' && n.voice && !n.prenas) { const p = clone(n); p.prenas = true; o.push(p); i++; ch = true; continue; }
+          o.push(s);
+        }
+        return ch ? o : w;
+      },
+    }),
+  },
+
+  // ===== Common changes the catalog lacked, found by counting Index Diachronica (2026-11-30) =====
+  {
+    id: 'raising', family: 'vowel', weight: 2.5,
+    build: (L, rng) => {
+      const mids = L.inv.filter(x => isV(x) && (x.h === 1 || x.h === 2) && x.b !== 'c');
+      if (!mids.length) return null;
+      const lng = rng() < 0.5 && mids.some(x => x.long);
+      const pickLong = lng ? s => !!s.long : s => !s.long;
+      return segRule({
+        id: 'raising', family: 'vowel', name: `${lng ? 'Long m' : 'M'}id vowels rise`, desc: `${lng ? 'Long m' : 'M'}id vowels move up one step: e o > i u, ɛ ɔ > e o (as in Modern Greek, Ancient Greek ē > ī).`,
+        target: s => isV(s) && (s.h === 1 || s.h === 2) && s.b !== 'c' && pickLong(s), change: s => { s.h -= 1; return s; }, env: E.any,
+      });
+    },
+  },
+  {
+    id: 'lowering', family: 'vowel', weight: 1.5,
+    build: (L) => L.inv.some(x => isV(x) && x.h === 1 && x.b !== 'c') && segRule({
+      id: 'lowering', family: 'vowel', name: 'e o open to ɛ ɔ', desc: 'Close-mid vowels open up (as in many Romance and Slavic varieties).',
+      target: s => isV(s) && s.h === 1 && s.b !== 'c', change: s => { s.h = 2; return s; }, env: E.any,
+    }),
+  },
+  {
+    id: 'backing', family: 'vowel', weight: 1,
+    build: (L) => L.inv.some(x => isV(x) && x.b === 'c' && x.h >= 2) && segRule({
+      id: 'backing', family: 'vowel', name: 'a moves back to ɑ', desc: 'The low central vowel moves back (as in British English bath, Hungarian a).',
+      target: s => isV(s) && s.b === 'c' && s.h === 3, change: s => { s.b = 'b'; return s; }, env: E.any,
+    }),
+  },
+  {
+    // the commonest kind of loss in the data: a consonant between vowels weakens to nothing
+    id: 'intervocalic-loss', family: 'lenition', weight: 3,
+    build: (L, rng) => {
+      const classes = [['voiced stops and fricatives', s => isObs(s) && s.voice && s.manner !== 'affr'], ['g ɣ', s => isC(s) && s.place === 'vel' && s.voice && (s.manner === 'stop' || s.manner === 'fric')], ['h', s => isC(s) && s.place === 'glot'], ['w j', s => Ph.isGlide(s)], ['d ð', s => isC(s) && (s.place === 'dent' || s.place === 'alv') && s.voice && (s.manner === 'stop' || s.manner === 'fric')]];
+      const opts = classes.filter(([, p]) => L.inv.some(p));
+      if (!opts.length) return null;
+      const [nm, pred] = pick(rng, opts);
+      return segRule({ id: 'intervocalic-loss', family: 'lenition', name: `Loss of ${nm} between vowels`, desc: `${nm} disappear between vowels (as Latin -d- and -g- in Spanish and French, Greek *s and *j).`, target: pred, change: () => null, env: E.VV, envText: 'V_V' });
+    },
+  },
+  {
+    id: 'fortition', family: 'fortition', weight: 1.5,
+    build: (L) => L.inv.some(x => isC(x) && x.manner === 'fric' && x.voice && x.place !== 'glot') && segRule({
+      id: 'fortition', family: 'fortition', name: 'Voiced fricatives harden to stops', desc: 'β ð ɣ (and v z) become stops b d g at the start of a word (as in Spanish and Modern Greek after nasals, and in many Austronesian languages).',
+      target: s => isC(s) && s.manner === 'fric' && s.voice && ['lab', 'labdent', 'dent', 'vel', 'pal'].includes(s.place),
+      change: s => { s.manner = 'stop'; if (s.place === 'labdent') s.place = 'lab'; if (s.place === 'dent') s.place = 'alv'; return s; }, env: E.initial, envText: '#_',
+    }),
+  },
+  {
+    id: 'devoicing', family: 'erosion', weight: 1.5,
+    build: (L) => L.inv.some(x => isObs(x) && x.voice) && segRule({
+      id: 'devoicing', family: 'erosion', name: 'Voiced stops lose voicing next to voiceless sounds', desc: 'A voiced obstruent becomes voiceless before a voiceless consonant (regressive assimilation, as in Russian and Dutch).',
+      target: s => isObs(s) && s.voice, change: s => { s.voice = false; return s; }, env: (w, i) => isObs(w[i + 1]) && !w[i + 1].voice, envText: '_[−voice]',
+    }),
+  },
+
   // ===== Prosody =====
   {
     id: 'stress-shift', family: 'prosody', weight: 1.5,

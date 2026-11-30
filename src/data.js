@@ -21,10 +21,16 @@ const FIELDS = {
   material:  { stab: 0.50, borrow: 0.35, label: 'Farming and household' },
   society:   { stab: 0.45, borrow: 0.40, label: 'Society and belief' },
   culture:   { stab: 0.30, borrow: 0.75, label: 'Trade, technology, institutions' },
+  // fields added with the NorthEuraLex meanings (heuristic values, like the rest)
+  mind:      { stab: 0.55, borrow: 0.15, label: 'Thought, feeling and speech' },
+  abstract:  { stab: 0.50, borrow: 0.15, label: 'Shapes, places and amounts' },
+  time:      { stab: 0.60, borrow: 0.20, label: 'Time' },
+  function:  { stab: 0.60, borrow: 0.12, label: 'Adverbs, prepositions and conjunctions' },
 };
 
 // gloss: [field, stability override?]
-const MEANINGS = {
+// The hand-made core list. The full list (MEANINGS, below) adds every NorthEuraLex concept.
+const BASE_MEANINGS = {
   I: ['grammar'], you: ['grammar'], we: ['grammar'], who: ['grammar'], what: ['grammar'], not: ['grammar'], all: ['grammar', 0.8],
   one: ['number'], two: ['number'], three: ['number'], four: ['number'], five: ['number'], six: ['number'], seven: ['number'], eight: ['number'], nine: ['number'], ten: ['number'], hundred: ['number', 0.6],
   head: ['body', 0.7], ear: ['body'], eye: ['body'], nose: ['body'], mouth: ['body', 0.7], tooth: ['body'], tongue: ['body'], foot: ['body'], knee: ['body'], hand: ['body', 0.7], heart: ['body'], liver: ['body'], blood: ['body'], bone: ['body'], skin: ['body', 0.6], meat: ['body', 0.6], horn: ['body'], tear: ['body'],
@@ -378,4 +384,48 @@ const PRESETS = {
   latin: { name: 'Classical Latin', short: 'Latin', text: LATIN, stress: 'free' },
 };
 
-if (typeof module !== 'undefined') module.exports = { FIELDS, MEANINGS, PATHWAYS, COMPOUNDS, PRESETS }; else window.PaniniData = { FIELDS, MEANINGS, PATHWAYS, COMPOUNDS, PRESETS };
+// ---------- the full meaning list and the starting-language catalog ----------
+const LEX = (typeof module !== 'undefined') ? (() => { try { return require('./lexdata.js'); } catch (_) { return null; } })() : window.PaniniLexData;
+const GRD = (typeof module !== 'undefined') ? (() => { try { return require('./grammardata.js'); } catch (_) { return null; } })() : window.PaniniGrammarData;
+const ANC = (typeof module !== 'undefined') ? (() => { try { return require('./lexdata-ancient.js'); } catch (_) { return null; } })() : window.PaniniAncient;
+const MEANINGS = Object.assign({}, BASE_MEANINGS);
+const POS = {}; // part of speech for NorthEuraLex meanings (N, V, A, ADV, PRP, PRN, CNJ, NUM ...)
+if (LEX) for (const [k, field, pos] of LEX.NEW_MEANINGS) { MEANINGS[k] = [field]; POS[k] = pos; }
+
+// Every starting language. Modern ones come from NorthEuraLex (word lists in data/langs/);
+// PIE is hand-made; Latin is the hand-made list with NorthEuraLex filling the meanings it lacks.
+const LANGUAGES = [
+  { id: 'pie', name: 'Proto-Indo-European', family: 'Indo-European', sub: 'reconstructed, about 4500 BCE', emblem: 'pie', extinct: true, n: PIE.split('\n').length },
+  ...((LEX && LEX.LANGUAGES) || []).map(l => l.id === 'lat' ? Object.assign({}, l, { name: 'Latin (Classical)', sub: 'Italic, 1st century BCE', emblem: 'latin', extinct: true }) : l),
+  ...((ANC && ANC.ANCIENT) || []),
+];
+if (!LANGUAGES.some(l => l.id === 'lat')) LANGUAGES.push({ id: 'lat', name: 'Latin (Classical)', family: 'Indo-European', sub: 'Italic', emblem: 'latin', extinct: true, n: LATIN.split('\n').length });
+
+const linesToMap = text => new Map(text.split('\n').map(l => l.split(' = ')).filter(x => x.length === 2).map(([g, f]) => [g.trim(), f.trim()]));
+// Returns { name, short, text, stress } for a catalog id, loading its word list if needed.
+function loadLanguage(id, cb) {
+  const meta = LANGUAGES.find(l => l.id === id);
+  if (!meta) { cb(new Error('Unknown language ' + id)); return; }
+  const finish = nel => {
+    let text = nel || '', stress = meta.stress;
+    if (id === 'pie') { text = PIE; stress = 'free'; }
+    if (id === 'lat') { const m = linesToMap(text); for (const [g, f] of linesToMap(LATIN)) m.set(g, f); text = [...m].map(([g, f]) => `${g} = ${f}`).join('\n'); stress = 'free'; }
+    cb(null, { name: meta.name, short: meta.name.replace(/ \(.*\)$/, ''), text, stress, grammar: (GRD && GRD.GRAMMARS[id]) || null });
+  };
+  if (id === 'pie') { finish(''); return; }
+  const store = (typeof window !== 'undefined' ? window : globalThis).PaniniLangData || {};
+  if (store[id] != null) { finish(store[id]); return; }
+  if (typeof module !== 'undefined' && typeof require !== 'undefined') {
+    try { require('../data/langs/' + id + '.js'); finish(globalThis.PaniniLangData[id]); }
+    catch (err) { if (id === 'lat') finish(''); else cb(err); }
+    return;
+  }
+  const s = document.createElement('script');
+  s.src = 'data/langs/' + id + '.js';
+  s.onload = () => finish((window.PaniniLangData || {})[id] || '');
+  s.onerror = () => id === 'lat' ? finish('') : cb(new Error('Could not load the word list for ' + meta.name));
+  document.head.appendChild(s);
+}
+
+const EXPORTS = { FIELDS, BASE_MEANINGS, MEANINGS, POS, PATHWAYS, COMPOUNDS, PRESETS, LANGUAGES, loadLanguage };
+if (typeof module !== 'undefined') module.exports = EXPORTS; else window.PaniniData = EXPORTS;
