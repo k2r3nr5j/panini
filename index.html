@@ -4363,7 +4363,7 @@ if (typeof module !== 'undefined') module.exports = API; else window.PaniniSpeec
       const tip = !l.children.length;
       if (!tip && l.id !== 0 && g.x(l.end) - g.x(l.born) < 44) return '';
       const x = tip ? g.x(l.end) + (l.endType === 'extinct' ? 18 : 8) : (g.x(l.born) + g.x(l.end)) / 2;
-      const cls = `lbl ${tip ? 'tip' : 'inner'}${l.endType === 'extinct' ? ' dead' : ''}${st.phase === 'explore' && l.id === st.sel ? ' sel' : ''}`;
+      const cls = `lbl ${tip ? 'tip' : 'inner'}${l.endType === 'extinct' ? ' dead' : ''}${st.phase === 'explore' && st.evo && l.id === st.evo ? ' sel' : ''}`;
       const rootStyle = l.id === 0 && !tip ? `left:${g.x(0) + 2}px;transform:translateY(-135%)` : `left:${x}px`;
       return `<span class="${cls}" data-id="${l.id}" style="${rootStyle};top:${g.y(l.y)}px"${editable ? ' contenteditable="true" spellcheck="false"' : ''}>${esc(l.name)}</span>`;
     }).join('');
@@ -4371,7 +4371,7 @@ if (typeof module !== 'undefined') module.exports = API; else window.PaniniSpeec
       el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
       el.addEventListener('blur', () => { const v = el.textContent.trim(); const l = L(+el.dataset.id); if (v) l.name = v; else el.textContent = l.name; if (l.id === 0) $('tTitle').textContent = `The ${l.name} family`; });
     });
-    if (st.phase === 'explore' && !st.editing) $('labels').querySelectorAll('.lbl').forEach(el => { el.style.cursor = 'pointer'; el.addEventListener('click', () => { const l = L(+el.dataset.id); st.sel = l.id; st.evo = l.id; if (!visibleAt(l, st.gen)) st.gen = l.end; renderExplore(); }); });
+    if (st.phase === 'explore' && !st.editing) $('labels').querySelectorAll('.lbl').forEach(el => { el.style.cursor = 'pointer'; el.addEventListener('click', () => { const l = L(+el.dataset.id); st.sel = l.id; st.evo = st.evo === l.id ? 0 : l.id; if (!visibleAt(l, st.gen)) st.gen = l.end; renderExplore(); }); });
   }
   window.addEventListener('resize', () => { if (R && !$('v-tree').hidden && st.phase !== 'grow') renderTree(); });
 
@@ -4384,7 +4384,7 @@ if (typeof module !== 'undefined') module.exports = API; else window.PaniniSpeec
     if (!$('moreGo') || !R) return;
     if (st.evo == null) st.evo = 0;
     const ids = livingUnder(st.evo);
-    $('moreWho').textContent = st.evo === 0 ? `the ${L(0).name} family` : L(st.evo).name;
+    $('moreWho').textContent = L(st.evo).name;
     $('moreGo').disabled = !ids.length; $('moreGo').title = ids.length ? '' : 'Nothing in this branch is still spoken';
   }
   function keepEvolving(evoId) {
@@ -4417,7 +4417,7 @@ if (typeof module !== 'undefined') module.exports = API; else window.PaniniSpeec
     const px = ev.clientX - b.left, py = ev.clientY - b.top;
     const gen = Math.max(0, Math.min(R.centuries, Math.round((px - g.padL) / (g.W - g.padL - g.padR) * R.centuries)));
     let best = null, bd = 1e9; for (const l of aliveAt(gen)) { const d = Math.abs(g.y(l.y) - py); if (d < bd) { bd = d; best = l; } }
-    st.gen = gen; if (best) { st.sel = best.id; st.evo = best.id; } renderExplore();
+    st.gen = gen; if (best) { st.evo = st.evo === best.id && st.sel === best.id ? 0 : best.id; st.sel = best.id; } renderExplore();
   });
   const ORIGIN = { inherited: 'inherited', loan: 'borrowed', derived: 'derived', shift: 'meaning shift', compound: 'compound', coined: 'new word' };
   function renderExplore() {

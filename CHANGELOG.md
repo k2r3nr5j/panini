@@ -72,7 +72,7 @@ All notable changes to Panini, newest first. Dates are when the change was pushe
 - **Pure Brownian motion is now the default** for rate clocks (θ = 0). The pull back to the average is still in More settings. A check with English as the start found the change makes little difference to how far languages drift (see MODELS.md 7.1).
 
 ### Keep evolving
-- **Grow a finished family further.** On the explore screen, "Keep evolving" grows the branch you picked for the number of centuries you choose. It starts on the whole family; click an ancestor or a tip on the tree to grow just that branch's living languages. The new growth animates, starting close on the branches that grow and widening to the whole tree. Branches left out stay as they were and still appear in word comparisons.
+- **Grow a finished family further.** On the explore screen, "Keep evolving" grows the branch you picked for the number of centuries you choose. It starts on the whole family (named after its root, e.g. "English"). Click an ancestor or a tip to grow just that branch's living languages; click it again to go back to the whole tree while staying on that language's page. The new growth animates, starting close on the branches that grow and widening to the whole tree. Branches left out stay as they were and still appear in word comparisons.
 
 ### Number of languages
 - **"Exactly N" is the default**, so asking for 10 gives 10.
