@@ -372,6 +372,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
   <div class="treectl" id="tCtl"></div>
   <div id="status"></div>
   <div class="explore" id="explore" hidden>
+    <div id="langHead"></div>
     <div id="sentPanel"></div>
     <div id="langPanel"></div>
     <div id="wordPanel"></div>
@@ -4463,8 +4464,9 @@ if (typeof module !== 'undefined') module.exports = API; else window.PaniniSpeec
     const sn = snapAt(l, st.gen);
     $('tCounter').textContent = `Showing century ${st.gen} · about ${(st.gen * 100).toLocaleString()} years after ${L(0).name}`;
     const total = Object.values(sn.comp).reduce((a, b) => a + b, 0) || 1;
-    let h = `<h3>${esc(l.name)}</h3><div class="meta"><span>${l.id === 0 ? 'The ancestor of the family' : `Split from ${esc(L(l.parent).name)} in century ${l.born}`}</span><span>${l.endType === 'extinct' ? `Died out in century ${l.end}` : l.endType === 'split' ? `Split in century ${l.end}` : 'Still spoken'}</span><span>${Math.round(100 * sn.comp.inherited / total)}% inherited words</span><span>changing at ×${sn.rates.sound.toFixed(1)} the average rate</span></div>
-      <div class="tabs" role="tablist">${[['words', 'Words'], ['laws', 'Sound laws'], ['sounds', 'Sounds'], ['grammar', 'Grammar']].map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${st.tab === k}">${t}</button>`).join('')}</div>`;
+    // the language's name and facts sit above the sentence box
+    $('langHead').innerHTML = `<h3>${esc(l.name)}</h3><div class="meta"><span>${l.id === 0 ? 'The ancestor of the family' : `Split from ${esc(L(l.parent).name)} in century ${l.born}`}</span><span>${l.endType === 'extinct' ? `Died out in century ${l.end}` : l.endType === 'split' ? `Split in century ${l.end}` : 'Still spoken'}</span><span>${Math.round(100 * sn.comp.inherited / total)}% inherited words</span><span>changing at ×${sn.rates.sound.toFixed(1)} the average rate</span></div>`;
+    let h = `<div class="tabs" role="tablist">${[['words', 'Words'], ['laws', 'Sound laws'], ['sounds', 'Sounds'], ['grammar', 'Grammar']].map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${st.tab === k}">${t}</button>`).join('')}</div>`;
     if (st.tab === 'words') {
       const root = L(0).snaps[0].words;
       const ws = Object.entries(sn.words).filter(([g]) => !Gram.isMarker(g)); // grammatical markers live in the Grammar tab

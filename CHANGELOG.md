@@ -41,7 +41,7 @@ All notable changes to Panini, newest first. Dates are when the change was pushe
 
 ### Explore screen
 - **No naming step after the animation:** the tree goes straight to the explore screen. Names are edited only through the pen icon at the end of the "Keep evolving" row.
-- **New order:** the sentence box first, then the language's words, then one word across the family and its history. The Grammar tab comes last.
+- **New order:** the language's name and facts, then the sentence box, then its words, then one word across the family and its history. The Grammar tab comes last.
 
 ### Diminutives evolve
 - The diminutive suffix is now part of the language's lexicon. It goes through the same sound changes as everything else, and is now and then replaced by a new one, as Latin -ulus gave way to -ittus. It shows in the Grammar tab.
