@@ -45,7 +45,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .link { background: none; border: 0; padding: 0; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .muted { color: var(--muted); }
 .hint { color: var(--muted); font-size: 13px; margin: 0; }
-.more-ctl { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.more-ctl { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; flex: 1 1 100%; }
+.more-ctl #toName { margin-left: auto; } /* the pen sits at the end of the row */
 .keep { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
 .keep input[type=number] { width: 56px; padding: 4px 6px; }
 .keep .chk { display: inline-flex; gap: 4px; align-items: center; }
@@ -935,7 +936,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
   function startExplore() {
     st.editing = false;
     st.phase = 'explore'; st.gen = R.centuries;
-    $('tCtl').innerHTML = `<span class="hint">Click the tree to pick a language and a moment in time. Pick a word to compare it across the family.</span><span class="more-ctl"><button class="iconbtn pen" id="toName" type="button" aria-pressed="false" aria-label="Edit names" title="Edit names"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z M13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button><span class="keep"><button class="btn small solid" id="moreGo" type="button">Keep evolving</button><span id="moreWho"></span> for <input type="number" id="moreC" min="1" max="50" value="10" aria-label="Centuries"> centuries</span></span>`;
+    $('tCtl').innerHTML = `<span class="hint">Click the tree to pick a language and a moment in time. Pick a word to compare it across the family.</span><span class="more-ctl"><span class="keep"><button class="btn small solid" id="moreGo" type="button">Keep evolving</button><span id="moreWho"></span> for <input type="number" id="moreC" min="1" max="50" value="10" aria-label="Centuries"> centuries</span><button class="iconbtn pen" id="toName" type="button" aria-pressed="false" aria-label="Edit names" title="Edit names"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z M13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button></span>`;
     $('toName').addEventListener('click', () => { st.editing = !st.editing; $('toName').setAttribute('aria-pressed', String(st.editing)); if (st.editing) renderTree(); else renderExplore(); });
     $('moreGo').addEventListener('click', () => keepEvolving(st.evo));
     syncMoreOne();

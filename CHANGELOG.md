@@ -40,7 +40,7 @@ All notable changes to Panini, newest first. Dates are when the change was pushe
 - They fire in any language that has the right sounds.
 
 ### Explore screen
-- **No naming step after the animation:** the tree goes straight to the explore screen. Names are edited only through the pen icon next to "Keep evolving".
+- **No naming step after the animation:** the tree goes straight to the explore screen. Names are edited only through the pen icon at the end of the "Keep evolving" row.
 - **New order:** the sentence box first, then the language's words, then one word across the family and its history. The Grammar tab comes last.
 
 ### Diminutives evolve
