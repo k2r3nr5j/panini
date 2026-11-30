@@ -387,6 +387,7 @@ const PRESETS = {
 // ---------- the full meaning list and the starting-language catalog ----------
 const LEX = (typeof module !== 'undefined') ? (() => { try { return require('./lexdata.js'); } catch (_) { return null; } })() : window.PaniniLexData;
 const GRD = (typeof module !== 'undefined') ? (() => { try { return require('./grammardata.js'); } catch (_) { return null; } })() : window.PaniniGrammarData;
+const PIEN = (typeof module !== 'undefined') ? (() => { try { return require('./lexdata-pie.js').PIE_WORDS; } catch (_) { return null; } })() : (window.PaniniPie || {}).PIE_WORDS;
 const ANC = (typeof module !== 'undefined') ? (() => { try { return require('./lexdata-ancient.js'); } catch (_) { return null; } })() : window.PaniniAncient;
 const MEANINGS = Object.assign({}, BASE_MEANINGS);
 const POS = {}; // part of speech for NorthEuraLex meanings (N, V, A, ADV, PRP, PRN, CNJ, NUM ...)
@@ -395,7 +396,7 @@ if (LEX) for (const [k, field, pos] of LEX.NEW_MEANINGS) { MEANINGS[k] = [field]
 // Every starting language. Modern ones come from NorthEuraLex (word lists in data/langs/);
 // PIE is hand-made; Latin is the hand-made list with NorthEuraLex filling the meanings it lacks.
 const LANGUAGES = [
-  { id: 'pie', name: 'Proto-Indo-European', family: 'Indo-European', sub: 'reconstructed, about 4500 BCE', emblem: 'pie', extinct: true, n: PIE.split('\n').length },
+  { id: 'pie', name: 'Proto-Indo-European', family: 'Indo-European', sub: 'reconstructed, about 4500 BCE', emblem: 'pie', extinct: true, n: PIEN || PIE.split('\n').length },
   ...((LEX && LEX.LANGUAGES) || []).map(l => l.id === 'lat' ? Object.assign({}, l, { name: 'Latin (Classical)', sub: 'Italic, 1st century BCE', emblem: 'latin', extinct: true }) : l),
   ...((ANC && ANC.ANCIENT) || []),
 ];
@@ -408,22 +409,21 @@ function loadLanguage(id, cb) {
   if (!meta) { cb(new Error('Unknown language ' + id)); return; }
   const finish = nel => {
     let text = nel || '', stress = meta.stress;
-    if (id === 'pie') { text = PIE; stress = 'free'; }
+    if (id === 'pie') { const m = linesToMap(text); for (const [g, f] of linesToMap(PIE)) m.set(g, f); text = [...m].map(([g, f]) => `${g} = ${f}`).join('\n'); stress = 'free'; } // hand-made list + Wiktionary
     if (id === 'lat') { const m = linesToMap(text); for (const [g, f] of linesToMap(LATIN)) m.set(g, f); text = [...m].map(([g, f]) => `${g} = ${f}`).join('\n'); stress = 'free'; }
     cb(null, { name: meta.name, short: meta.name.replace(/ \(.*\)$/, ''), text, stress, grammar: (GRD && GRD.GRAMMARS[id]) || null });
   };
-  if (id === 'pie') { finish(''); return; }
   const store = (typeof window !== 'undefined' ? window : globalThis).PaniniLangData || {};
   if (store[id] != null) { finish(store[id]); return; }
   if (typeof module !== 'undefined' && typeof require !== 'undefined') {
     try { require('../data/langs/' + id + '.js'); finish(globalThis.PaniniLangData[id]); }
-    catch (err) { if (id === 'lat') finish(''); else cb(err); }
+    catch (err) { if (id === 'lat' || id === 'pie') finish(''); else cb(err); }
     return;
   }
   const s = document.createElement('script');
   s.src = 'data/langs/' + id + '.js';
   s.onload = () => finish((window.PaniniLangData || {})[id] || '');
-  s.onerror = () => id === 'lat' ? finish('') : cb(new Error('Could not load the word list for ' + meta.name));
+  s.onerror = () => id === 'lat' || id === 'pie' ? finish('') : cb(new Error('Could not load the word list for ' + meta.name));
   document.head.appendChild(s);
 }
 

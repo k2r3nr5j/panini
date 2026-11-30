@@ -11,7 +11,7 @@ What's done, and what's left, in rough order. Details of everything done are in 
 3. **Wider sound change catalog.** Fourteen new change types: the eight planned ones (mergers, metathesis, added final vowels, height harmony, p > f > h, Polynesian k > ʔ, retroflexion, prenasalized stops) and six the data showed were missing.
 4. **Data-driven templates, first part.** Sound change profiles counted from Index Diachronica, for all languages, 31 families and 105 starting languages. Each run draws its own mix around the profile, with a strictness setting and follow-on boosts.
 
-Also done: keep evolving a finished family (whole or one branch), Exactly N by default with Randomize, pure Brownian motion by default, word origins, evolving diminutives, one audio player with pause.
+Also done: PIE grown to 346 words from Wiktionary, keep evolving a finished family (whole or one branch), Exactly N by default with Randomize, pure Brownian motion by default, word origins, evolving diminutives, one audio player with pause.
 
 ---
 

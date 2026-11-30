@@ -66,6 +66,10 @@ Converted by `tools/import-ancient.js`, with the same simplifications as NorthEu
 - **License:** the derived counts in `src/changedata.js` are shared under the same CC BY-NC-SA 3.0 license, so that file is **non-commercial**. The rest of Panini stays GPL-3.0-or-later.
 - **Panini's own work:** the classification, and how counts become profiles and follow-on boosts. Index Diachronica itself says its lists, mostly gathered from published sources and Wikipedia, are not guaranteed complete or correct.
 
+### 2.4c Wiktionary (CC BY-SA 4.0)
+Proto-Indo-European reconstructions from English Wiktionary, in kaikki.org's machine-readable extract (https://kaikki.org/dictionary/Proto-Indo-European/).
+- **Taken:** about 220 reconstructed words, for meanings the hand-made PIE list lacks (`data/langs/pie.js`, which is CC BY-SA 4.0 as a result).
+
 ### 2.5 WALS (CC-BY 4.0)
 Dryer, M. S., & Haspelmath, M. (eds.) (2013). *The World Atlas of Language Structures Online*. Data: https://github.com/cldf-datasets/wals.
 - **Taken:** 16 feature values per language, giving the starting grammar of 105 starting languages (`tools/import-wals.js` → `src/grammardata.js`), and the word-order frequencies used for invented languages.

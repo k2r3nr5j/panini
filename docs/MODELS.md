@@ -322,7 +322,7 @@ When eSpeak silently switches to English because the text isn't in the selected 
 
 - **The picker.** It lists 151 starting languages, plus an invented one and "Surprise me", which picks one of the real ones at random:
   - **107 from NorthEuraLex** (Dellert et al. 2020): every language in the database, from English and Japanese to Ket and Ainu. Each has about 1,000 concepts.
-  - **Proto-Indo-European**, from Panini's hand-made list (about 125 reconstructions).
+  - **Proto-Indo-European:** Panini's hand-made list (about 125 reconstructions) plus about 220 more from English Wiktionary (via kaikki.org, CC BY-SA 4.0), matched by the first senses of their English gloss (`tools/import-wiktionary-pie.js`). Bare roots and suffixes are skipped, and the hand-made form wins where both exist.
   - **Latin** is NorthEuraLex's Latin, with the hand-made Latin list taking precedence where both have a word.
 - **43 ancient, medieval and reconstructed languages** from three CLDF datasets (all CC-BY 4.0):
   - **IE-CoR** (Heggarty et al. 2023): 36 historical Indo-European languages with about 100–170 meanings each, including Hittite, Vedic Sanskrit, Ancient and Koine Greek, Gothic, Old English, Old Norse, Old High German, Old Irish, Old Church Slavonic, Avestan, Tocharian A and B, Classical Armenian, Pali, Sogdian and Old Spanish. Varieties with fewer than 60 usable words are left out (Mycenaean, Old Persian, Old Welsh, Bactrian). Meanings are matched through Concepticon IDs.

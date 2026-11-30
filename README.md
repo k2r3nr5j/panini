@@ -65,7 +65,7 @@ This is a toy model. Its grammar is shallow: word order and grammatical markers 
 
 ## License
 
-GPL-3.0-or-later (see `LICENSE`), because Panini bundles eSpeak NG. The exception is `src/changedata.js`, counts derived from Index Diachronica, which is CC BY-NC-SA 3.0 (non-commercial). Parts adapted from conlang are MIT-licensed, which is compatible.
+GPL-3.0-or-later (see `LICENSE`), because Panini bundles eSpeak NG. The exceptions: `src/changedata.js` (counts derived from Index Diachronica) is CC BY-NC-SA 3.0 (non-commercial), and `data/langs/pie.js` (part Wiktionary) is CC BY-SA 4.0. Parts adapted from conlang are MIT-licensed, which is compatible.
 
 ## Credits
 

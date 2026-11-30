@@ -39,6 +39,9 @@ All notable changes to Panini, newest first. Dates are when the change was pushe
   - prenasalized stops (ᵐb ⁿd ᵑg), a new kind of consonant
 - They fire in any language that has the right sounds.
 
+### Proto-Indo-European
+- **About 220 more PIE words** from English Wiktionary's reconstructions (CC BY-SA 4.0), for 346 in all. The hand-made forms still take precedence.
+
 ### Explore screen
 - **No naming step after the animation:** the tree goes straight to the explore screen. Names are edited only through the pen icon at the end of the "Keep evolving" row.
 - **New order:** the language's name and facts, then the sentence box, then its words, then one word across the family and its history. The Grammar tab comes last.
