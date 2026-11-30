@@ -91,7 +91,7 @@ These are **approximations**, not reproductions. None of the values below were c
 - **Drift:** parallel change in related languages, Sapir (1921), *Language*. Modeled here as inherited tendencies.
 - **Contact typology:** borrowing versus shift-induced interference, Thomason & Kaufman (1988).
 - **The family tree as a model,** August Schleicher (1853). **The wave model** (Schmidt 1872) is named in the limits as what Panini doesn't do.
-- **Birth–death processes for phylogenies:** Kendall (1948); Nee, May & Harvey (1994). Conditioning on survival and on the number of surviving lineages is standard practice in this literature. Panini implements it by simple rejection sampling.
+- **Birth–death processes for phylogenies:** Kendall (1948); Nee, May & Harvey (1994). The "about N languages" mode uses Kendall's result that the surviving count is geometric, with its closed-form mean, but calibrates λ by simulation because Panini's whole-century steps don't match the continuous-time formula. Tightening the spread with a negative binomial (gamma–Poisson) target is Panini's own device, not a published model. Conditioning on survival and on the number of surviving lineages is standard practice in this literature. Panini implements it by simple rejection sampling.
 - **Relaxed molecular clocks:**
   - autocorrelated lognormal: Thorne, Kishino & Painter (1998)
   - uncorrelated lognormal: Drummond et al. (2006)

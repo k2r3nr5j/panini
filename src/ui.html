@@ -1,5 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>try { if (localStorage.getItem("panini.theme") === "dark") document.documentElement.setAttribute("data-theme", "dark"); } catch (e) {}</script>
 <title>Panini</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script>
@@ -20,9 +21,6 @@ window.addEventListener("error", function (e) { var b = document.getElementById(
   --f-ui: "Archivo", "Helvetica Neue", Arial, sans-serif;
   --f-ipa: "Gentium Book Plus", "Charis SIL", "Doulos SIL", "Noto Serif", Georgia, serif;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #0b0b0b; --ink: #f3f3f3; --muted: #a6a6a6; --faint: #6c6c6c; --line: #262626; --soft: #161616;
-  --slow: #5b93f0; --mid: #777777; --fast: #f0594d; color-scheme: dark; } }
 :root[data-theme="dark"] {
   --bg: #0b0b0b; --ink: #f3f3f3; --muted: #a6a6a6; --faint: #6c6c6c; --line: #262626; --soft: #161616;
   --slow: #5b93f0; --mid: #777777; --fast: #f0594d; color-scheme: dark; }
@@ -55,8 +53,13 @@ input:focus, select:focus, textarea:focus { border-color: var(--ink); outline: n
 #home h1 { display: flex; align-items: center; gap: 0.14em; }
 .logo { height: 0.86em; width: auto; flex: none; transform: translateY(0.04em); }
 
+/* theme switch */
+.homebar { display: flex; justify-content: flex-end; }
+.iconbtn { width: 40px; height: 40px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 50%; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.iconbtn:hover { border-color: var(--ink); }
+.iconbtn svg { width: 18px; height: 18px; }
 /* home */
-#home { display: flex; flex-direction: column; justify-content: center; min-height: calc(100vh - 84px); }
+#home { display: flex; flex-direction: column; justify-content: center; min-height: calc(100vh - 140px); }
 #home h1 { font-weight: 900; font-size: clamp(4.5rem, 17vw, 12rem); line-height: 0.85; letter-spacing: -0.055em; margin: 0 0 18px; }
 #home .lede { font-size: clamp(1.05rem, 2.2vw, 1.35rem); max-width: 34ch; margin: 0 0 40px; }
 .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 760px; }
@@ -100,6 +103,14 @@ input:focus, select:focus, textarea:focus { border-color: var(--ink); outline: n
 .key:hover { border-color: var(--ink); }
 .key.pl { background: var(--ink); color: var(--bg); }
 
+.own { margin-top: 26px; border-top: 1.5px solid var(--line); padding-top: 14px; }
+.own .hint { margin: 8px 0; }
+.ownrow { display: grid; grid-template-columns: 1.2fr 1fr 1.2fr auto; gap: 10px; align-items: end; }
+@media (max-width: 640px) { .ownrow { grid-template-columns: 1fr 1fr; } }
+.wl { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.wl input, .wl select { width: 100%; }
+.ownitem { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.ownitem .x { margin-left: auto; }
 /* list */
 textarea#lText { width: 100%; min-height: 320px; font-family: var(--f-ipa); font-size: 17px; line-height: 1.5; }
 .row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
@@ -181,8 +192,9 @@ details.more summary { cursor: pointer; font-weight: 600; }
 
 <!-- HOME -->
 <section id="v-home" class="wrap">
+  <div class="homebar"><button class="iconbtn" id="themeIcon" type="button"></button></div>
   <div id="home">
-    <h1><svg class="logo" viewBox="0 18 152 102" aria-hidden="true" focusable="false"><polygon points="18,116 40,110 122,22 100,28" fill="currentColor"/><g fill="currentColor" stroke="var(--bg)" stroke-width="3" paint-order="stroke" stroke-linejoin="round"><polygon points="4,60 140,36 140,44 4,68"/><polygon points="4,60 140,36 148,23 12,47"/></g><g fill="none" stroke="var(--bg)" stroke-width="1.6" stroke-linejoin="round"><polyline points="11.0,56.4 26.3,46.8 31.9,52.8 47.1,43.1 52.7,49.1 68.0,39.4 73.6,45.4 88.8,35.8 94.5,41.7 109.7,32.1 115.3,38.0 130.5,28.4 136.2,34.4"/><polyline points="15.8,48.6 21.5,54.6 36.7,45.0 42.3,50.9 57.5,41.3 63.2,47.2 78.4,37.6 84.0,43.6 99.3,33.9 104.9,39.9 120.1,30.2 125.7,36.2 141.0,26.6"/></g><polygon points="112,116 134,110 60,22 38,28" fill="currentColor" stroke="var(--bg)" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round"/></svg>Panini</h1>
+    <h1><svg class="logo" viewBox="0 18 152 102" aria-hidden="true" focusable="false"><polygon points="18,116 40,110 122,22 100,28" fill="currentColor"/><g fill="currentColor" stroke="var(--bg)" stroke-width="3" paint-order="stroke" stroke-linejoin="round"><polygon points="4,62 140,38 140,46 4,70"/><polygon points="4,62 140,38 149,21 13,45"/></g><g fill="none" stroke="var(--bg)" stroke-width="2.6" stroke-linejoin="round"><polyline points="12.3,57.9 33.6,44.0 42.9,52.5 64.2,38.6 73.5,47.1 94.8,33.2 104.1,41.7 125.4,27.8 134.7,36.3"/><polyline points="18.3,46.7 27.6,55.2 48.9,41.3 58.2,49.8 79.5,35.9 88.8,44.4 110.1,30.5 119.4,39.0 140.7,25.1"/></g><polygon points="112,116 134,110 60,22 38,28" fill="currentColor" stroke="var(--bg)" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round"/></svg>Panini</h1>
     <p class="lede">Invent the words of a language. Watch it split into a family over thousands of years.</p>
     <div class="choices">
       <button class="choice" id="goWords" type="button"><b>Word by word</b><span class="muted" id="goWordsSub">We show you a meaning, you say how it sounds in your language. Around 100 words.</span></button>
@@ -197,7 +209,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
   <div class="topbar">
     <button class="brand" data-go="home" type="button"><svg class="logo-sm" viewBox="0 14 160 108" aria-hidden="true" focusable="false"><polygon points="16,118 42,112 124,20 98,28" fill="currentColor"/><polygon points="2,62 142,34 150,20 10,46 2,62 2,72 142,44 142,34" fill="currentColor" stroke="var(--bg)" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/><polygon points="110,118 136,112 62,20 36,28" fill="currentColor" stroke="var(--bg)" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/></svg>Panini</button>
     <div class="progress"><span id="wCount">0 of 100</span><div class="bar"><i id="wBar"></i><span class="mark" id="wMark"></span></div></div>
-    <button class="btn solid small" id="wGrow" type="button" disabled>Grow my family</button>
+    <span style="display:flex;gap:14px;align-items:center"><button class="link" data-go="setup" type="button">Settings</button><button class="btn solid small" id="wGrow" type="button" disabled>Grow my family</button></span>
   </div>
   <div class="card">
     <div class="field" id="wField"></div>
@@ -217,6 +229,20 @@ details.more summary { cursor: pointer; font-weight: 600; }
       <div><button class="link" id="kbToggle" type="button">IPA keyboard</button></div>
       <div class="kb" id="kb" hidden></div>
     </div>
+    <div class="own">
+      <button class="link" id="ownToggle" type="button">+ Add a word of your own</button>
+      <div id="ownBox" hidden>
+        <p class="hint">Invent a meaning that isn't on the list, like a plant, a custom, or a word for something that only exists in your world.</p>
+        <div class="ownrow">
+          <label class="wl">Meaning <input type="text" id="ownG" placeholder="sky-whale"></label>
+          <label class="wl">Kind of word <select id="ownF"></select></label>
+          <label class="wl" id="ownSoundLbl">How it sounds <input type="text" id="ownS" spellcheck="false"></label>
+          <button class="btn solid small" id="ownAdd" type="button">Add</button>
+        </div>
+        <p class="warn" id="ownMsg"></p>
+        <div id="ownList"></div>
+      </div>
+    </div>
     <div class="navrow">
       <button class="btn small" id="wBack" type="button">← Back</button>
       <div class="r"><button class="btn small" id="wSkip" type="button">Skip</button><button class="btn solid small" id="wNext" type="button">Next →</button></div>
@@ -226,7 +252,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
 
 <!-- LIST -->
 <section id="v-list" class="narrow" hidden>
-  <div class="topbar"><button class="brand" data-go="home" type="button"><svg class="logo-sm" viewBox="0 14 160 108" aria-hidden="true" focusable="false"><polygon points="16,118 42,112 124,20 98,28" fill="currentColor"/><polygon points="2,62 142,34 150,20 10,46 2,62 2,72 142,44 142,34" fill="currentColor" stroke="var(--bg)" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/><polygon points="110,118 136,112 62,20 36,28" fill="currentColor" stroke="var(--bg)" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/></svg>Panini</button></div>
+  <div class="topbar"><button class="link" data-go="setup" type="button" style="order:2">Settings</button><button class="brand" data-go="home" type="button"><svg class="logo-sm" viewBox="0 14 160 108" aria-hidden="true" focusable="false"><polygon points="16,118 42,112 124,20 98,28" fill="currentColor"/><polygon points="2,62 142,34 150,20 10,46 2,62 2,72 142,44 142,34" fill="currentColor" stroke="var(--bg)" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/><polygon points="110,118 136,112 62,20 36,28" fill="currentColor" stroke="var(--bg)" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/></svg>Panini</button></div>
   <div class="setup"><h2>Paste your words</h2></div>
   <p class="hint" style="margin-bottom:12px">One per line, as <i>meaning = word</i>. For example: water = ahgwa.</p>
   <textarea id="lText" spellcheck="false" aria-label="Your words"></textarea>
@@ -246,7 +272,10 @@ details.more summary { cursor: pointer; font-weight: 600; }
   <h2>Grow a family</h2>
   <div class="form">
     <label>Name of your language <input type="text" id="sName" value="My language"></label>
-    <label>Languages at the end <span class="inl"><select id="nMode"><option value="exactly" selected>Exactly</option><option value="atmost">At most</option></select><input type="number" id="nLanguages" min="1" max="40" value="10" style="width:90px"></span></label>
+    <label>Languages at the end <span class="inl"><select id="nMode"><option value="about" selected>About</option><option value="exactly">Exactly</option><option value="atmost">At most</option></select><input type="number" id="nLanguages" min="1" max="40" value="10" style="width:90px"></span>
+      <span class="hint" style="font-weight:400" id="nHint">On average. Like real families, the actual number varies a lot from run to run.</span></label>
+    <label id="spreadRow">How much it varies <span class="inl" style="align-items:center"><input type="range" id="spread" min="0.15" max="1" step="0.05" value="1" style="flex:1"><output id="spreadOut" style="min-width:5.5em;font-weight:400">natural</output></span></label>
+    <label>Appearance <span class="inl"><select id="themeSel"><option value="light">Light</option><option value="dark">Dark</option></select></span></label>
     <label>How long <span class="inl"><input type="number" id="centuries" min="2" max="80" value="30" style="width:90px"><span class="muted" style="align-self:center;font-weight:400">centuries</span></span></label>
     <details class="more"><summary>More settings</summary>
       <div class="moregrid">
@@ -321,6 +350,22 @@ details.more summary { cursor: pointer; font-weight: 600; }
   const S = { words: saved.words || {}, spelled: saved.spelled || {}, lang: saved.lang || 'en-us', idx: saved.idx || 0, mode: saved.mode || 'spell', name: saved.name || 'My language', origin: saved.origin || null };
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) {} };
 
+  // ---------- theme: white by default, dark by choice ----------
+  const MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+  const SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  function setTheme(t) {
+    if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); else document.documentElement.removeAttribute('data-theme');
+    try { localStorage.setItem('panini.theme', t); } catch (_) {}
+    const dark = t === 'dark';
+    $('themeIcon').innerHTML = dark ? SUN : MOON;
+    $('themeIcon').setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode'); $('themeIcon').title = dark ? 'Light mode' : 'Dark mode';
+    $('themeSel').value = t;
+    if (typeof R !== 'undefined' && R && !$('v-tree').hidden && st.phase !== 'grow') renderTree();
+  }
+  const curTheme = () => document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  $('themeIcon').addEventListener('click', () => setTheme(curTheme() === 'dark' ? 'light' : 'dark'));
+  $('themeSel').addEventListener('change', () => setTheme($('themeSel').value));
+
   // ---------- views ----------
   const VIEWS = ['home', 'words', 'list', 'setup', 'tree'];
   function show(v) { if (v !== 'tree') stopAnim(); VIEWS.forEach(x => { $('v-' + x).hidden = x !== v; }); window.scrollTo(0, 0); if (v === 'words') renderCard(true); if (v === 'home') homeSub(); }
@@ -340,7 +385,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
   $('lLang').addEventListener('change', () => { S.lang = $('lLang').value; $('spLang').value = S.lang; persist(); });
 
   // ---------- word by word ----------
-  $('goWords').addEventListener('click', () => { if (S.origin !== 'words') { S.words = {}; S.spelled = {}; S.idx = 0; S.name = 'My language'; } S.origin = 'words'; persist(); show('words'); });
+  $('goWords').addEventListener('click', () => { if (S.origin !== 'words') { S.words = {}; S.spelled = {}; S.custom = {}; S.idx = 0; S.name = 'My language'; } S.origin = 'words'; persist(); show('words'); });
   let heardFor = null; // the typed text whose sound is currently shown
   function setMode(m) {
     S.mode = m; persist();
@@ -348,6 +393,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
     $('wIn').classList.toggle('ipa', m === 'ipa');
     $('wHelp').innerHTML = m === 'spell' ? 'Type it the way you\'d spell it. <b>Enter</b> to hear it, <b>Enter</b> again for the next word.' : 'Type IPA, or use the keyboard. <b>Enter</b> to hear it, <b>Enter</b> again for the next word.';
     renderCard(false);
+    if (typeof renderOwn === 'function' && !$('ownBox').hidden) renderOwn();
   }
   $('mSpell').addEventListener('click', () => setMode('spell'));
   $('mIpa').addEventListener('click', () => { setMode('ipa'); $('kb').hidden = false; $('wIn').focus(); });
@@ -415,6 +461,33 @@ details.more summary { cursor: pointer; font-weight: 600; }
   $('wBack').addEventListener('click', () => advance(-1));
   $('wGrow').addEventListener('click', () => goSetup());
 
+  // your own words
+  S.custom = S.custom || {};
+  $('ownF').innerHTML = Object.entries(D.FIELDS).map(([k, f]) => `<option value="${k}"${k === 'material' ? ' selected' : ''}>${esc(f.label)}</option>`).join('');
+  function renderOwn() {
+    const items = Object.keys(S.custom).filter(g => S.words[g]);
+    $('ownList').innerHTML = items.map(g => `<div class="ownitem"><b>${esc(g)}</b><span class="ipa">${esc(S.words[g])}</span>${say(S.words[g])}<span class="muted" style="font-size:12px">${esc(D.FIELDS[S.custom[g]].label)}</span><button class="link x" data-rm="${esc(g)}" type="button">Remove</button></div>`).join('');
+    $('ownList').querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => { delete S.words[b.dataset.rm]; delete S.custom[b.dataset.rm]; persist(); renderOwn(); renderCount(); }));
+    $('ownS').placeholder = S.mode === 'spell' ? 'spelled, e.g. vaalu' : 'IPA, e.g. ˈvaːlu';
+    $('ownS').classList.toggle('ipa', S.mode === 'ipa');
+  }
+  $('ownToggle').addEventListener('click', () => { $('ownBox').hidden = !$('ownBox').hidden; renderOwn(); if (!$('ownBox').hidden) $('ownG').focus(); });
+  async function addOwn() {
+    const g = $('ownG').value.trim().toLowerCase(), text = $('ownS').value.trim();
+    if (!g) { $('ownMsg').textContent = 'Give it a meaning first.'; return; }
+    if (!text) { $('ownMsg').textContent = 'Say how it sounds.'; return; }
+    let ipa = text;
+    if (S.mode === 'spell') {
+      try { const r = await Sp.textToIpa(text, S.lang); ipa = r.ipa; } catch (err) { $('ownMsg').textContent = 'Spelling needs the speech engine, which did not load here. Switch to IPA above.'; return; }
+    }
+    if (!D.MEANINGS[g]) S.custom[g] = $('ownF').value;
+    S.words[g] = ipa; persist(); renderCount(); renderOwn();
+    $('ownMsg').textContent = `Added ${g}.`; $('ownG').value = ''; $('ownS').value = ''; $('ownG').focus();
+    speak(ipa);
+  }
+  $('ownAdd').addEventListener('click', addOwn);
+  $('ownS').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addOwn(); } });
+
   // IPA keyboard
   const KB = [
     ['Stops and affricates', ['p', 'b', 't', 'd', 'ʈ', 'ɖ', 'c', 'ɟ', 'k', 'g', 'q', 'ʔ', 't͡s', 'd͡z', 't͡ʃ', 'd͡ʒ']],
@@ -473,7 +546,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
     if (!rows) return;
     const good = rows.filter(r => !r.bad && r.ipa);
     if (good.length < 5) { $('lMsg').textContent = 'Add at least 5 words (30 or more works much better).'; return; }
-    S.words = Object.fromEntries(good.map(r => [r.g, r.ipa])); S.spelled = {}; S.origin = 'list'; persist();
+    S.words = Object.fromEntries(good.map(r => [r.g, r.ipa])); S.spelled = {}; S.custom = {}; S.origin = 'list'; persist();
     goSetup();
   });
 
@@ -482,7 +555,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
     const p = b.dataset.preset;
     const spec = p === 'random' ? Sim.randomLanguage(Sim.makeRng(String(Math.random()))) : D.PRESETS[p];
     S.words = Object.fromEntries(spec.text.split('\n').map(l => l.split(' = ')).filter(x => x.length === 2).map(([g, f]) => [g.trim(), f.trim()]));
-    S.origin = p; S.spelled = {}; S.name = p === 'random' ? 'Proto-' + spec.short : spec.name; persist();
+    S.origin = p; S.spelled = {}; S.custom = {}; S.name = p === 'random' ? 'Proto-' + spec.short : spec.name; persist();
     goSetup();
   }));
 
@@ -490,6 +563,13 @@ details.more summary { cursor: pointer; font-weight: 600; }
   function goSetup() { $('sName').value = S.name; $('sMsg').textContent = ''; $('sBackWords').hidden = !(S.origin === 'words' || S.origin === 'list'); show('setup'); }
   $('sBackWords').addEventListener('click', () => show(S.origin === 'words' ? 'words' : 'list'));
   $('sName').addEventListener('input', () => { S.name = $('sName').value; persist(); });
+  const SPREAD_WORD = v => v >= 0.999 ? 'natural' : v >= 0.6 ? 'loose' : v >= 0.35 ? 'medium' : 'tight';
+  function nModeUI() {
+    const m = $('nMode').value; $('spreadRow').hidden = m !== 'about';
+    $('nHint').textContent = m === 'about' ? ($('spread').value >= 0.999 ? 'On average. Like real families, the actual number varies a lot from run to run.' : 'On average, varying less than real families would.') : m === 'exactly' ? 'Trees are redrawn until exactly this many languages survive.' : 'Splitting stops when this many languages are alive.';
+    $('spreadOut').textContent = SPREAD_WORD(+$('spread').value);
+  }
+  $('nMode').addEventListener('change', nModeUI); $('spread').addEventListener('input', nModeUI); nModeUI();
   const num = id => +$(id).value;
   function config() {
     const dv = $('donorPreset').value;
@@ -497,7 +577,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
     const name = $('sName').value.trim() || 'My language';
     return {
       seed: $('seed').value.trim() || ('s' + Math.floor(Math.random() * 1e6)), centuries: Math.max(2, Math.min(80, num('centuries') || 30)),
-      lambda: num('lambda'), mu: num('mu'), nLanguages: Math.max(1, Math.min(40, num('nLanguages') || 10)), nMode: $('nMode').value, rho: num('rho'),
+      lambda: num('lambda'), mu: num('mu'), nLanguages: Math.max(1, Math.min(40, num('nLanguages') || 10)), nMode: $('nMode').value, spread: num('spread'), rho: num('rho'), customFields: S.custom,
       burstProb: num('burstProb'), fixedRates: $('fixedRates').checked, sigma: num('sigma'), theta: num('theta'),
       soundRate: num('soundRate'), lexRate: num('lexRate'), irregularity: num('irregularity'),
       start: { name, short: name, text: Object.entries(S.words).map(([g, f]) => `${g} = ${f}`).join('\n') },
@@ -530,7 +610,8 @@ details.more summary { cursor: pointer; font-weight: 600; }
       $('tTitle').textContent = `The ${L(0).name} family`;
       $('explore').hidden = true; $('labels').innerHTML = ''; $('treeCanvas').classList.remove('clickable');
       const tr = R.tree;
-      $('status').textContent = tr.neverSurvived ? 'Every family died out with these rates, so this is a single language. Lower μ or raise λ in More settings.' : !tr.hit ? `Could not get exactly ${tr.target} languages; the closest was ${tr.alive}.` : (R.problems.length ? `Some words were skipped: ${R.problems.slice(0, 2).join('; ')}` : '');
+      const aboutNote = tr.mode === 'about' ? `You asked for about ${R.cfg.nLanguages} languages on average; this family ended with ${tr.alive}${tr.drawnTarget ? ` (drawn target ${tr.target})` : ''}. ` : '';
+      $('status').textContent = tr.neverSurvived ? 'Every family died out with these rates, so this is a single language. Lower μ or raise λ in More settings.' : !tr.hit ? `Could not get exactly ${tr.target} languages; the closest was ${tr.alive}.` : aboutNote + (R.problems.length ? `Some words were skipped: ${R.problems.slice(0, 2).join('; ')}` : '');
       show('tree'); animate();
     }, 20);
   }
@@ -542,10 +623,31 @@ details.more summary { cursor: pointer; font-weight: 600; }
     place(L(0));
     G = { rows: Math.max(1, row) };
   }
-  function geom() {
-    const W = $('treeBox').clientWidth; const rowH = 30, padT = 34, padB = 34, padL = 14, padR = 150;
-    const H = padT + (G.rows - 1) * rowH + padB;
-    return { W, H, x: g => padL + (g / R.centuries) * (W - padL - padR), y: r => padT + r * rowH, padL, padR, padT };
+  function fullCam() { return { x0: 0, x1: R.centuries, y0: 0, y1: Math.max(1, G.rows - 1) }; }
+  function geom(cam) {
+    const W = $('treeBox').clientWidth; const padT = 34, padB = 34, padL = 14, padR = 150;
+    // fit the window: rows get up to 30px each, but the tree is never taller than the screen
+    // allows unless that would squeeze rows below 16px
+    const room = Math.max(300, window.innerHeight - 260);
+    const H = Math.max(Math.min(padT + (G.rows - 1) * 30 + padB, room), padT + (G.rows - 1) * 16 + padB);
+    const c = cam || fullCam();
+    const sx = (W - padL - padR) / (c.x1 - c.x0), sy = G.rows > 1 ? (H - padT - padB) / (c.y1 - c.y0) : 0;
+    const zoom = sx / ((W - padL - padR) / R.centuries);
+    return { W, H, x: g => padL + (g - c.x0) * sx, y: r => padT + (r - c.y0) * sy, padL, padR, padT, cam: c, zoom };
+  }
+  // where the camera wants to be at time t: tight on the first branch's tip at first, then widening
+  // as the family branches, until it frames the whole tree at the end
+  function camTarget(t) {
+    const C = R.centuries, span = Math.max(1, G.rows - 1);
+    const ex = R.lineages.filter(l => l.born <= t);
+    const minY = Math.min(...ex.map(l => l.y)), maxY = Math.max(...ex.map(l => l.y));
+    const z = Math.min(1, Math.max(t / C, G.rows > 1 ? (maxY - minY) / span : 0));
+    const wx = Math.min(C, 4 + (C - 4) * z);
+    let x1 = Math.min(C, t + 0.25 * wx), x0 = x1 - wx; if (x0 < 0) { x0 = 0; x1 = wx; }
+    let hy = G.rows > 1 ? Math.min(span, Math.max(2.5 + (span - 2.5) * z, maxY - minY + 1.6)) : span;
+    // keep the growing part centred (the window may extend past the tree's edges while zoomed in)
+    const y0 = (minY + maxY) / 2 - hy / 2;
+    return { x0, x1, y0, y1: y0 + hy };
   }
   const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const hex = h => { const m = h.replace('#', ''); const v = m.length === 3 ? m.split('').map(c => c + c).join('') : m; return [0, 2, 4].map(i => parseInt(v.slice(i, i + 2), 16)); };
@@ -555,28 +657,28 @@ details.more summary { cursor: pointer; font-weight: 600; }
     const b = u < 0 ? pal.slow : pal.fast, k = Math.abs(u);
     return `rgb(${pal.mid.map((c, i) => Math.round(c + (b[i] - c) * k)).join(',')})`;
   }
-  function draw(t, cursor) {
-    const cv = $('treeCanvas'); const g = geom(); const dpr = window.devicePixelRatio || 1;
+  function draw(t, cursor, cam) {
+    const cv = $('treeCanvas'); const g = geom(cam); const dpr = window.devicePixelRatio || 1;
     cv.width = Math.round(g.W * dpr); cv.height = Math.round(g.H * dpr); cv.style.height = g.H + 'px';
     const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, g.W, g.H);
     const pal = { slow: hex(cssVar('--slow')), mid: hex(cssVar('--mid')), fast: hex(cssVar('--fast')) };
     const ink = cssVar('--ink'), faint = cssVar('--faint'), line = cssVar('--line'), muted = cssVar('--muted');
     c.font = '11px Archivo, Arial, sans-serif'; c.textAlign = 'center';
-    const step = R.centuries > 40 ? 10 : 5;
-    for (let k = 0; k <= R.centuries; k += step) { c.fillStyle = line; c.fillRect(g.x(k), g.padT - 14, 1, g.H - g.padT - 6); c.fillStyle = muted; c.textAlign = k === 0 ? 'left' : 'center'; c.fillText(k === 0 ? 'century 0' : String(k), g.x(k), g.H - 8); }
+    const vis = g.cam.x1 - g.cam.x0, step = vis > 40 ? 10 : vis > 12 ? 5 : vis > 5 ? 2 : 1;
+    for (let k = Math.ceil(g.cam.x0 / step) * step; k <= g.cam.x1 + 1e-9; k += step) { c.fillStyle = line; c.fillRect(g.x(k), g.padT - 14, 1, g.H - g.padT - 6); c.fillStyle = muted; c.textAlign = k === 0 ? 'left' : 'center'; c.fillText(k === 0 ? 'century 0' : String(k), g.x(k), g.H - 8); }
     for (const l of R.lineages) {
       if (l.born > t) continue;
       const yy = g.y(l.y), to = Math.min(l.end, t);
       c.lineCap = 'butt';
       if (l.parent != null) { c.strokeStyle = faint; c.lineWidth = 1.5; c.beginPath(); c.moveTo(g.x(l.born), g.y(L(l.parent).y)); c.lineTo(g.x(l.born), yy); c.stroke(); }
-      const w = l.id === st.sel && st.phase === 'explore' ? 6 : 4;
+      const w = (l.id === st.sel && st.phase === 'explore' ? 6 : 4) * Math.min(2.2, Math.max(1, Math.sqrt(g.zoom)));
       for (let k = l.born; k < to; k++) {
         const sn = l.snaps[k + 1 - l.born]; const m = sn && sn.rates ? sn.rates.sound : 1;
         c.strokeStyle = rateColor(m, pal); c.lineWidth = w;
         c.beginPath(); c.moveTo(g.x(k), yy); c.lineTo(g.x(Math.min(k + 1, to)), yy); c.stroke();
       }
       if (l.endType === 'extinct' && t >= l.end) { c.fillStyle = faint; c.font = '13px Archivo, Arial, sans-serif'; c.textAlign = 'left'; c.fillText('✕', g.x(l.end) + 3, yy + 4.5); c.textAlign = 'center'; c.font = '11px Archivo, Arial, sans-serif'; }
-      if (st.phase === 'grow' && to < l.end && to > l.born) { c.fillStyle = ink; c.beginPath(); c.arc(g.x(to), yy, 3.5, 0, Math.PI * 2); c.fill(); }
+      if (st.phase === 'grow' && to < l.end && to > l.born) { c.fillStyle = ink; c.beginPath(); c.arc(g.x(to), yy, 3.5 * Math.min(2, Math.max(1, Math.sqrt(g.zoom))), 0, Math.PI * 2); c.fill(); }
     }
     if (cursor != null) { c.strokeStyle = ink; c.lineWidth = 1; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(g.x(cursor), g.padT - 20); c.lineTo(g.x(cursor), g.H - 22); c.stroke(); c.setLineDash([]); }
     return g;
@@ -586,17 +688,26 @@ details.more summary { cursor: pointer; font-weight: 600; }
   function animate() {
     stopAnim();
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const dur = reduce ? 0 : Math.max(6000, Math.min(16000, R.centuries * 420));
+    const dur = reduce ? 0 : Math.max(8000, Math.min(20000, R.centuries * 520));
     const t0 = performance.now();
+    let cam = camTarget(0), last = t0, settleUntil = null;
     $('tCtl').innerHTML = `<span class="hint">Branches grow century by century. Color shows how fast each language is changing.</span><button class="btn small" id="skip" type="button">Skip to the end</button>`;
     $('skip').addEventListener('click', () => { stopAnim(); finishGrow(); });
     const frame = now => {
       const p = dur ? Math.min(1, (now - t0) / dur) : 1;
       st.t = p * R.centuries;
-      draw(st.t, null);
+      const dt = Math.min(0.1, (now - last) / 1000); last = now;
+      const tgt = p < 1 ? camTarget(st.t) : fullCam();
+      const k = dur ? 1 - Math.exp(-dt / 0.45) : 1;
+      for (const key of ['x0', 'x1', 'y0', 'y1']) cam[key] += (tgt[key] - cam[key]) * k;
+      draw(st.t, null, cam);
       const living = R.lineages.filter(l => l.born <= st.t && st.t <= l.end && !(l.endType !== 'alive' && st.t >= l.end)).length || 1;
       $('tCounter').textContent = `Century ${Math.floor(st.t)} · about ${(Math.floor(st.t) * 100).toLocaleString()} years · ${living} language${living === 1 ? '' : 's'}`;
-      if (p < 1) raf = requestAnimationFrame(frame); else finishGrow();
+      if (p < 1) { raf = requestAnimationFrame(frame); return; }
+      // let the camera settle on the whole tree before the names appear
+      if (settleUntil == null) settleUntil = now + 1200;
+      const off = Math.max(...['x0', 'x1', 'y0', 'y1'].map(key => Math.abs(tgt[key] - cam[key])));
+      if (off > 0.02 && now < settleUntil) raf = requestAnimationFrame(frame); else finishGrow();
     };
     raf = requestAnimationFrame(frame);
   }
@@ -619,7 +730,8 @@ details.more summary { cursor: pointer; font-weight: 600; }
       if (!tip && l.id !== 0 && g.x(l.end) - g.x(l.born) < 44) return '';
       const x = tip ? g.x(l.end) + (l.endType === 'extinct' ? 18 : 8) : (g.x(l.born) + g.x(l.end)) / 2;
       const cls = `lbl ${tip ? 'tip' : 'inner'}${l.endType === 'extinct' ? ' dead' : ''}${st.phase === 'explore' && l.id === st.sel ? ' sel' : ''}`;
-      return `<span class="${cls}" data-id="${l.id}" style="left:${x}px;top:${g.y(l.y)}px"${editable ? ' contenteditable="true" spellcheck="false"' : ''}>${esc(l.name)}</span>`;
+      const rootStyle = l.id === 0 && !tip ? `left:${g.x(0) + 2}px;transform:translateY(-135%)` : `left:${x}px`;
+      return `<span class="${cls}" data-id="${l.id}" style="${rootStyle};top:${g.y(l.y)}px"${editable ? ' contenteditable="true" spellcheck="false"' : ''}>${esc(l.name)}</span>`;
     }).join('');
     if (editable) $('labels').querySelectorAll('.lbl').forEach(el => {
       el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
@@ -691,6 +803,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
   }
 
   if (Sp) Sp.onFallback = why => { $('wMsg').textContent = 'Pronunciation is using a rough fallback synthesizer, because ' + why + '.'; };
+  setTheme(curTheme());
   show('home');
 })();
 </script>

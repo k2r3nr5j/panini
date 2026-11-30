@@ -16,14 +16,20 @@ const cases = [
   ['bursty', { start: D.PRESETS.pie, burstProb: 1, lambda: 0.2 }],
   ['atmost', { start: D.PRESETS.pie, nMode: 'atmost', nLanguages: 6 }],
   ['autocorrelated', { start: D.PRESETS.pie, rho: 1, nLanguages: 5 }],
+  ['exactly-7', { start: D.PRESETS.pie, nMode: 'exactly', nLanguages: 7 }],
+  ['about-tight', { start: D.PRESETS.pie, nMode: 'about', nLanguages: 8, spread: 0.2 }],
+  ['own-word', { start: { name: 'Mine', text: 'water = wada\nfire = pir\nsky-whale = ˈsuːmara\nstone = takra' }, customFields: { 'sky-whale': 'animal' }, nLanguages: 3 }],
 ];
 for (const [name, extra] of cases) {
   const t0 = Date.now();
   const r = E.simulate(Object.assign({ seed: name, centuries: 25 }, extra));
   const L = r.lineages;
   const nAlive = L.filter(l => l.endType === 'alive').length;
-  if ((extra.nMode || 'exactly') === 'exactly') check(nAlive === (extra.nLanguages || 10), `${name}: ${nAlive} alive, wanted exactly ${extra.nLanguages || 10}`);
-  else check(nAlive <= extra.nLanguages, `${name}: ${nAlive} alive, cap ${extra.nLanguages}`);
+  const mode = extra.nMode || E.DEFAULTS.nMode;
+  if (mode === 'exactly') check(nAlive === extra.nLanguages, `${name}: ${nAlive} alive, wanted exactly ${extra.nLanguages}`);
+  else if (mode === 'atmost') check(nAlive <= extra.nLanguages, `${name}: ${nAlive} alive, cap ${extra.nLanguages}`);
+  else check(nAlive >= 1 && r.tree.lambdaUsed > 0, `${name}: about-mode tree missing`);
+  if (name === 'own-word') check(L.every(l => l.entries.some(e => e.gloss === 'sky-whale') || l.endType !== 'alive'), `${name}: custom word lost`);
   check(r.problems.length === 0, `${name}: parse problems ${r.problems.join('; ')}`);
   check(L.some(l => l.endType === 'alive'), `${name}: no living languages`);
   for (const l of L) {

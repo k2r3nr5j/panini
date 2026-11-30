@@ -24,9 +24,10 @@ const pick = (rng, arr) => arr[Math.floor(rng() * arr.length)];
 function shuffle(rng, arr) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 // ---------- lexicon parsing ----------
+let CUSTOM_FIELDS = {}; // meanings the user invented, with the field they chose
 function meaningInfo(gloss) {
   const m = D.MEANINGS[gloss];
-  const field = m ? m[0] : 'material';
+  const field = m ? m[0] : (D.FIELDS[CUSTOM_FIELDS[gloss]] ? CUSTOM_FIELDS[gloss] : 'material');
   const F = D.FIELDS[field];
   return { field, stab: m && m[1] != null ? m[1] : F.stab, borrow: F.borrow };
 }
@@ -459,7 +460,8 @@ const CLOCKS = ['sound', 'lex', 'irr', 'borrow'];
 const DEFAULTS = {
   centuries: 30,
   lambda: 0.11, mu: 0.03,                           // birth-death: splits and extinctions per lineage per century
-  nLanguages: 10, nMode: 'exactly',                 // languages alive at the end: 'exactly' N (conditioned) or 'atmost' N (cap)
+  nLanguages: 10, nMode: 'about',                   // languages alive at the end: 'about' N (expected value), 'exactly' N (conditioned) or 'atmost' N (cap)
+  spread: 1,                                        // 'about' mode: 1 = the natural birth-death spread; smaller = tighter around N
   rho: 0,                                           // how much a daughter's rates inherit from its parent (0 = uncorrelated)
   splitSpread: 0.5,                                 // spread of fresh rate draws when theta = 0 (pure Brownian motion)
   soundRate: 1.5, lexRate: 0.01, irregularity: 0.03, // rates for a lineage whose clock sits at the mean
@@ -493,45 +495,105 @@ function nameFrom(L, rng, taken) {
 }
 
 // ---------- the tree ----------
-// The tree is generated first, without any language, because that makes conditioning cheap: a run
-// in which the whole family dies out is redrawn (conditioning on survival), and in 'exactly' mode
-// a run is redrawn until exactly N languages are alive at the end. In 'atmost' mode no split may
-// push the number alive above N (a diversity-dependent birth-death process).
-function generateTree(cfg, seed) {
-  const exact = cfg.nMode === 'exactly';
-  const N = Math.max(1, cfg.nLanguages | 0);
+// The tree is generated first, without any language, because that makes conditioning cheap.
+// Every mode conditions on survival: a family that dies out entirely is redrawn.
+//   'about'   N: lambda is calibrated so the expected number of surviving languages is N. With
+//              spread = 1 the count then varies as a birth-death process naturally does (roughly
+//              geometric). With spread < 1 a target count is drawn from a tighter distribution
+//              with mean N and the tree is conditioned on that target.
+//   'exactly' N: redrawn until exactly N languages are alive at the end.
+//   'atmost'  N: splits that would push the number alive above N are suppressed
+//              (a diversity-dependent birth-death process).
+function growOnce(rng, cfg, lambda, cap, abortAbove) {
   const pDie = 1 - Math.exp(-cfg.mu);
+  const T = [{ id: 0, parent: null, born: 0, end: null, endType: null, children: [] }];
+  let living = 1;
+  for (let gen = 1; gen < cfg.centuries && living > 0; gen++) {
+    for (const lin of T.filter(l => l.end == null)) {
+      if (rng() < pDie) { lin.end = gen; lin.endType = 'extinct'; living--; continue; }
+      let k = poisson(rng, lambda);
+      if (cap != null) k = Math.min(k, cap - living);
+      if (k > 0) {
+        lin.end = gen; lin.endType = 'split'; living += k;
+        for (let j = 0; j <= k; j++) {
+          const c = { id: T.length, parent: lin.id, born: gen, end: null, endType: null, children: [], burst: rng() < cfg.burstProb };
+          T.push(c); lin.children.push(c.id);
+        }
+      }
+    }
+    if (abortAbove != null && living > abortAbove) return { T, alive: living, aborted: true };
+  }
+  for (const l of T) if (l.end == null) { l.end = cfg.centuries; l.endType = 'alive'; }
+  return { T, alive: T.filter(l => l.endType === 'alive').length, aborted: false };
+}
+
+// Expected number of surviving languages for a splitting rate, estimated by simulating many
+// trees with fixed seeds (the closed-form birth-death mean does not match whole-century steps).
+const CAL_CACHE = new Map();
+function meanSurvivors(lambda, cfg, M) {
+  let sum = 0, n = 0;
+  for (let i = 0; i < M; i++) {
+    const r = growOnce(makeRng('calibrate|' + i), Object.assign({}, cfg, { burstProb: 0 }), lambda, null, 400);
+    if (r.alive === 0) continue;
+    sum += r.aborted ? 400 : r.alive; n++;
+  }
+  return n ? sum / n : 0;
+}
+function calibrateLambda(E, cfg) {
+  const key = [E, cfg.mu, cfg.centuries].join('|');
+  if (CAL_CACHE.has(key)) return CAL_CACHE.get(key);
+  let lo = 0.001, hi = 1.2;
+  for (let it = 0; it < 22; it++) {
+    const mid = (lo + hi) / 2;
+    if (meanSurvivors(mid, cfg, 1000) < E) lo = mid; else hi = mid;
+  }
+  const lam = (lo + hi) / 2;
+  CAL_CACHE.set(key, lam);
+  return lam;
+}
+function gammaSample(rng, k, theta) { // Marsaglia & Tsang, k >= 1
+  const d = k - 1 / 3, c = 1 / Math.sqrt(9 * d);
+  for (;;) {
+    let x, v; do { x = gauss(rng); v = 1 + c * x; } while (v <= 0);
+    v = v * v * v; const u = rng();
+    if (u < 1 - 0.0331 * x ** 4 || Math.log(u) < 0.5 * x * x + d * (1 - v + Math.log(v))) return d * v * theta;
+  }
+}
+
+function generateTree(cfg, seed) {
+  const N = Math.max(1, cfg.nLanguages | 0);
+  let lambda = cfg.lambda, target = N, mode = cfg.nMode;
+  const info = { target: N, mode, lambdaUsed: lambda };
+  if (mode === 'about') {
+    lambda = N === 1 ? Math.min(cfg.lambda, cfg.mu) : calibrateLambda(N, cfg);
+    info.lambdaUsed = lambda;
+    if ((cfg.spread ?? 1) >= 0.999 || N === 1) {
+      for (let attempt = 1; attempt <= 5000; attempt++) {
+        const r = growOnce(makeRng(seed + '|tree|' + attempt), cfg, lambda, null, 400);
+        if (r.aborted || r.alive === 0) continue;
+        return Object.assign(info, { tree: r.T, attempts: attempt, alive: r.alive, hit: true });
+      }
+    } else {
+      // tighter than natural: target count = 1 + negative binomial with mean N - 1 (a gamma-Poisson
+      // mixture with shape k = 1 / spread^2; k = 1 would be the natural geometric spread)
+      const trng = makeRng(seed + '|target');
+      const k = 1 / (cfg.spread * cfg.spread);
+      target = 1 + poisson(trng, gammaSample(trng, k, (N - 1) / k));
+      info.target = target; info.drawnTarget = true;
+      mode = 'exactly';
+    }
+  }
+  const exact = mode === 'exactly';
   let best = null;
   const maxAttempts = exact ? 20000 : 2000;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    const rng = makeRng(seed + '|tree|' + attempt);
-    const T = [{ id: 0, parent: null, born: 0, end: null, endType: null, children: [] }];
-    let living = 1, aborted = false;
-    for (let gen = 1; gen < cfg.centuries && living > 0; gen++) {
-      for (const lin of T.filter(l => l.end == null)) {
-        if (rng() < pDie) { lin.end = gen; lin.endType = 'extinct'; living--; continue; }
-        let k = poisson(rng, cfg.lambda);
-        if (!exact) k = Math.min(k, N - living);
-        if (k > 0) {
-          lin.end = gen; lin.endType = 'split'; living += k;
-          for (let j = 0; j <= k; j++) {
-            const c = { id: T.length, parent: lin.id, born: gen, end: null, endType: null, children: [], burst: rng() < cfg.burstProb };
-            T.push(c); lin.children.push(c.id);
-          }
-        }
-      }
-      if (exact && living > 4 * N + 8) { aborted = true; break; } // hopeless, redraw
-    }
-    if (aborted) continue;
-    for (const l of T) if (l.end == null) { l.end = cfg.centuries; l.endType = 'alive'; }
-    const alive = T.filter(l => l.endType === 'alive').length;
-    if (alive === 0) continue; // the family died out: condition on survival
-    if (!exact || alive === N) return { tree: T, attempts: attempt, alive, target: N, hit: true };
-    if (!best || Math.abs(alive - N) < Math.abs(best.alive - N)) best = { tree: T, attempts: attempt, alive, target: N, hit: false };
+    const r = growOnce(makeRng(seed + '|tree|' + attempt), cfg, lambda, exact ? null : N, exact ? 4 * target + 8 : null);
+    if (r.aborted || r.alive === 0) continue;
+    if (!exact || r.alive === target) return Object.assign(info, { tree: r.T, attempts: attempt, alive: r.alive, hit: true });
+    if (!best || Math.abs(r.alive - target) < Math.abs(best.alive - target)) best = { tree: r.T, alive: r.alive };
   }
-  if (best) { best.attempts = maxAttempts; return best; }
-  // nothing survived in every attempt: fall back to a single unsplit lineage
-  return { tree: [{ id: 0, parent: null, born: 0, end: cfg.centuries, endType: 'alive', children: [] }], attempts: maxAttempts, alive: 1, target: N, hit: false, neverSurvived: true };
+  if (best) return Object.assign(info, { tree: best.tree, attempts: maxAttempts, alive: best.alive, hit: false });
+  return Object.assign(info, { tree: [{ id: 0, parent: null, born: 0, end: cfg.centuries, endType: 'alive', children: [] }], attempts: maxAttempts, alive: 1, hit: false, neverSurvived: true });
 }
 
 // ---------- main entry ----------
@@ -539,6 +601,7 @@ function generateTree(cfg, seed) {
 function* simulateSteps(userCfg) {
   const cfg = Object.assign({}, DEFAULTS, userCfg);
   const seed = cfg.seed || 'panini';
+  CUSTOM_FIELDS = cfg.customFields || {};
   const startSpec = cfg.start.random ? randomLanguage(makeRng(seed + '|gen-root'), cfg.start.name) : cfg.start;
   const treeInfo = generateTree(cfg, seed);
   const T = treeInfo.tree;
@@ -621,7 +684,7 @@ function* simulateSteps(userCfg) {
     delete lin.L; delete lin.rng; delete lin.recent; delete lin.clocks; delete lin.tend;
   }
   if (Dn) donorOut.entries = [...Dn.entries.values()].map(e => ({ gloss: e.gloss, field: e.field, origin: e.origin, history: e.history }));
-  return { cfg, centuries: cfg.centuries, lineages, tree: { attempts: treeInfo.attempts, alive: treeInfo.alive, target: treeInfo.target, hit: treeInfo.hit, neverSurvived: !!treeInfo.neverSurvived },
+  return { cfg, centuries: cfg.centuries, lineages, tree: { attempts: treeInfo.attempts, alive: treeInfo.alive, target: treeInfo.target, hit: treeInfo.hit, neverSurvived: !!treeInfo.neverSurvived, mode: treeInfo.mode, lambdaUsed: treeInfo.lambdaUsed, drawnTarget: !!treeInfo.drawnTarget },
     donor: Dn ? donorOut : null, windows: Dn ? cfg.contact.windows : [], problems: L0.problems, startText: startSpec.text };
 }
 

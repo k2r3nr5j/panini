@@ -154,7 +154,11 @@ One source is chosen by weight:
 
 The diminutive suffix is made once per language, from common consonants and vowels in its inventory. A shift or a re-borrowing that would leave the word unchanged is skipped.
 
-### 4.4 New meanings
+### 4.4 Your own meanings
+
+A meaning that isn't on Panini's list (one you invent, added under "Add a word of your own" or in a pasted list) takes the stability and borrowability of the field you pick for it. A pasted list doesn't ask, so unknown meanings default to "farming and household" (stability 0.5, borrowability 0.35). Panini has no meaning-shift pathways or compound recipes for invented meanings, so they are replaced only by derivation or a new coinage.
+
+### 4.5 New meanings
 
 Meanings missing from a language, mostly cultural vocabulary, can arrive:
 
@@ -199,13 +203,17 @@ Each century except the last, every living lineage:
 
 The defaults are λ = 0.11 and μ = 0.03 per lineage per century, a net diversification of about 0.08. *Calibration:* Indo-European has about 400 languages after roughly 6,000 years, and ln(400)/60 ≈ 0.10. Real diversification is much less even than a constant rate implies (section 9).
 
-### 6.2 Conditioning
+### 6.2 Conditioning and the number of languages
 
-The tree is generated before any language, so redrawing it is cheap. A rejected tree is redrawn with a seed derived from the original.
+The tree is generated before any language, so redrawing it is cheap. Every mode conditions on **survival**: a tree in which every lineage died out is always rejected and redrawn with a seed derived from the original. Results are therefore samples of families *that survived*, the standard conditioning in phylogenetic birth–death models. The number of languages at the end has three modes:
 
-- **Survival:** a tree in which every lineage died out is always rejected. Results are therefore samples of families *that survived*, the standard conditioning in phylogenetic birth–death models.
-- **"Exactly N languages at the end"** (default N = 10): trees are redrawn until exactly N lineages are alive in the last century, up to 20,000 attempts. A tree that clearly overshoots (more than 4N + 8 alive) is abandoned early. If no attempt hits N, the closest one is used and the page says so. The page also reports how many redraws were needed: a large number means the chosen λ, μ and N fit poorly together.
-- **"At most N languages":** splits that would push the number alive above N are suppressed. That turns the process into a **diversity-dependent** one, roughly languages competing for speakers and territory. It is a modeling choice, not neutral conditioning.
+- **About N (default N = 10).** You choose the *expected* number of surviving languages, and Panini sets λ to produce it.
+  - **The theory.** For a constant-rate birth–death process starting from one lineage and conditioned on survival, the count at time T is geometric with mean `e^{(λ−μ)T} / P(survive)`, where `P(survive) = (λ−μ) / (λ − μ e^{−(λ−μ)T})` (Kendall 1948).
+  - **Calibrated by simulation.** Panini works in whole centuries (deaths are checked before splits, and nothing happens in the last century), so the formula overestimates its mean: 14.8 against 11.9 simulated at λ = 0.11, μ = 0.03, T = 30. Panini therefore **calibrates λ by bisection on simulated trees** (1,000 fixed-seed trees per step, cached for each combination of N, μ and T). Checks with 2,000 trees gave means of 4.8, 9.5 and 18.9 for N = 5, 10 and 20.
+  - **Spread, natural (default).** The count varies as the birth–death process naturally makes it vary, which is roughly geometric. The spread is wide: for N = 10 the median is about 7, the 10th percentile 1 or 2, and the 90th percentile about 20. The λ setting is ignored in this mode.
+  - **Spread, tighter.** A slider (0.15–1) sets how tightly the count clusters. Panini draws a target `1 + NegativeBinomial(mean N − 1, shape k = 1/spread²)` (a gamma–Poisson mixture: k = 1 is the geometric, natural case, and larger k is tighter), then redraws trees with the calibrated λ until exactly that many languages survive. With spread 0.3 and N = 10, 80% of runs end with between 6 and 16 languages.
+- **Exactly N.** Trees are redrawn until exactly N lineages are alive at the end, up to 20,000 attempts. A tree that clearly overshoots (more than 4N + 8 alive) is abandoned early. If no attempt hits N, the closest one is used and the page says so.
+- **At most N.** Splits that would push the number alive above N are suppressed. That turns the process into a **diversity-dependent** one, roughly languages competing for speakers and territory. It is a modeling choice, not neutral conditioning.
 
 ### 6.3 Bursts after a split
 
