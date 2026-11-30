@@ -123,7 +123,7 @@ svg.flag { box-shadow: none; }
 .cmp .w.sent .sbody { display: flex; flex-direction: column; gap: 2px; flex: 1; }
 .cmp .w.sent .ipa { font-size: 1.15rem; }
 .cmp .w.sent .gl { font-size: 11px; color: var(--muted); letter-spacing: 0.02em; }
-#wordPanel { margin-top: 28px; }
+#wordPanel { margin-top: 0; }
 .gtab { border-collapse: collapse; width: 100%; font-size: 14px; }
 .gtab th, .gtab td { text-align: left; padding: 5px 8px 5px 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .gtab th { font-weight: 600; width: 40%; }
@@ -185,11 +185,13 @@ details.more summary { cursor: pointer; font-weight: 600; }
 .lbl.live { animation: lblIn 0.5s ease-out both; }
 @keyframes lblIn { from { opacity: 0; } to { opacity: 1; } }
 .lbl[contenteditable=true] { outline: 1px dashed var(--faint); cursor: text; }
+.iconbtn.pen { width: 32px; height: 32px; } .iconbtn.pen svg { width: 15px; height: 15px; }
+.iconbtn.pen[aria-pressed=true] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .lbl[contenteditable=true]:focus { outline: 2px solid var(--ink); background: var(--bg); color: var(--ink); }
 .treectl { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
 
 /* explore */
-.explore { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 40px; margin-top: 34px; }
+.explore { display: flex; flex-direction: column; gap: 40px; margin-top: 34px; max-width: 980px; }
 @media (max-width: 900px) { .explore { grid-template-columns: minmax(0, 1fr); } }
 .explore h3 { font-weight: 900; font-size: 1.9rem; letter-spacing: -0.03em; margin: 0; line-height: 1.05; }
 .meta { color: var(--muted); font-size: 14px; margin: 6px 0 14px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
@@ -365,8 +367,9 @@ details.more summary { cursor: pointer; font-weight: 600; }
   <div class="treectl" id="tCtl"></div>
   <div id="status"></div>
   <div class="explore" id="explore" hidden>
+    <div id="sentPanel"></div>
     <div id="langPanel"></div>
-    <div><div id="sentPanel"></div><div id="wordPanel"></div></div>
+    <div id="wordPanel"></div>
   </div>
   <p class="foot">Every century each language draws regular sound changes from a catalog of about 50 change types, applied to every word at once. Words get replaced, languages split and die out as a birth–death process, and each branch's rates drift as a relaxed clock. Details: <a href="https://github.com/k2r3nr5j/panini/blob/main/docs/MODELS.md" target="_blank" rel="noopener">the models</a> and <a href="https://github.com/k2r3nr5j/panini/blob/main/docs/ATTRIBUTION.md" target="_blank" rel="noopener">what Panini borrows from others</a>. Pronunciation by eSpeak NG. Panini is a toy: it simulates words, not grammar.</p>
 </section>
@@ -879,20 +882,15 @@ details.more summary { cursor: pointer; font-weight: 600; }
   }
   function finishGrow() {
     stopAnim();
-    st.phase = 'name'; st.t = R.centuries;
+    st.t = R.centuries; st.editing = false;
     $('status').textContent = st.note || '';
-    $('treeCanvas').classList.remove('clickable'); $('explore').hidden = true;
-    const alive = R.lineages.filter(l => l.endType === 'alive').length, dead = R.lineages.filter(l => l.endType === 'extinct').length;
-    $('tCounter').textContent = `${R.centuries} centuries · ${alive} living language${alive === 1 ? '' : 's'}${dead ? ` · ${dead} died out` : ''}`;
-    $('tCtl').innerHTML = `<span class="hint">Click any name to change it. Names in italics are ancestors.</span><span style="display:flex;gap:10px"><button class="btn small" id="shuffle" type="button">New names</button><button class="btn solid small" id="explorebtn" type="button">Explore →</button></span>`;
-    $('shuffle').addEventListener('click', () => { const rng = Sim.makeRng(Math.random() + ''); const taken = new Set([L(0).name]); for (const l of R.lineages.slice(1)) { const nm = Sim.nameFromWords(l.snaps[l.snaps.length - 1].words, rng, taken); if (nm) l.name = nm; } renderTree(); });
-    $('explorebtn').addEventListener('click', startExplore);
-    renderTree();
+    startExplore();
   }
+
   function renderTree() {
     $('labels').dataset.live = '';
     const g = draw(st.t, st.phase === 'explore' ? st.gen : null);
-    const editable = st.phase === 'name';
+    const editable = st.phase === 'name' || !!st.editing;
     $('labels').innerHTML = R.lineages.filter(l => l.born <= st.t).map(l => {
       const tip = !l.children.length;
       if (!tip && l.id !== 0 && g.x(l.end) - g.x(l.born) < 44) return '';
@@ -905,7 +903,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
       el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
       el.addEventListener('blur', () => { const v = el.textContent.trim(); const l = L(+el.dataset.id); if (v) l.name = v; else el.textContent = l.name; if (l.id === 0) $('tTitle').textContent = `The ${l.name} family`; });
     });
-    if (st.phase === 'explore') $('labels').querySelectorAll('.lbl').forEach(el => { el.style.cursor = 'pointer'; el.addEventListener('click', () => { const l = L(+el.dataset.id); st.sel = l.id; st.evo = l.id; if (!visibleAt(l, st.gen)) st.gen = l.end; renderExplore(); }); });
+    if (st.phase === 'explore' && !st.editing) $('labels').querySelectorAll('.lbl').forEach(el => { el.style.cursor = 'pointer'; el.addEventListener('click', () => { const l = L(+el.dataset.id); st.sel = l.id; st.evo = l.id; if (!visibleAt(l, st.gen)) st.gen = l.end; renderExplore(); }); });
   }
   window.addEventListener('resize', () => { if (R && !$('v-tree').hidden && st.phase !== 'grow') renderTree(); });
 
@@ -934,9 +932,11 @@ details.more summary { cursor: pointer; font-weight: 600; }
     animate({ from, focus, done: () => { stopAnim(); st.t = R.centuries; startExplore(); } });
   }
   function startExplore() {
+    st.editing = false;
     st.phase = 'explore'; st.gen = R.centuries;
-    $('tCtl').innerHTML = `<span class="hint">Click the tree to pick a language and a moment in time. Pick a word to compare it across the family.</span><span class="more-ctl"><button class="btn small" id="toName" type="button">Edit names</button><span class="keep"><button class="btn small solid" id="moreGo" type="button">Keep evolving</button><span id="moreWho"></span> for <input type="number" id="moreC" min="1" max="50" value="10" aria-label="Centuries"> centuries</span></span>`;
-    $('toName').addEventListener('click', finishGrow);
+    $('tCtl').innerHTML = `<span class="hint">Click the tree to pick a language and a moment in time. Pick a word to compare it across the family.</span><span class="more-ctl"><button class="iconbtn pen" id="toName" type="button" aria-pressed="false" aria-label="Edit names" title="Edit names"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z M13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button><button class="link" id="shuffle" type="button" hidden>New names</button><span class="keep"><button class="btn small solid" id="moreGo" type="button">Keep evolving</button><span id="moreWho"></span> for <input type="number" id="moreC" min="1" max="50" value="10" aria-label="Centuries"> centuries</span></span>`;
+    $('toName').addEventListener('click', () => { st.editing = !st.editing; $('toName').setAttribute('aria-pressed', String(st.editing)); $('shuffle').hidden = !st.editing; if (st.editing) renderTree(); else renderExplore(); });
+    $('shuffle').addEventListener('click', () => { const rng = Sim.makeRng(Math.random() + ''); const taken = new Set([L(0).name]); for (const l of R.lineages.slice(1)) { const nm = Sim.nameFromWords(l.snaps[l.snaps.length - 1].words, rng, taken); if (nm) l.name = nm; } renderExplore(); });
     $('moreGo').addEventListener('click', () => keepEvolving(st.evo));
     syncMoreOne();
     $('treeCanvas').classList.add('clickable');
@@ -974,7 +974,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
         const root0 = L(0).snaps[0].grammar;
         h += `<div class="scroll"><p class="hint" style="margin:4px 0 8px">${root0 && root0.src && root0.src !== 'random' ? `${esc(L(0).name)}'s grammar comes from ${esc(root0.src.replace(/^WALS: /, 'WALS (').replace(/^hand: /, 'a sketch after '))}${/^WALS/.test(root0.src) ? ')' : ''}. ` : `${esc(L(0).name)}'s grammar was drawn from how common each pattern is across languages (WALS). `}Forms of grammatical markers are invented in the language's own sounds unless they grew out of a word.</p>
           <table class="gtab"><tbody>${d.settings.map(([a, b]) => `<tr><th>${esc(a)}</th><td>${esc(b)}</td></tr>`).join('')}</tbody></table>
-          <table class="gtab" style="margin-top:14px"><thead><tr><th>Marker</th><th>How</th><th>Form</th></tr></thead><tbody>${d.markers.map(([k, lab, how, src]) => { const f = sn.words[Gram.markerGloss(k)]; return `<tr><th>${esc(lab)}</th><td>${esc(how)}${src ? ` <span class="muted">(from ‘${esc(src)}’)</span>` : ''}</td><td>${f && g.m[k].type !== 'none' ? `<span class="ipa">${g.m[k].type === 'suffix' ? '-' : ''}${esc(f[0])}${g.m[k].type === 'prefix' ? '-' : ''}</span>${say(f[0])}` : '<span class="muted">—</span>'}</td></tr>`; }).join('')}</tbody></table>
+          <table class="gtab" style="margin-top:14px"><thead><tr><th>Marker</th><th>How</th><th>Form</th></tr></thead><tbody>${sn.words['~DIM'] ? `<tr><th>Diminutive</th><td>a suffix</td><td><span class="ipa">-${esc(sn.words['~DIM'][0])}</span>${say(sn.words['~DIM'][0])}</td></tr>` : ''}${d.markers.map(([k, lab, how, src]) => { const f = sn.words[Gram.markerGloss(k)]; return `<tr><th>${esc(lab)}</th><td>${esc(how)}${src ? ` <span class="muted">(from ‘${esc(src)}’)</span>` : ''}</td><td>${f && g.m[k].type !== 'none' ? `<span class="ipa">${g.m[k].type === 'suffix' ? '-' : ''}${esc(f[0])}${g.m[k].type === 'prefix' ? '-' : ''}</span>${say(f[0])}` : '<span class="muted">—</span>'}</td></tr>`; }).join('')}</tbody></table>
           <h4 style="margin:16px 0 6px">Grammar changes on the way to ${esc(l.name)}</h4>${evs.map(e => `<div class="law"><div class="t"><span class="when">Century ${e.gen}</span><span class="nm">${esc(e.text)}</span><span class="where">in ${esc(L(e.lin).name)}</span></div></div>`).join('') || '<p class="muted">None yet.</p>'}</div>`;
       }
     } else if (st.tab === 'laws') {

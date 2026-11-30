@@ -39,6 +39,13 @@ All notable changes to Panini, newest first. Dates are when the change was pushe
   - prenasalized stops (ᵐb ⁿd ᵑg), a new kind of consonant
 - They fire in any language that has the right sounds.
 
+### Explore screen
+- **No naming step after the animation:** the tree goes straight to the explore screen. Names are edited only through the pen icon next to "Keep evolving", which also offers "New names".
+- **New order:** the sentence box first, then the language's words, then one word across the family and its history.
+
+### Diminutives evolve
+- The diminutive suffix is now part of the language's lexicon. It goes through the same sound changes as everything else, and is now and then replaced by a new one, as Latin -ulus gave way to -ittus. It shows in the Grammar tab.
+
 ### Words
 - **Word tables say where a new word came from:** "from ‘see’", "‘eye’ + ‘water’", "from Latin", "diminutive -ka" or "novel". A novel word's history names the word whose shape it copied.
 - **The sentence box translates only when asked.**

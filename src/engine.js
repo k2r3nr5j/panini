@@ -152,8 +152,27 @@ function initGrammar(L, spec, rng) {
     L.entries.set(Gr.markerGloss(k), newEntry(Gr.markerGloss(k), form, { type: 'inherited', gen: 0 }, 0, note));
   }
 }
+// The diminutive suffix lives in the lexicon as "~DIM": it is invented the first time a
+// diminutive is needed, goes through every sound change, and is now and then replaced by a
+// new one (diminutives are renewed often: Latin -ulus gave way to -ittus, -ellus …).
+function diminutive(L, rng, gen) {
+  if (!L.entries.has('~DIM')) { const sf = makeSuffix(L, rng); L.entries.set('~DIM', newEntry('~DIM', sf.segs, { type: 'inherited', gen }, gen, 'a diminutive suffix comes into use')); touch(L); }
+  return L.entries.get('~DIM');
+}
 function grammarStep(L, gen, rng) {
   if (!L.grammar) return [];
+  const ev = [];
+  if (L.entries.has('~DIM') && rng() < 0.003) {
+    const old = key(L.entries.get('~DIM').form);
+    const sf = makeSuffix(L, rng);
+    if (key(sf.segs) !== old) {
+      L.entries.set('~DIM', newEntry('~DIM', sf.segs, { type: 'coined', gen }, gen, `a new diminutive suffix replaced -${old}`)); touch(L);
+      ev.push({ gen, kind: 'grammar', text: `A new diminutive suffix -${key(sf.segs)} replaced -${old}`, what: 'dim' });
+    }
+  }
+  return ev.concat(grammarStep2(L, gen, rng));
+}
+function grammarStep2(L, gen, rng) {
   return Gr.evolve(L.grammar, gen, rng, {
     formOf: g => L.entries.has(g) ? L.entries.get(g).form : null,
     dropMarker: k => { L.entries.delete(Gr.markerGloss(k)); touch(L); },
@@ -454,13 +473,14 @@ function lexicalStep(L, gen, rng, opts, contact) {
       note = `new compound of ‘${ch.parts[0]}’ + ‘${ch.parts[1]}’`;
       events.push({ gen, kind: 'compound', gloss: e.gloss, from: old, to: ipa(form), parts: ch.parts, why });
     } else if (ch.type === 'derived') {
-      if (!L.suffix) L.suffix = makeSuffix(L, rng);
-      form = [...e.form.map(clone), ...L.suffix.segs.map(clone)].map(s => Object.assign(s, { stress: false }));
+      const dim = diminutive(L, rng, gen); // a lexicon entry, so it changes with the language
+      const sufIpa = key(dim.form);
+      form = [...e.form.map(clone), ...dim.form.map(clone)].map(s => Object.assign(s, { stress: false }));
       if (L.stressRule === 'free') { const nuc = Ph.nucleusIdx(e.form); const st = e.form.findIndex(s => s.stress); if (st >= 0) form[st].stress = true; }
       Ph.applyStress(form, L.stressRule);
-      origin = { type: 'derived', gen, base: old, suffix: L.suffix.ipa };
-      note = `the diminutive ${old} + -${L.suffix.ipa} replaced the plain word`;
-      events.push({ gen, kind: 'derived', gloss: e.gloss, from: old, to: ipa(form), suffix: L.suffix.ipa, why });
+      origin = { type: 'derived', gen, base: old, suffix: sufIpa };
+      note = `the diminutive ${old} + -${sufIpa} replaced the plain word`;
+      events.push({ gen, kind: 'derived', gloss: e.gloss, from: old, to: ipa(form), suffix: sufIpa, why });
     } else {
       form = coinWord(L, rng); origin = { type: 'coined', gen, like: lastCoinModel };
       note = `a novel word, shaped like ‘${lastCoinModel}’`;
@@ -594,7 +614,7 @@ const ouStep = (x, rng, sigma, theta) => x + theta * (0 - x) + sigma * gauss(rng
 const stationarySD = (sigma, theta) => theta > 0 ? sigma / Math.sqrt(2 * theta) : 0;
 
 function copyLanguage(L) {
-  const C = { name: L.name, short: L.short, stressRule: L.stressRule, suffix: L.suffix, grammar: L.grammar ? Gr.copy(L.grammar) : null, entries: new Map(), problems: [] };
+  const C = { name: L.name, short: L.short, stressRule: L.stressRule, grammar: L.grammar ? Gr.copy(L.grammar) : null, entries: new Map(), problems: [] };
   for (const [g, e] of L.entries) C.entries.set(g, Object.assign({}, e, { form: e.form.map(clone), history: e.history.slice() }));
   return C;
 }

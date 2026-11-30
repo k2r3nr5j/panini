@@ -171,7 +171,7 @@ One source is chosen by weight:
 | Derivation | 1.1, for nouns and qualities | the old word plus the language's diminutive suffix, like Latin *auris* → *auricula*, which became French *oreille* |
 | New coinage | 0.2 | a new word fitting the language's word shapes |
 
-The diminutive suffix is made once per language, from common consonants and vowels in its inventory. A shift or a re-borrowing that would leave the word unchanged is skipped.
+The diminutive suffix is made the first time a language needs one, from common consonants and vowels in its inventory. It is kept in the lexicon ("~DIM"), so sound change wears it down like any word. With probability 0.003 per century a new one replaces it, as Latin -ulus gave way to -ittus (*heuristic*). A shift or a re-borrowing that would leave the word unchanged is skipped.
 
 ### 4.4 Your own meanings
 
