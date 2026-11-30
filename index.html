@@ -4207,7 +4207,8 @@ if (typeof module !== 'undefined') module.exports = API; else window.PaniniSpeec
       $('sGrow').disabled = false; $('sMsg').textContent = '';
       layout();
       st.phase = 'grow'; st.t = 0; st.gen = R.centuries; st.gloss = null; st.tab = 'words';
-      st.sel = (R.lineages.find(l => l.endType === 'alive') || R.lineages[0]).id; st.evo = 0;
+      st.sel = (R.lineages.find(l => l.endType === 'alive') || R.lineages[0]).id; st.evo = 0; st.sentence = '';
+      if ($('sentIn')) { $('sentIn').value = ''; $('sentOut').innerHTML = ''; $('sentMsg').textContent = ''; }
       $('tTitle').textContent = `The ${L(0).name} family`;
       $('explore').hidden = true; $('labels').innerHTML = ''; $('labels').dataset.live = ''; $('treeCanvas').classList.remove('clickable');
       const tr = R.tree;
@@ -4427,7 +4428,7 @@ if (typeof module !== 'undefined') module.exports = API; else window.PaniniSpeec
     $('tCounter').textContent = `Showing century ${st.gen} · about ${(st.gen * 100).toLocaleString()} years after ${L(0).name}`;
     const total = Object.values(sn.comp).reduce((a, b) => a + b, 0) || 1;
     let h = `<h3>${esc(l.name)}</h3><div class="meta"><span>${l.id === 0 ? 'The ancestor of the family' : `Split from ${esc(L(l.parent).name)} in century ${l.born}`}</span><span>${l.endType === 'extinct' ? `Died out in century ${l.end}` : l.endType === 'split' ? `Split in century ${l.end}` : 'Still spoken'}</span><span>${Math.round(100 * sn.comp.inherited / total)}% inherited words</span><span>changing at ×${sn.rates.sound.toFixed(1)} the average rate</span></div>
-      <div class="tabs" role="tablist">${[['words', 'Words'], ['grammar', 'Grammar'], ['laws', 'Sound laws'], ['sounds', 'Sounds']].map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${st.tab === k}">${t}</button>`).join('')}</div>`;
+      <div class="tabs" role="tablist">${[['words', 'Words'], ['laws', 'Sound laws'], ['sounds', 'Sounds'], ['grammar', 'Grammar']].map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${st.tab === k}">${t}</button>`).join('')}</div>`;
     if (st.tab === 'words') {
       const root = L(0).snaps[0].words;
       const ws = Object.entries(sn.words).filter(([g]) => !Gram.isMarker(g)); // grammatical markers live in the Grammar tab
@@ -4501,7 +4502,10 @@ if (typeof module !== 'undefined') module.exports = API; else window.PaniniSpeec
       const go = () => { st.sentence = $('sentIn').value.trim() || $('sentIn').placeholder; $('sentIn').value = st.sentence; renderSentence(); };
       $('sentGo').addEventListener('click', go);
       $('sentIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
-      box.querySelectorAll('[data-sp]').forEach(b => b.addEventListener('click', () => { $('sentIn').value = Sent.PRESETS[+b.dataset.sp]; go(); }));
+      // a preset only fills the box; nothing is shown until Translate
+      const clear = () => { st.sentence = ''; $('sentOut').innerHTML = ''; $('sentMsg').textContent = ''; };
+      box.querySelectorAll('[data-sp]').forEach(b => b.addEventListener('click', () => { $('sentIn').value = Sent.PRESETS[+b.dataset.sp]; clear(); $('sentIn').focus(); }));
+      $('sentIn').addEventListener('input', clear);
     }
     if (!st.sentence) { $('sentOut').innerHTML = ''; $('sentMsg').textContent = ''; return; }
     $('sentMsg').textContent = 'Reading the sentence…';
