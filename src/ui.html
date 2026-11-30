@@ -1,5 +1,10 @@
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Panini</title>
+<script>
+// Show load-time errors on the page instead of failing silently
+window.addEventListener("error", function (e) { var b = document.getElementById("errbar"); if (!b) { b = document.createElement("div"); b.id = "errbar"; b.setAttribute("role", "alert"); b.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:99;background:#d8352a;color:#fff;font:14px/1.4 Arial,sans-serif;padding:10px 16px"; (document.body || document.documentElement).appendChild(b); } b.textContent = "Something broke on this page: " + (e.message || "unknown error") + ". Please tell the developer which browser you use."; });
+</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
