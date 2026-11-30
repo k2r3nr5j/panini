@@ -49,7 +49,9 @@ All notable changes to Panini, newest first. Dates are when the change was pushe
 ### Words
 - **Word tables say where a new word came from:** "from ‘see’", "‘eye’ + ‘water’", "from Latin", "diminutive -ka" or "novel". A novel word's history names the word whose shape it copied.
 - **The sentence box translates only when you press its play button.** A preset just fills the box. The language you're looking at comes first.
-- **Expand a sentence** with the arrow at the end of its row to see how it changed in that language, century by century, back to the ancestor.
+- **Expand a sentence** with the arrow at the end of its row to see how it changed in that language, century by century, back to the ancestor. The expanded view has its own button to hear every stage in turn. The row's own button plays only the current form.
+- Picking another language clears the translation until you press play again.
+- **One sound at a time.** Every play button turns into a pause button while it plays. Pressing it stops; pressing another play button switches to that.
 - The "add a word" button just says "Add".
 
 ### Grammar and sentences (step 2, first layer)

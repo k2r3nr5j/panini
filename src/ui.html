@@ -125,6 +125,7 @@ svg.flag { box-shadow: none; }
 .cmp .w.sent .ipa { font-size: 1.15rem; }
 .iconbtn.more { width: 30px; height: 30px; flex: none; } .iconbtn.more svg { width: 11px; height: 11px; }
 .hist.senth { margin: 0 0 10px; padding-left: 0; }
+.senthbar { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; }
 .cmp .w.sent .gl { font-size: 11px; color: var(--muted); letter-spacing: 0.02em; }
 #wordPanel { margin-top: 0; }
 .gtab { border-collapse: collapse; width: 100%; font-size: 14px; }
@@ -388,13 +389,37 @@ details.more summary { cursor: pointer; font-weight: 600; }
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const PLAY = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1.2v7.6L8.6 5z" fill="currentColor"/></svg>';
   const say = s => `<button class="say sm" type="button" data-ipa="${esc(s)}" aria-label="Play ${esc(s)}" title="Hear it">${PLAY}</button>`;
-  const speak = (ipa, btn) => {
-    if (!ipa) return Promise.resolve();
-    if (btn) btn.classList.add('playing');
-    return Promise.resolve(Sp ? Sp.speak(ipa) : window.PaniniSynth.speak(ipa))
-      .then(n => { if (btn) { if (n) n.onended = () => btn.classList.remove('playing'); else setTimeout(() => btn.classList.remove('playing'), 900); } })
-      .catch(() => btn && btn.classList.remove('playing'));
+  // One player for the whole page: only one sound at a time, and the button that is playing
+  // turns into a pause button. Pressing it stops; pressing any other play button switches.
+  const PAUSE = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2.2 1.5h2v7h-2zM5.8 1.5h2v7h-2z" fill="currentColor"/></svg>';
+  const Player = {
+    token: 0, node: null, btn: null, html: null, onStop: null,
+    stop() {
+      this.token++;
+      try { if (this.node && this.node.stop) this.node.stop(); } catch (_) {}
+      this.node = null;
+      if (this.btn) { this.btn.classList.remove('playing'); if (this.html != null) this.btn.innerHTML = this.html; }
+      const f = this.onStop; this.btn = null; this.html = null; this.onStop = null; if (f) f();
+    },
+    async play(list, btn, onStep, onStop) {
+      if (btn && this.btn === btn) { this.stop(); return; }
+      this.stop();
+      list = list.filter(Boolean); if (!list.length) return;
+      const my = ++this.token; this.btn = btn || null; this.onStop = onStop || null;
+      if (btn) { this.html = btn.innerHTML; btn.classList.add('playing'); if (btn.querySelector('svg')) btn.innerHTML = PAUSE; }
+      for (let i = 0; i < list.length; i++) {
+        if (my !== this.token) return;
+        if (onStep) onStep(i);
+        const node = await Promise.resolve(Sp ? Sp.speak(list[i]) : window.PaniniSynth.speak(list[i])).catch(() => null);
+        if (my !== this.token) { try { if (node && node.stop) node.stop(); } catch (_) {} return; }
+        this.node = node;
+        await new Promise(res => { if (node && 'onended' in node) node.onended = res; else setTimeout(res, 900); });
+        if (list.length > 1 && i < list.length - 1) await new Promise(res => setTimeout(res, 250));
+      }
+      if (my === this.token) this.stop();
+    },
   };
+  const speak = (ipa, btn) => Player.play([ipa], btn);
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.say[data-ipa]'); if (!b) return; e.stopPropagation(); e.preventDefault(); speak(b.dataset.ipa, b); }, true);
 
   // ---------- saved progress (this browser only) ----------
@@ -1002,25 +1027,8 @@ details.more summary { cursor: pointer; font-weight: 600; }
     $('langPanel').querySelectorAll('[data-gloss]').forEach(b => b.addEventListener('click', () => { st.gloss = b.dataset.gloss; renderWord(); }));
     renderWord();
   }
-  // play a word's whole history, step by step; the button turns into pause while it runs
-  const PAUSE = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2.2 1.5h2v7h-2zM5.8 1.5h2v7h-2z" fill="currentColor"/></svg>';
-  const seq = {
-    running: false, token: 0,
-    btn(on) { const b = $('seqPlay'); if (!b) return; b.innerHTML = on ? PAUSE : PLAY; b.classList.toggle('playing', on); b.setAttribute('aria-label', on ? 'Pause' : 'Play every step'); },
-    mark(i) { document.querySelectorAll('#wordPanel .hist li').forEach((li, j) => li.classList.toggle('now', j === i)); },
-    stop() { this.running = false; this.token++; this.btn(false); this.mark(-1); },
-    async play(list) {
-      const my = ++this.token; this.running = true; this.btn(true);
-      for (let i = 0; i < list.length; i++) {
-        if (my !== this.token) return;
-        this.mark(i);
-        const node = await Promise.resolve(Sp ? Sp.speak(list[i]) : window.PaniniSynth.speak(list[i])).catch(() => null);
-        await new Promise(res => { if (node && 'onended' in node) node.onended = res; else setTimeout(res, 900); setTimeout(res, 4000); });
-        await new Promise(res => setTimeout(res, 250));
-      }
-      if (my === this.token) this.stop();
-    },
-  };
+  // play a word's whole history, step by step, through the one player
+  const markHist = (sel, i) => document.querySelectorAll(sel).forEach((li, j) => li.classList.toggle('now', j === i));
   // ---------- sentences across the family ----------
   // compromise (the English parser) is loaded the first time a sentence is asked for
   let nlpReady = null;
@@ -1035,7 +1043,8 @@ details.more summary { cursor: pointer; font-weight: 600; }
       const ipa = Gram.realize(clause, sn.words, sn.grammar).ipa;
       if (ipa !== last) rows.push({ g, name: l.name, ipa }); last = ipa;
     }
-    return `<ul class="hist senth">${rows.map(r => `<li><span class="w">Century ${r.g}<br>${esc(r.name)}</span><span><span class="ipa">${esc(r.ipa)}</span>${say(r.ipa.replace(/⟨[^⟩]*⟩/g, '').trim())}</span></li>`).join('')}</ul>`;
+    const clean = x => x.replace(/⟨[^⟩]*⟩/g, '').trim();
+    return `<div class="senthbar"><button class="say sm" type="button" data-seqall="${c.id}" aria-label="Play every stage" title="Play every stage">${PLAY}</button><span class="hint">Every stage</span></div><ul class="hist senth" id="senth-${c.id}" data-ipas="${esc(JSON.stringify(rows.map(r => clean(r.ipa))))}">${rows.map(r => `<li><span class="w">Century ${r.g}<br>${esc(r.name)}</span><span><span class="ipa">${esc(r.ipa)}</span></span></li>`).join('')}</ul>`;
   }
   function renderSentence() {
     const box = $('sentPanel'); if (!box) return;
@@ -1046,7 +1055,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
         <p class="hint" id="sentMsg"></p><div class="cmp" id="sentOut"></div>`;
       box.dataset.ready = '1';
       $('sentIn').value = st.sentence; $('sentIn').placeholder = Sent.PRESETS[0];
-      const go = () => { st.sentence = $('sentIn').value.trim() || $('sentIn').placeholder; $('sentIn').value = st.sentence; renderSentence(); };
+      const go = () => { st.sentence = $('sentIn').value.trim() || $('sentIn').placeholder; st.sentFor = st.sel; $('sentIn').value = st.sentence; renderSentence(); };
       $('sentGo').addEventListener('click', go);
       $('sentIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
       // a preset only fills the box; nothing is shown until Translate
@@ -1054,6 +1063,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
       box.querySelectorAll('[data-sp]').forEach(b => b.addEventListener('click', () => { $('sentIn').value = Sent.PRESETS[+b.dataset.sp]; clear(); $('sentIn').focus(); }));
       $('sentIn').addEventListener('input', clear);
     }
+    if (st.sentence && st.sentFor !== st.sel) { st.sentence = ''; st.sentOpen = null; } // another language picked: wait for play again
     if (!st.sentence) { $('sentOut').innerHTML = ''; $('sentMsg').textContent = ''; return; }
     $('sentMsg').textContent = 'Reading the sentence…';
     loadNlp().then(nlp => {
@@ -1070,6 +1080,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
         return `<div class="w sent"><span class="ln${c.id === st.sel ? ' sel' : ''}" data-id="${c.id}">${esc(c.name)}</span><span class="sbody"><span class="ipa">${r.parts.map(p => p.ipa ? esc(p.ipa) : `<span class="muted">${esc(p.missing)}</span>`).join(' ')}</span><span class="gl">${r.parts.map(p => esc(p.gloss)).join(' ')}</span></span>${spoken ? say(spoken) : ''}<button class="iconbtn more" type="button" data-open="${c.id}" aria-expanded="${open}" aria-label="How this sentence changed" title="How it changed"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="${open ? 'M2 6.5L5 3.5L8 6.5' : 'M2 3.5L5 6.5L8 3.5'}" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button></div>${open ? sentHistory(c, clause) : ''}`;
       }).join('');
       $('sentOut').querySelectorAll('.ln').forEach(el => el.addEventListener('click', () => { st.sel = +el.dataset.id; renderExplore(); }));
+      $('sentOut').querySelectorAll('[data-seqall]').forEach(b => b.addEventListener('click', () => { const ul = $('senth-' + b.dataset.seqall); Player.play(JSON.parse(ul.dataset.ipas), b, i => markHist('#senth-' + b.dataset.seqall + ' li', i), () => markHist('#senth-' + b.dataset.seqall + ' li', -1)); }));
       $('sentOut').querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => { const id = +b.dataset.open; st.sentOpen = st.sentOpen === id ? null : id; renderSentence(); }));
     }).catch(err => { $('sentMsg').textContent = err.message; });
   }
@@ -1086,8 +1097,8 @@ details.more summary { cursor: pointer; font-weight: 600; }
       <h3 class="histhead">How ‘${esc(g)}’ got there in ${esc(L(st.sel).name)}${hist.length > 1 ? `<button class="say sm" id="seqPlay" type="button" aria-label="Play every step" title="Play every step">${PLAY}</button>` : ''}</h3>
       <ul class="hist" style="margin-top:8px">${hist.map(h => `<li><span class="w">Century ${h.gen}<br>${esc(h.lin != null ? L(h.lin).name : L(0).name)}</span><span><span class="ipa" style="font-size:1.15em">${esc(h.ipa)}</span>${say(h.ipa)} <span class="w">${esc(h.note)}${h.replaced ? ` (was ${esc(h.replaced)})` : ''}</span></span></li>`).join('') || '<li class="muted">No record of this word here.</li>'}</ul>`;
     $('glossSel').addEventListener('change', e2 => { st.gloss = e2.target.value; renderWord(); });
-    seq.stop();
-    if ($('seqPlay')) $('seqPlay').addEventListener('click', () => seq.running ? seq.stop() : seq.play(hist.map(h => h.ipa)));
+    if (Player.btn && !document.body.contains(Player.btn)) Player.stop(); // its button was re-rendered away
+    if ($('seqPlay')) $('seqPlay').addEventListener('click', () => Player.play(hist.map(h => h.ipa), $('seqPlay'), i => markHist('#wordPanel .hist li', i), () => markHist('#wordPanel .hist li', -1)));
     $('wordPanel').querySelectorAll('.ln').forEach(el => el.addEventListener('click', () => { st.sel = +el.dataset.id; renderExplore(); }));
   }
 
