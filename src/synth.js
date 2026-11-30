@@ -42,7 +42,7 @@ function consF(s) {
 // One phone = a formant anchor + a list of excitation segments
 function plan(s, prevSeg, nextSeg) {
   if (s.t === 'V') {
-    let dur = s.long ? 0.24 : 0.13;
+    let dur = s.long ? 0.26 : 0.15;
     if (s.stress) dur *= 1.25;
     return { f: vowelF(s), res: true, nasal: !!s.nas, stress: !!s.stress, src: [{ d: dur, k: 'v', a: 1 }] };
   }
@@ -50,11 +50,11 @@ function plan(s, prevSeg, nextSeg) {
   const out = { f, res: false, src: [] };
   if (s.syl) { out.res = true; out.stress = !!s.stress; out.src.push({ d: 0.14 * (s.stress ? 1.2 : 1), k: 'v', a: m === 'nasal' ? 0.55 : 0.7 }); out.nasalMurmur = m === 'nasal'; return out; }
   if (m === 'stop' || m === 'affr') {
-    out.src.push(v ? { d: 0.05, k: 'v', a: 0.25 } : { d: 0.06, k: 's' });
+    out.src.push(v ? { d: 0.05, k: 'v', a: 0.5, bar: true } : { d: 0.06, k: 's' });
     if (s.place !== 'glot') out.src.push({ d: 0.012, k: 'n', a: 0.6, bands: [[BURST[s.place], 1500, 1]] });
     if (m === 'affr') out.src.push({ d: 0.07, k: 'n', a: 0.5, bands: FRIC[s.place] || FRIC.alv, vn: v });
-    if (s.asp) out.src.push({ d: v ? 0.05 : 0.06, k: 'n', a: 0.28, bands: [[1500, 2000, 1]], vn: v });
-    else if (!v && m === 'stop' && s.place !== 'glot') out.src.push({ d: VOT[s.place] || 0.02, k: 'n', a: 0.15, bands: [[1500, 2000, 1]] });
+    if (s.asp) out.src.push({ d: v ? 0.05 : 0.06, k: 'n', a: 0.45, bands: [[1500, 2000, 1]], vn: v, asp: true });
+    else if (!v && m === 'stop' && s.place !== 'glot') out.src.push({ d: VOT[s.place] || 0.02, k: 'n', a: 0.25, bands: [[1500, 2000, 1]], asp: true });
     return out;
   }
   if (m === 'fric' || m === 'latfric') {
@@ -102,11 +102,13 @@ function synthesize(segs, opts) {
     if (s.palz) phones[i].f = [phones[i].f[0], Math.max(phones[i].f[1], 2200), phones[i].f[2]];
   });
   // timeline
-  const lead = 0.05, tail = 0.12;
+  const lead = 0.06, tail = 0.08;
   let t = lead;
   const anchors = [];
   const pieces = [];
   phones.forEach((p, i) => {
+    // a word-final stop is released softly, with no breath of aspiration after it
+    if (i === phones.length - 1 && !p.res) p.src = p.src.filter(x => !(x.k === 'n' && x.asp));
     const dur = p.src.reduce((a, s) => a + s.d, 0) / rate;
     anchors.push({ t: t + dur / 2, f: p.f, res: p.res, start: t, end: t + dur });
     let tt = t;
@@ -118,69 +120,87 @@ function synthesize(segs, opts) {
   const out = new Float32Array(n);
   if (!anchors.length) return { samples: out, sampleRate: SR };
 
-  // formant track: hold during resonant phones, glide between anchors
+  // formant track: hold steady through the middle of resonant phones, glide between them
   const fAt = time => {
+    if (time <= anchors[0].t) return anchors[0].f;
     let k = 0; while (k < anchors.length - 1 && anchors[k + 1].t <= time) k++;
     const a = anchors[k], b = anchors[Math.min(k + 1, anchors.length - 1)];
-    if (time <= anchors[0].t) return anchors[0].f;
     if (a === b) return a.f;
     const ha = a.res ? (a.end - a.start) * 0.3 : 0, hb = b.res ? (b.end - b.start) * 0.3 : 0;
     const s0 = a.t + ha, s1 = b.t - hb;
     const u = s1 <= s0 ? (time < (a.t + b.t) / 2 ? 0 : 1) : Math.max(0, Math.min(1, (time - s0) / (s1 - s0)));
-    return [0, 1, 2].map(j => a.f[j] + (b.f[j] - a.f[j]) * u);
+    const e = u * u * (3 - 2 * u); // smooth glide
+    return [0, 1, 2].map(j => a.f[j] + (b.f[j] - a.f[j]) * e);
   };
   // pitch: gentle declination, raised on the stressed syllable
   const stressIdx = phones.findIndex(p => p.stress);
   const sp = stressIdx >= 0 ? anchors[stressIdx] : null;
   const f0At = time => {
-    let f0 = 128 - 30 * (time / total);
-    if (sp) { const d = (time - sp.t) / 0.12; f0 += 22 * Math.exp(-d * d); }
+    let f0 = 125 - 25 * (time / total);
+    if (sp) { const d = (time - sp.t) / 0.12; f0 += 20 * Math.exp(-d * d); }
     return f0 * (opts.pitch || 1);
   };
 
-  const R1 = resonator(500, 60), R2 = resonator(1500, 90), R3 = resonator(2500, 150), RN = resonator(260, 100);
-  let phase = 0, seed = 12345;
-  const noise = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x3fffffff - 1; };
-  const nres = pieces.map(p => (p.bands || []).map(([c, bw, a]) => ({ r: resonator(Math.min(c, SR / 2 - 400), bw), a })));
+  // vocal tract: cascade F1 > F2 > F3 > fixed F4 (unity gain at 0 Hz, so formant peaks keep natural relative levels)
+  const R1 = resonator(500, 60), R2 = resonator(1500, 90), R3 = resonator(2500, 150), R4 = resonator(3500, 250);
+  const RN = resonator(260, 100);     // nasal murmur
+  const RB = resonator(180, 120);     // voice bar during voiced closures
+  let phase = 0, seed = 12345, prevFlow = 0, prevOut = 0;
+  const white = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x3fffffff - 1; };
+  // noise filters normalised to unity gain at their own centre, so loudness follows the amplitude weights
+  const nres = pieces.map(p => (p.bands || []).map(([c, bw, a]) => { const f = Math.min(c, SR / 2 - 600); return { r: resonator(f, bw), a: a / peakGain(f, bw) }; }));
+  const envOf = (pc, time) => {
+    const r = 0.008;
+    const e = Math.max(0, Math.min(1, (time - pc.t0) / r, (pc.t1 - time) / r));
+    return e * (pc.a || 0) * (pc.mod ? 0.6 + 0.4 * Math.cos(2 * Math.PI * pc.mod * (time - pc.t0)) : 1);
+  };
   let pi = 0;
   for (let i = 0; i < n; i++) {
     const time = i / SR;
     while (pi < pieces.length - 1 && time >= pieces[pi].t1) pi++;
     const pc = pieces[pi];
     const inPiece = time >= pc.t0 && time < pc.t1;
-    // envelope with 6 ms ramps
-    let env = 0;
-    if (inPiece) { const r = 0.006; env = Math.min(1, (time - pc.t0) / r, (pc.t1 - time) / r); env = Math.max(0, env) * (pc.a || 0); }
-    if (pc.mod && inPiece) env *= 0.55 + 0.45 * Math.cos(2 * Math.PI * pc.mod * (time - pc.t0));
-    // glottal source
-    const f0 = f0At(time);
-    phase += f0 / SR; if (phase >= 1) phase -= 1;
-    const glott = phase < 0.6 ? Math.sin(Math.PI * phase / 0.6) ** 2 - 0.35 : -0.35; // Rosenberg-ish pulse
+    const env = inPiece ? envOf(pc, time) : 0;
+    // glottal source: Rosenberg flow pulse, differentiated (that derivative is what excites the tract)
+    phase += f0At(time) / SR; if (phase >= 1) phase -= 1;
+    const flow = phase < 0.4 ? 0.5 * (1 - Math.cos(Math.PI * phase / 0.4)) : phase < 0.6 ? Math.cos(Math.PI * (phase - 0.4) / 0.4) : 0;
+    const dflow = (flow - prevFlow) * 12; prevFlow = flow;
     const [F1, F2, F3] = fAt(time);
-    let sample = 0;
-    const voiced = inPiece && (pc.k === 'v' || pc.vn);
-    const vAmp = pc.k === 'v' ? env : env * 0.5;
-    let x = voiced ? glott * vAmp : 0;
-    if (inPiece && pc.k === 'v' && pc.phone.nasal) x *= 0.85;
-    const nas = inPiece && (pc.phone.nasalMurmur || pc.phone.nasal);
-    const v1 = R1(x * (pc.phone.nasalMurmur ? 0.35 : 1), F1, pc.phone.nasal ? 150 : 80);
-    const v2 = R2(v1, F2, 100);
-    const v3 = R3(v2, F3, 160);
-    sample += v3 * 0.9 + v1 * 0.25;
-    if (nas) sample += RN(x, 260, 100) * (pc.phone.nasalMurmur ? 1.4 : 0.6);
-    else RN(0, 260, 100);
-    // noise source
+    const ph = inPiece ? pc.phone : null;
+    const voicedTract = inPiece && pc.k === 'v' && !pc.bar;
+    let xt = voicedTract ? dflow * env : 0;
+    if (inPiece && pc.vn) xt = dflow * env * 0.35; // voiced fricative: weaker buzz under the noise
+    if (ph && ph.nasalMurmur) xt *= 0.25;
+    const t1 = R1(xt, F1, ph && (ph.nasal || ph.nasalMurmur) ? 180 : 70);
+    const t2 = R2(t1, F2, 100);
+    const t3 = R3(t2, F3, 140);
+    const t4 = R4(t3, 3500, 250);
+    let sample = t4;
+    const nasalIn = ph && (ph.nasalMurmur || ph.nasal) && pc.k === 'v' ? dflow * env : 0;
+    sample += RN(nasalIn, 260, 110) * (ph && ph.nasalMurmur ? 0.9 : 0.35);
+    sample += RB(inPiece && pc.bar ? dflow * env : 0, 180, 120) * 0.6;
     if (inPiece && pc.k === 'n') {
-      const w = noise();
+      const w = white();
       let ns = 0; for (const b of nres[pi]) ns += b.r(w) * b.a;
-      sample += ns * env * 1.6;
-    }
-    out[i] = sample;
+      sample += ns * env * 0.18;
+    } else for (const b of nres[pi]) b.r(0);
+    // lip radiation adds the high-frequency tilt that keeps vowels from sounding muffled
+    const rad = sample - 0.9 * prevOut; prevOut = sample;
+    out[i] = rad;
   }
-  // normalize
+  // fade the last 40 ms so nothing rings or hisses after the word
+  const fade = Math.floor(0.04 * SR);
+  for (let i = 0; i < fade; i++) out[n - 1 - i] *= i / fade;
   let peak = 0; for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(out[i]));
   if (peak > 0) for (let i = 0; i < n; i++) out[i] = out[i] / peak * 0.8;
   return { samples: out, sampleRate: SR };
+}
+
+function peakGain(F, BW) {
+  const T = 1 / SR, C = -Math.exp(-2 * Math.PI * BW * T), B = 2 * Math.exp(-Math.PI * BW * T) * Math.cos(2 * Math.PI * F * T), A = 1 - B - C;
+  const w = 2 * Math.PI * F * T;
+  const re = 1 - B * Math.cos(w) - C * Math.cos(2 * w), im = B * Math.sin(w) + C * Math.sin(2 * w);
+  return Math.abs(A) / Math.hypot(re, im);
 }
 
 let ctx = null;
