@@ -96,6 +96,12 @@ function profileShares(name) {
   if (!CD || !name || name === 'hand') return handShare;
   const all = shareOf(CD.BASE, handShare, 30).shares;
   if (name === 'all') return all;
+  if (name.startsWith('lang:')) { // one starting language: its own or its branch's histories, smoothed toward its family
+    const lp = CD.LANGS && CD.LANGS[name.slice(5)];
+    if (!lp) return all;
+    const famShare = CD.FAMILIES[lp.family] ? shareOf(CD.FAMILIES[lp.family], all, 40).shares : all;
+    return shareOf(lp, famShare, 25).shares;
+  }
   const fam = CD.FAMILIES[name];
   return fam ? shareOf(fam, all, 40).shares : handShare;
 }
@@ -930,5 +936,6 @@ function nameFromWords(words, rng, taken) {
   return null;
 }
 
-const API = { PROFILES, profileShares, simulate, simulateSteps, continueSteps, continueSim, generateTree, nameFromWords, DEFAULTS, parseLexicon, randomLanguage, makeRng, summarize, makeLanguage, inventoryOf };
+const LANG_PROFILES = CD && CD.LANGS ? Object.fromEntries(Object.entries(CD.LANGS).map(([k, v]) => [k, v.label])) : {};
+const API = { PROFILES, LANG_PROFILES, profileShares, simulate, simulateSteps, continueSteps, continueSim, generateTree, nameFromWords, DEFAULTS, parseLexicon, randomLanguage, makeRng, summarize, makeLanguage, inventoryOf };
 if (typeof module !== 'undefined') module.exports = API; else window.Panini = API;

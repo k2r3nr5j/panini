@@ -21,7 +21,7 @@ All notable changes to Panini, newest first. Dates are when the change was pushe
 
 ### Sound change profiles (step 4, first part)
 - **Sound changes can follow real frequencies.** About 8,750 attested changes from *Index Diachronica* were sorted into Panini's change types and counted, overall and for 31 families.
-- **"Sound changes like"** on the settings screen: Auto (the starting language's family, or all languages), any family, or Panini's original weights.
+- **"Sound changes like"** on the settings screen. Auto uses the starting language's own history when Index Diachronica has one (Tamil, Polish, Gothic, Hittite …), else its branch's (English → Germanic, Hindi → Indo-Aryan), else its family's, else all languages. 105 starting languages get their own or a branch profile. You can also pick any family, or Panini's original weights.
 - **"How closely runs follow the sound profile"** in More settings: each run draws its own mix around the profile, tight or loose.
 - **Changes that tend to follow each other** in real histories become more likely after one another.
 - **Six common changes** the counts showed missing: vowel raising, lowering, a > ɑ, loss of consonants between vowels, fortition, devoicing next to voiceless sounds.
@@ -48,7 +48,8 @@ All notable changes to Panini, newest first. Dates are when the change was pushe
 
 ### Words
 - **Word tables say where a new word came from:** "from ‘see’", "‘eye’ + ‘water’", "from Latin", "diminutive -ka" or "novel". A novel word's history names the word whose shape it copied.
-- **The sentence box translates only when you press Translate.** A preset just fills the box.
+- **The sentence box translates only when you press its play button.** A preset just fills the box. The language you're looking at comes first.
+- **Expand a sentence** with the arrow at the end of its row to see how it changed in that language, century by century, back to the ancestor.
 - The "add a word" button just says "Add".
 
 ### Grammar and sentences (step 2, first layer)
@@ -66,6 +67,8 @@ All notable changes to Panini, newest first. Dates are when the change was pushe
 - **A Grammar tab** for each language: its settings, its markers with their forms, and every grammar change on the way from the ancestor.
 
 ### Fixes
+- The paste-a-list screen goes on with a play button at the end of the row.
+- With Randomize on, a pen icon brings the count back.
 - **"Settings" from the family screen** now offers "back to your family", so a finished run isn't lost by checking a setting.
 
 ### Rates

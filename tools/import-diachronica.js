@@ -143,7 +143,7 @@ function classify(a, b, env) {
 // ---------- walk the document ----------
 const lines = TEX.split('\n');
 let family = null, history = null;
-const BASE = {}, FAM = {}, NEXT = {};
+const BASE = {}, FAM = {}, NEXT = {}, HIST = {};
 const tally = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
 let total = 0, unclassified = 0;
 const histories = new Map();
@@ -176,6 +176,7 @@ for (const raw of lines) {
   for (const t of types) { tally(BASE, t); FAM[family] = FAM[family] || { n: 0 }; tally(FAM[family], t); }
   FAM[family].n++;
   if (history) histories.get(history).push([...types]);
+  if (history) { HIST[history] = HIST[history] || { family, n: 0 }; HIST[history].n++; for (const t of types) tally(HIST[history], t); }
 }
 // which type tends to come within the next three rules of another, in one language's history
 for (const seq of histories.values()) {
@@ -188,8 +189,37 @@ const covered = Object.entries(BASE).filter(([k]) => ids.has(k)).reduce((s, [, v
 const keep = o => Object.fromEntries(Object.entries(o).filter(([k]) => ids.has(k) || k === 'n'));
 for (const f of Object.keys(FAM)) FAM[f] = keep(FAM[f]);
 for (const a of Object.keys(NEXT)) { if (!ids.has(a)) { delete NEXT[a]; continue; } NEXT[a] = Object.fromEntries(Object.entries(NEXT[a]).filter(([b, c]) => ids.has(b) && c >= 3)); }
+// ---------- a profile for each starting language: its own history if Index Diachronica has one,
+// otherwise the histories of its closest relatives (same branch), otherwise none (the family's profile applies)
+const D = require('../src/data.js');
+const target = h => h.split(' / ').pop().replace(/^.* to /, '').replace(/\\.*$/, '').trim();
+const histList = Object.entries(HIST).map(([h, c]) => ({ h, t: target(h), c }));
+const BRANCH = {
+  Germanic: ['Common Germanic', 'West Germanic', 'Proto-Norse', 'Gothic'], 'Balto-Slavic': ['Proto-Slavic', 'Polish', 'Old Russian'], Slavic: ['Proto-Slavic', 'Polish', 'Old Russian'],
+  Italic: ['Proto-Italic', 'Proto-Latino-Falsican'], Romance: ['Proto-Italic', 'Proto-Latino-Falsican'], Celtic: ['Proto-Celtic', 'Old Irish', 'Middle Welsh'], 'Indo-Aryan': ['Proto-Indo-Aryan', 'Proto-Indo-Iranian'],
+  Iranian: ['Avestan', 'Proto-Indo-Iranian'], Armenic: ['Armenian'], Armenian: ['Armenian'], 'Graeco-Phrygian': ['Greek'], Hellenic: ['Greek'], Albanian: ['Albanian'], Anatolian: ['Hittite', 'Common Anatolian', 'Luwian'],
+  Tocharian: ['Tocharian'], Finnic: ['Pre-Finnic', 'Proto-Finnic', 'Livonian'], 'West Oghuz': ['Proto-Turkic'], Kipchak: ['Proto-Turkic', 'Proto-Kypchak'], Uzbek: ['Proto-Turkic'], 'North Siberian Turkic': ['Sakha', 'Proto-Turkic'],
+  Bolgar: ['Proto-Turkic'], 'Eastern Mongolic': ['Proto-Mongolic'], 'Northern Tungusic': ['Proto-Tungusic'], 'Manchu-Jurchen': ['Proto-Tungusic'], 'Central Tungusic': ['Proto-Tungusic'], Korean: ['Proto-Korean'], Japanesic: ['Modern Japanese', 'Proto-Japonic'],
+  'South Dravidian': ['Proto-Dravidian', 'Colloquial Tamil'], Sinitic: ['Middle Chinese', 'Old Mandarin'], Daghestanian: ['Avar', 'Lak', 'Dargi', 'Lezghi', 'Tsez', 'Proto-Lezgic', 'Proto-Avar-Andic'], Nakh: ['Nakh'],
+  Circassian: ['Adyghe', 'Kabardian', 'Proto-Circassian'], 'Abkhaz-Abaza': ['Abkhaz', 'Abzhywa', 'Abaza', 'Proto-Abazgi'], 'Georgian-Zan': ['Georgian', 'Zan'], Basque: ['Basque', 'Aquitanian'], Eskimo: ['Proto-Eskimo', 'Yup\'ik'], Aleut: ['Proto-Aleut'],
+  Austronesian: ['Proto-Malayo-Polynesian', 'Proto-Oceanic'], Burmish: ['Lahu'],
+};
+const word = (t, k) => new RegExp('(^|[ -])' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[ -])', 'i').test(t);
+const LANGS = {};
+for (const m of D.LANGUAGES) {
+  const nm = m.name.replace(/\s*\(.*\)$/, '');
+  let hits = histList.filter(x => word(x.t, nm) && !/^(Old|Proto|Middle) /.test(x.t) === !/^(Old|Proto|Middle) /.test(nm));
+  let label = nm;
+  if (hits.reduce((n, x) => n + x.c.n, 0) < 20) { if (hits.length) label = nm + ' and relatives'; const keys = BRANCH[m.sub] || BRANCH[(m.sub || '').split(',')[0]] || BRANCH[m.family] || []; const more = histList.filter(x => !hits.includes(x) && keys.some(k => word(x.t, k) || x.t === k)); if (!hits.length) label = (m.sub || m.family || '').split(',')[0]; hits = hits.concat(more); }
+  if (!hits.length) continue;
+  const counts = { n: 0 }; let fam = null;
+  for (const x of hits) { for (const [k, v] of Object.entries(x.c)) if (k !== 'family') counts[k] = (counts[k] || 0) + v; fam = fam || x.c.family; }
+  if (counts.n < 20) continue;
+  LANGS[m.id] = { label, family: fam, ...keep(counts) };
+}
+
 const out = { source: 'Index Diachronica v10.2 (CC BY-NC-SA 3.0), classified by tools/import-diachronica.js', rules: total, classified: total - unclassified,
-  histories: histories.size, BASE: keep(BASE), unmatched: Object.fromEntries(Object.entries(BASE).filter(([k]) => !ids.has(k))), FAMILIES: Object.fromEntries(Object.entries(FAM).filter(([, v]) => v.n >= 40)), NEXT };
+  histories: histories.size, LANGS, BASE: keep(BASE), unmatched: Object.fromEntries(Object.entries(BASE).filter(([k]) => !ids.has(k))), FAMILIES: Object.fromEntries(Object.entries(FAM).filter(([, v]) => v.n >= 40)), NEXT };
 fs.writeFileSync(path.join(ROOT, 'src', 'changedata.js'), `// Panini — generated by tools/import-diachronica.js. Do not edit by hand.
 // Counts of attested sound changes by Panini change type, derived from Index Diachronica v10.2
 // (compiled by Pogostick Man and contributors, https://chridd.nfshost.com/diachronica/),
@@ -199,4 +229,5 @@ if (typeof module !== 'undefined') module.exports = { CHANGE_DATA }; else window
 `);
 console.log(`${total} rules in ${histories.size} histories; ${total - unclassified} classified (${Math.round(100 * (total - unclassified) / total)}%); ${Math.round(100 * covered / Object.values(BASE).reduce((a, b) => a + b, 0))}% of classifications map to a catalog type`);
 console.log('top types:', Object.entries(BASE).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([k, v]) => `${k}${ids.has(k) ? '' : '*'} ${v}`).join(', '));
+console.log('languages with their own or a close profile:', Object.keys(LANGS).length, Object.entries(LANGS).slice(0, 60).map(([k, v]) => `${k}:${v.label}`).join(' '));
 console.log('families:', Object.entries(out.FAMILIES).map(([k, v]) => `${k} ${v.n}`).join(', '));

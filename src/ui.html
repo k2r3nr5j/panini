@@ -123,6 +123,8 @@ svg.flag { box-shadow: none; }
 .cmp .w.sent { align-items: flex-start; }
 .cmp .w.sent .sbody { display: flex; flex-direction: column; gap: 2px; flex: 1; }
 .cmp .w.sent .ipa { font-size: 1.15rem; }
+.iconbtn.more { width: 30px; height: 30px; flex: none; } .iconbtn.more svg { width: 11px; height: 11px; }
+.hist.senth { margin: 0 0 10px; padding-left: 0; }
 .cmp .w.sent .gl { font-size: 11px; color: var(--muted); letter-spacing: 0.02em; }
 #wordPanel { margin-top: 0; }
 .gtab { border-collapse: collapse; width: 100%; font-size: 14px; }
@@ -186,6 +188,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
 .lbl.live { animation: lblIn 0.5s ease-out both; }
 @keyframes lblIn { from { opacity: 0; } to { opacity: 1; } }
 .lbl[contenteditable=true] { outline: 1px dashed var(--faint); cursor: text; }
+.iconbtn.go { width: 44px; height: 44px; margin-left: auto; background: var(--ink); color: var(--bg); border-color: var(--ink); } .iconbtn.go svg { width: 14px; height: 14px; }
 .iconbtn.pen { width: 32px; height: 32px; } .iconbtn.pen svg { width: 15px; height: 15px; }
 .iconbtn.pen[aria-pressed=true] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .lbl[contenteditable=true]:focus { outline: 2px solid var(--ink); background: var(--bg); color: var(--ink); }
@@ -307,7 +310,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
     <div class="modes" role="group" aria-label="Words are"><button type="button" id="lSpell" aria-pressed="true">Spelled</button><button type="button" id="lIpa" aria-pressed="false">In IPA</button></div>
     <label class="hint" id="lLangWrap">spelled as in <select id="lLang" aria-label="Spelling rules"></select></label>
     <button class="btn small" id="lCheck" type="button">Check</button>
-    <button class="btn solid small" id="lUse" type="button">Use these words</button>
+    <button class="iconbtn go" id="lUse" type="button" aria-label="Use these words" title="Use these words"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1.2v7.6L8.6 5z" fill="currentColor"/></svg></button>
   </div>
   <p class="warn" id="lMsg"></p>
   <div class="preview" id="lPreview"></div>
@@ -438,7 +441,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
   $('lLang').addEventListener('change', () => { S.lang = $('lLang').value; $('spLang').value = S.lang; persist(); });
 
   // ---------- word by word ----------
-  $('goWords').addEventListener('click', () => { if (S.origin !== 'words') { S.words = {}; S.spelled = {}; S.custom = {}; S.idx = 0; S.name = 'My language'; ORDER = BASE_ORDER.slice(); S.order = null; } S.origin = 'words'; S.stress = null; S.family = null; persist(); show('words'); });
+  $('goWords').addEventListener('click', () => { if (S.origin !== 'words') { S.words = {}; S.spelled = {}; S.custom = {}; S.idx = 0; S.name = 'My language'; ORDER = BASE_ORDER.slice(); S.order = null; } S.origin = 'words'; S.stress = null; S.family = null; S.langId = null; persist(); show('words'); });
   let heardFor = null; // the typed text whose sound is currently shown
   function setMode(m) {
     S.mode = m; persist();
@@ -590,7 +593,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
     if (!rows) return;
     const good = rows.filter(r => !r.bad && r.ipa);
     if (good.length < 5) { $('lMsg').textContent = 'Add at least 5 words (30 or more works much better).'; return; }
-    S.words = Object.fromEntries(good.map(r => [r.g, r.ipa])); S.spelled = {}; S.custom = {}; S.origin = 'list'; S.stress = null; S.family = null; persist();
+    S.words = Object.fromEntries(good.map(r => [r.g, r.ipa])); S.spelled = {}; S.custom = {}; S.origin = 'list'; S.stress = null; S.family = null; S.langId = null; persist();
     goSetup();
   });
 
@@ -649,7 +652,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
   const toWords = text => Object.fromEntries(text.split('\n').map(l => l.split(' = ')).filter(x => x.length === 2).map(([g, f]) => [g.trim(), f.trim()]));
   function choose(m) {
     openPicker(false); $('langQ').value = m.name; $('langMsg').textContent = '';
-    const use = (spec, origin, name) => { S.family = m.family || null; S.words = toWords(spec.text); S.stress = spec.stress || null; S.grammar = spec.grammar || null; S.origin = origin; S.spelled = {}; S.custom = {}; S.name = name; persist(); goSetup(); };
+    const use = (spec, origin, name) => { S.family = m.family || null; S.langId = m.id || null; S.words = toWords(spec.text); S.stress = spec.stress || null; S.grammar = spec.grammar || null; S.origin = origin; S.spelled = {}; S.custom = {}; S.name = name; persist(); goSetup(); };
     if (m.id === 'surprise') { const real = D.LANGUAGES; choose(real[Math.floor(Math.random() * real.length)]); return; }
     if (m.id === 'random') { const spec = Sim.randomLanguage(Sim.makeRng(String(Math.random()))); use(spec, 'random', 'Proto-' + spec.short); return; }
     $('langMsg').textContent = 'Loading ' + m.name + '…';
@@ -674,7 +677,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
   function nModeUI() {
     const m = nModeVal(); $('spreadRow').hidden = m !== 'about';
     $('nMode').hidden = randomCount; $('nLanguages').hidden = randomCount; $('nRandLbl').hidden = !randomCount;
-    $('nRandom').textContent = randomCount ? 'Decide' : 'Randomize'; $('nRandom').title = randomCount ? 'Choose how many languages' : 'Let the family grow to any size';
+    $('nRandom').innerHTML = randomCount ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z M13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>' : 'Randomize'; $('nRandom').className = randomCount ? 'iconbtn pen' : 'btn small'; $('nRandom').title = randomCount ? 'Choose how many' : ''; $('nRandom').setAttribute('aria-label', randomCount ? 'Choose how many' : 'Randomize');
     $('nHint').textContent = m === 'random' ? 'Anything can happen: the first family that survives, at the splitting and dying rates in More settings.' : m === 'about' ? ($('spread').value >= 0.999 ? 'On average. Like real families, the actual number varies a lot from run to run.' : 'On average, varying less than real families would.') : m === 'exactly' ? 'Family trees are redrawn until exactly this many languages survive.' : 'Splitting stops when this many languages are alive.';
     $('spreadOut').textContent = SPREAD_WORD(+$('spread').value);
   }
@@ -682,8 +685,9 @@ details.more summary { cursor: pointer; font-weight: 600; }
   const num = id => +$(id).value;
   // sound change profile: counts of attested changes by family (Index Diachronica), or Panini's own weights
   const FAMILY_PROFILE = { 'Indo-European': 'Indo-European', Uralic: 'Uralic', Turkic: 'Altaic', 'Mongolic-Khitan': 'Altaic', Tungusic: 'Altaic', Japonic: 'Altaic', Koreanic: 'Altaic', Dravidian: 'Elamo-Dravidian', 'Sino-Tibetan': 'Sino-Tibetan', 'Afro-Asiatic': 'Afro-Asiatic', Austronesian: 'Austronesian', Basque: 'Vasconic', 'Abkhaz-Adyge': 'Northwest Caucasian', 'Nakh-Daghestanian': 'Northeast Caucasian', Kartvelian: 'Kartvelian' };
-  const autoProfile = () => { const p = FAMILY_PROFILE[S.family]; return p && Sim.PROFILES.includes(p) ? p : 'all'; };
-  const profName = p => p === 'all' ? 'All languages' : p === 'hand' ? "Panini's original weights" : p;
+  // a real starting language follows its own history, or its closest relatives', then its family's
+  const autoProfile = () => { if (S.langId && Sim.LANG_PROFILES[S.langId]) return 'lang:' + S.langId; const p = FAMILY_PROFILE[S.family]; return p && Sim.PROFILES.includes(p) ? p : 'all'; };
+  const profName = p => p === 'all' ? 'All languages' : p === 'hand' ? "Panini's original weights" : p.startsWith('lang:') ? Sim.LANG_PROFILES[p.slice(5)] : p;
   function fillProfiles() {
     const keep = $('profile').value || 'auto';
     $('profile').innerHTML = `<option value="auto">Auto (${esc(profName(autoProfile()))})</option>` + Sim.PROFILES.filter(p => p !== 'hand').map(p => `<option value="${esc(p)}">${esc(profName(p))}</option>`).join('') + `<option value="hand">${profName('hand')}</option>`;
@@ -1022,11 +1026,22 @@ details.more summary { cursor: pointer; font-weight: 600; }
   let nlpReady = null;
   const loadNlp = () => nlpReady || (nlpReady = new Promise((res, rej) => { if (window.nlp) return res(window.nlp); const sc = document.createElement('script'); sc.src = 'vendor/compromise/compromise.js'; sc.onload = () => res(window.nlp); sc.onerror = () => { nlpReady = null; rej(new Error('The English parser could not load. Serve the folder instead of opening index.html from disk.')); }; document.head.appendChild(sc); }));
   st.sentence = st.sentence || ''; // nothing is translated until you ask
+  // the sentence in one language at every century where it came out differently, back to the ancestor
+  function sentHistory(c, clause) {
+    const rows = []; let last = null;
+    for (let g = 0; g <= st.gen; g++) {
+      const l = lineageAt(c, g), sn = snapAt(l, g);
+      if (!sn || !sn.grammar) continue;
+      const ipa = Gram.realize(clause, sn.words, sn.grammar).ipa;
+      if (ipa !== last) rows.push({ g, name: l.name, ipa }); last = ipa;
+    }
+    return `<ul class="hist senth">${rows.map(r => `<li><span class="w">Century ${r.g}<br>${esc(r.name)}</span><span><span class="ipa">${esc(r.ipa)}</span>${say(r.ipa.replace(/⟨[^⟩]*⟩/g, '').trim())}</span></li>`).join('')}</ul>`;
+  }
   function renderSentence() {
     const box = $('sentPanel'); if (!box) return;
     if (!box.dataset.ready) {
       box.innerHTML = `<h3 class="histhead" style="margin-top:0">Say a sentence</h3>
-        <div class="sentrow"><input type="text" id="sentIn" spellcheck="true" aria-label="An English sentence"><button class="btn small solid" id="sentGo" type="button">Translate</button></div>
+        <div class="sentrow"><input type="text" id="sentIn" spellcheck="true" aria-label="An English sentence"><button class="iconbtn go" id="sentGo" type="button" aria-label="Translate" title="Translate"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1.2v7.6L8.6 5z" fill="currentColor"/></svg></button></div>
         <div class="presetrow">${Sent.PRESETS.map((p, i) => `<button class="link" type="button" data-sp="${i}">${esc(p)}</button>`).join('')}</div>
         <p class="hint" id="sentMsg"></p><div class="cmp" id="sentOut"></div>`;
       box.dataset.ready = '1';
@@ -1043,16 +1058,19 @@ details.more summary { cursor: pointer; font-weight: 600; }
     $('sentMsg').textContent = 'Reading the sentence…';
     loadNlp().then(nlp => {
       const { clause, unknown } = Sent.parse(st.sentence, nlp, D);
-      const cols = aliveAt(st.gen);
+      // the language you're looking at comes first
+      const cols = aliveAt(st.gen).sort((a, b) => (b.id === st.sel) - (a.id === st.sel));
       $('sentMsg').textContent = unknown.length ? `Not in Panini's word list, so left in English: ${unknown.join(', ')}.` : '';
       $('sentOut').innerHTML = cols.map(c => {
         const sn = snapAt(c, st.gen);
         if (!sn.grammar) return '';
         const r = Gram.realize(clause, sn.words, sn.grammar);
         const spoken = r.parts.filter(p => p.ipa).map(p => p.ipa).join(' ');
-        return `<div class="w sent"><span class="ln${c.id === st.sel ? ' sel' : ''}" data-id="${c.id}">${esc(c.name)}</span><span class="sbody"><span class="ipa">${r.parts.map(p => p.ipa ? esc(p.ipa) : `<span class="muted">${esc(p.missing)}</span>`).join(' ')}</span><span class="gl">${r.parts.map(p => esc(p.gloss)).join(' ')}</span></span>${spoken ? say(spoken) : ''}</div>`;
+        const open = st.sentOpen === c.id;
+        return `<div class="w sent"><span class="ln${c.id === st.sel ? ' sel' : ''}" data-id="${c.id}">${esc(c.name)}</span><span class="sbody"><span class="ipa">${r.parts.map(p => p.ipa ? esc(p.ipa) : `<span class="muted">${esc(p.missing)}</span>`).join(' ')}</span><span class="gl">${r.parts.map(p => esc(p.gloss)).join(' ')}</span></span>${spoken ? say(spoken) : ''}<button class="iconbtn more" type="button" data-open="${c.id}" aria-expanded="${open}" aria-label="How this sentence changed" title="How it changed"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="${open ? 'M2 6.5L5 3.5L8 6.5' : 'M2 3.5L5 6.5L8 3.5'}" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button></div>${open ? sentHistory(c, clause) : ''}`;
       }).join('');
       $('sentOut').querySelectorAll('.ln').forEach(el => el.addEventListener('click', () => { st.sel = +el.dataset.id; renderExplore(); }));
+      $('sentOut').querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => { const id = +b.dataset.open; st.sentOpen = st.sentOpen === id ? null : id; renderSentence(); }));
     }).catch(err => { $('sentMsg').textContent = err.message; });
   }
   function renderWord() {
