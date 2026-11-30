@@ -110,5 +110,34 @@ async function speak(ipaStr) {
   return window.PaniniSynth.speak(ipaStr);
 }
 
-const API = { toEspeak, speak, get fallbackReason() { return failed; }, onFallback: null };
+// ---------- spelling to IPA ----------
+// eSpeak reads ordinary spelling in many languages and can print what it would say as IPA, with
+// '_' between sounds. Languages must be typed in their own script, or eSpeak quietly switches to
+// English pronunciation for that word.
+const SPELL_LANGS = [
+  ['en-us', 'English (US)'], ['en', 'English (UK)'], ['es', 'Spanish'], ['fr', 'French'], ['de', 'German'],
+  ['it', 'Italian'], ['pt', 'Portuguese'], ['nl', 'Dutch'], ['pl', 'Polish'], ['sw', 'Swahili'], ['la', 'Latin'],
+  ['hi', 'Hindi (Devanagari)'], ['ru', 'Russian (Cyrillic)'], ['grc', 'Ancient Greek (Greek script)'], ['ar', 'Arabic (Arabic script)'],
+];
+function cleanEspeakIpa(raw) {
+  const switched = /\([a-z-]+\)/.test(raw);
+  const ipaStr = raw.replace(/\([a-z-]+\)/g, '').split(/\s+/).map(word => word.split('_').filter(Boolean).map(tok => {
+    const core = tok.replace(/[ˈˌː]/g, '');
+    return /^[tdp][ʃʒszɕʑf]$/.test(core) ? tok.replace(/([tdp])([ʃʒszɕʑf])/, '$1\u0361$2') : tok;
+  }).join('')).join('').replace(/[0-9]/g, '').trim();
+  return { ipa: ipaStr, switched };
+}
+async function textToIpa(text, voice) {
+  const clean = String(text).replace(/[\[\]]/g, '').trim();
+  if (!clean) return { ipa: '', switched: false };
+  const { ESpeakNG, wasm } = await load();
+  const m = await ESpeakNG({
+    arguments: ['-v', voice, '-q', '--ipa=1', '--phonout', '/p.txt', clean],
+    instantiateWasm: (imports, ok) => { WebAssembly.instantiate(wasm, imports).then(inst => ok(inst)); return {}; },
+    print() {}, printErr() {},
+  });
+  return cleanEspeakIpa(m.FS.readFile('/p.txt', { encoding: 'utf8' }));
+}
+
+const API = { toEspeak, speak, textToIpa, cleanEspeakIpa, SPELL_LANGS, get fallbackReason() { return failed; }, onFallback: null };
 if (typeof module !== 'undefined') module.exports = API; else window.PaniniSpeech = API;

@@ -458,7 +458,10 @@ const FAMILIES = [...new Set(CATALOG.map(c => c.family))];
 const CLOCKS = ['sound', 'lex', 'irr', 'borrow'];
 const DEFAULTS = {
   centuries: 30,
-  lambda: 0.11, mu: 0.03, maxLineages: 24,          // birth-death: splits and extinctions per lineage per century
+  lambda: 0.11, mu: 0.03,                           // birth-death: splits and extinctions per lineage per century
+  nLanguages: 10, nMode: 'exactly',                 // languages alive at the end: 'exactly' N (conditioned) or 'atmost' N (cap)
+  rho: 0,                                           // how much a daughter's rates inherit from its parent (0 = uncorrelated)
+  splitSpread: 0.5,                                 // spread of fresh rate draws when theta = 0 (pure Brownian motion)
   soundRate: 1.5, lexRate: 0.01, irregularity: 0.03, // rates for a lineage whose clock sits at the mean
   sigma: 0.1, theta: 0.02,                          // clock diffusion and pull, in log units per century
   tendSigma: 0.15,                                   // diffusion of per-family tendencies
@@ -489,30 +492,66 @@ function nameFrom(L, rng, taken) {
   const nm = 'Lineage ' + (taken.size + 1); taken.add(nm); return nm;
 }
 
+// ---------- the tree ----------
+// The tree is generated first, without any language, because that makes conditioning cheap: a run
+// in which the whole family dies out is redrawn (conditioning on survival), and in 'exactly' mode
+// a run is redrawn until exactly N languages are alive at the end. In 'atmost' mode no split may
+// push the number alive above N (a diversity-dependent birth-death process).
+function generateTree(cfg, seed) {
+  const exact = cfg.nMode === 'exactly';
+  const N = Math.max(1, cfg.nLanguages | 0);
+  const pDie = 1 - Math.exp(-cfg.mu);
+  let best = null;
+  const maxAttempts = exact ? 20000 : 2000;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const rng = makeRng(seed + '|tree|' + attempt);
+    const T = [{ id: 0, parent: null, born: 0, end: null, endType: null, children: [] }];
+    let living = 1, aborted = false;
+    for (let gen = 1; gen < cfg.centuries && living > 0; gen++) {
+      for (const lin of T.filter(l => l.end == null)) {
+        if (rng() < pDie) { lin.end = gen; lin.endType = 'extinct'; living--; continue; }
+        let k = poisson(rng, cfg.lambda);
+        if (!exact) k = Math.min(k, N - living);
+        if (k > 0) {
+          lin.end = gen; lin.endType = 'split'; living += k;
+          for (let j = 0; j <= k; j++) {
+            const c = { id: T.length, parent: lin.id, born: gen, end: null, endType: null, children: [], burst: rng() < cfg.burstProb };
+            T.push(c); lin.children.push(c.id);
+          }
+        }
+      }
+      if (exact && living > 4 * N + 8) { aborted = true; break; } // hopeless, redraw
+    }
+    if (aborted) continue;
+    for (const l of T) if (l.end == null) { l.end = cfg.centuries; l.endType = 'alive'; }
+    const alive = T.filter(l => l.endType === 'alive').length;
+    if (alive === 0) continue; // the family died out: condition on survival
+    if (!exact || alive === N) return { tree: T, attempts: attempt, alive, target: N, hit: true };
+    if (!best || Math.abs(alive - N) < Math.abs(best.alive - N)) best = { tree: T, attempts: attempt, alive, target: N, hit: false };
+  }
+  if (best) { best.attempts = maxAttempts; return best; }
+  // nothing survived in every attempt: fall back to a single unsplit lineage
+  return { tree: [{ id: 0, parent: null, born: 0, end: cfg.centuries, endType: 'alive', children: [] }], attempts: maxAttempts, alive: 1, target: N, hit: false, neverSurvived: true };
+}
+
 // ---------- main entry ----------
 // A generator so the page can run it a century at a time without freezing.
 function* simulateSteps(userCfg) {
   const cfg = Object.assign({}, DEFAULTS, userCfg);
   const seed = cfg.seed || 'panini';
   const startSpec = cfg.start.random ? randomLanguage(makeRng(seed + '|gen-root'), cfg.start.name) : cfg.start;
-  const treeRng = makeRng(seed + '|tree');
-  const rootRng = makeRng(seed + '|L0');
-  const L0 = makeLanguage(startSpec, rootRng);
+  const treeInfo = generateTree(cfg, seed);
+  const T = treeInfo.tree;
+  const clockRng = makeRng(seed + '|clocks');
+  const L0 = makeLanguage(startSpec, makeRng(seed + '|L0'));
   const taken = new Set();
-  const sd = stationarySD(cfg.sigma, cfg.theta);
-  const lineages = [];
-  const mk = (parent, born, L, clocks, tend, name) => {
-    const id = lineages.length;
-    L.id = id;
-    const lin = { id, parent, born, end: null, endType: null, children: [], name, L, clocks, tend, rng: makeRng(seed + '|L' + id), recent: new Map(), snaps: [], events: [], burstPending: false };
-    lineages.push(lin);
-    if (parent != null) lineages[parent].children.push(id);
-    return lin;
-  };
-  const rootClocks = Object.fromEntries(CLOCKS.map(k => [k, cfg.fixedRates ? 0 : sd * gauss(treeRng)]));
-  const rootTend = Object.fromEntries(FAMILIES.map(f => [f, 0]));
-  const root = mk(null, 0, L0, rootClocks, rootTend, startSpec.name);
-  taken.add(root.name);
+  const sd = cfg.theta > 0 ? stationarySD(cfg.sigma, cfg.theta) : cfg.splitSpread;
+  const fresh = () => cfg.fixedRates ? 0 : sd * gauss(clockRng);
+  const lineages = T.map(t => Object.assign({}, t, { name: null, snaps: [], events: [], recent: new Map(), rng: makeRng(seed + '|L' + t.id), burstPending: !!t.burst }));
+  const root = lineages[0];
+  root.L = L0; L0.id = 0; root.name = startSpec.name; taken.add(root.name);
+  root.clocks = Object.fromEntries(CLOCKS.map(k => [k, fresh()]));
+  root.tend = Object.fromEntries(FAMILIES.map(f => [f, 0]));
   const ratesOf = lin => ({ sound: Math.exp(lin.clocks.sound), lex: Math.exp(lin.clocks.lex), irr: Math.exp(lin.clocks.irr), borrow: Math.exp(lin.clocks.borrow) });
   root.snaps.push(snapshot(L0, 0, ratesOf(root)));
 
@@ -525,15 +564,15 @@ function* simulateSteps(userCfg) {
     donorOut.snaps.push(snapshot(Dn, 0, null));
   }
   const drecent = new Map();
+  const rho = Math.max(0, Math.min(1, cfg.rho));
 
   for (let gen = 1; gen <= cfg.centuries; gen++) {
-    // contact this century (one outside language, lending to every living lineage)
     let window = null;
     if (Dn) {
       const active = cfg.contact.windows.filter(w => gen >= w.from && gen <= w.to);
       if (active.length) window = active.reduce((a, b) => (b.intensity > a.intensity ? b : a));
     }
-    const alive = lineages.filter(l => l.end == null);
+    const alive = lineages.filter(l => l.born < gen && l.end >= gen || (l.id === 0 && l.end >= gen));
     for (const lin of alive) {
       const rng = lin.rng;
       if (!cfg.fixedRates) for (const k of CLOCKS) lin.clocks[k] = ouStep(lin.clocks[k], rng, cfg.sigma, cfg.theta);
@@ -562,33 +601,28 @@ function* simulateSteps(userCfg) {
       donorOut.events.push(...dev);
       donorOut.snaps.push(snapshot(Dn, gen, null));
     }
-    // birth-death at the end of the century
-    let living = alive.length;
+    // splits recorded in the tree for this century: daughters start as copies of the parent
     for (const lin of alive) {
-      if (gen === cfg.centuries) break;
-      if (living > 1 && treeRng() < 1 - Math.exp(-cfg.mu)) { lin.end = gen; lin.endType = 'extinct'; living--; continue; }
-      const k = poisson(treeRng, cfg.lambda);
-      if (k > 0 && living + k <= cfg.maxLineages) {
-        lin.end = gen; lin.endType = 'split'; living += k;
-        for (let j = 0; j <= k; j++) {
-          const child = mk(lin.id, gen, copyLanguage(lin.L), Object.assign({}, lin.clocks), Object.assign({}, lin.tend), null);
-          child.name = nameFrom(child.L, child.rng, taken);
-          child.L.name = child.name;
-          child.burstPending = treeRng() < cfg.burstProb;
-          child.burst = child.burstPending;
-          child.snaps.push(Object.assign({}, lin.snaps[lin.snaps.length - 1]));
-        }
+      if (lin.end !== gen || lin.endType !== 'split') continue;
+      for (const cid of lin.children) {
+        const child = lineages[cid];
+        child.L = copyLanguage(lin.L); child.L.id = cid;
+        // rate inheritance: x_child = rho * x_parent + sqrt(1 - rho^2) * fresh draw (keeps the spread stable)
+        child.clocks = Object.fromEntries(CLOCKS.map(k => [k, cfg.fixedRates ? 0 : rho * lin.clocks[k] + Math.sqrt(1 - rho * rho) * fresh()]));
+        child.tend = Object.assign({}, lin.tend);
+        child.name = nameFrom(child.L, child.rng, taken); child.L.name = child.name;
+        child.snaps.push(Object.assign({}, lin.snaps[lin.snaps.length - 1], { rates: ratesOf(child) }));
       }
     }
-    yield { gen, total: cfg.centuries, living };
+    yield { gen, total: cfg.centuries, living: alive.filter(l => !(l.end === gen && l.endType !== 'alive')).length + alive.filter(l => l.end === gen && l.endType === 'split').reduce((s, l) => s + l.children.length, 0) };
   }
   for (const lin of lineages) {
-    if (lin.end == null) { lin.end = cfg.centuries; lin.endType = 'alive'; }
     lin.entries = [...lin.L.entries.values()].map(e => ({ gloss: e.gloss, field: e.field, origin: e.origin, history: e.history }));
-    delete lin.L; delete lin.rng; delete lin.recent;
+    delete lin.L; delete lin.rng; delete lin.recent; delete lin.clocks; delete lin.tend;
   }
   if (Dn) donorOut.entries = [...Dn.entries.values()].map(e => ({ gloss: e.gloss, field: e.field, origin: e.origin, history: e.history }));
-  return { cfg, centuries: cfg.centuries, lineages, donor: Dn ? donorOut : null, windows: Dn ? cfg.contact.windows : [], problems: L0.problems, startText: startSpec.text };
+  return { cfg, centuries: cfg.centuries, lineages, tree: { attempts: treeInfo.attempts, alive: treeInfo.alive, target: treeInfo.target, hit: treeInfo.hit, neverSurvived: !!treeInfo.neverSurvived },
+    donor: Dn ? donorOut : null, windows: Dn ? cfg.contact.windows : [], problems: L0.problems, startText: startSpec.text };
 }
 
 function simulate(cfg) {
@@ -598,5 +632,5 @@ function simulate(cfg) {
   return r.value;
 }
 
-const API = { simulate, simulateSteps, DEFAULTS, parseLexicon, randomLanguage, makeRng, summarize, makeLanguage, inventoryOf };
+const API = { simulate, simulateSteps, generateTree, DEFAULTS, parseLexicon, randomLanguage, makeRng, summarize, makeLanguage, inventoryOf };
 if (typeof module !== 'undefined') module.exports = API; else window.Panini = API;

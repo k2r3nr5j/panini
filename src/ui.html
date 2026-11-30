@@ -27,6 +27,7 @@
   --seq-lo: #4f6f9c; --seq-hi: #cfe3ff;
   --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; color-scheme: dark; }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { background: var(--bg); color: var(--ink); font: 14px/1.5 var(--f-ui); }
 .wrap { max-width: 1400px; margin: 0 auto; padding-block: 18px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 14px; }
 .ipa { font-family: var(--f-ipa); font-size: 1.12em; }
@@ -103,8 +104,10 @@ td.selcol { background: color-mix(in srgb, var(--accent-soft) 45%, transparent);
 .law .name { font-weight: 600; }
 .law .where { font-size: 12px; color: var(--faint); }
 .law .notation { font-family: var(--f-ipa); font-size: 15px; background: var(--sunk); border-radius: 4px; padding: 0 6px; display: inline-block; margin: 2px 0 0 80px; overflow-wrap: anywhere; }
-.law .ex { font-size: 12.5px; color: var(--muted); margin-left: 80px; }
-.law .ex span { margin-right: 10px; white-space: nowrap; }
+.law .ex { font-size: 12.5px; color: var(--muted); margin-left: 80px; display: flex; flex-wrap: wrap; gap: 0 10px; }
+.law .ex span { white-space: nowrap; }
+@media (max-width: 700px) { .law .notation, .law .ex { margin-left: 0; } }
+#langpanel { min-width: 0; overflow-wrap: anywhere; }
 .hist { list-style: none; margin: 0; padding: 0; }
 .hist li { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 2px 10px; padding: 4px 0; border-top: 1px solid var(--rule); font-size: 13px; }
 .hist li .w { color: var(--muted); font-size: 12px; }
@@ -121,13 +124,35 @@ td.selcol { background: color-mix(in srgb, var(--accent-soft) 45%, transparent);
 .say svg { width: 9px; height: 9px; }
 .empty { color: var(--muted); padding: 12px 0; }
 .busy { opacity: 0.55; }
+
+.words { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; padding: 8px 0 4px; }
+@media (max-width: 900px) { .words { grid-template-columns: minmax(0, 1fr); } }
+.wcol { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.wl { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+.inline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.spell { background: var(--sunk); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.spell h3, .kbhead h3 { font-size: 13px; font-weight: 600; }
+.spellrow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 8px; align-items: end; }
+@media (max-width: 700px) { .spellrow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.wl input, .wl select { width: 100%; min-width: 0; }
+.spellout { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+.spellout input { font-size: 17px; width: 14em; }
+.warn { color: var(--warn); }
+.kbhead { display: flex; justify-content: space-between; align-items: center; }
+.kbhead .check { display: flex; gap: 6px; font-size: 12px; color: var(--muted); align-items: center; }
+.kbgroup { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; align-items: center; }
+.kbgroup .glabel { font-size: 11px; color: var(--muted); width: 100%; }
+.key { font-family: var(--f-ipa); font-size: 17px; min-width: 34px; height: 32px; border: 1px solid var(--rule); background: var(--surface); border-radius: 5px; cursor: pointer; padding: 0 6px; }
+.key:hover { border-color: var(--accent); }
+.key.pl { background: var(--accent-soft); }
+#listPreview table td { font-size: 13px; }
 .foot { font-size: 12px; color: var(--faint); max-width: 100ch; }
 .foot a { color: var(--accent); }
 </style>
 
 <div class="wrap">
   <header>
-    <h1>Pāṇini</h1>
+    <h1>Panini</h1>
     <p class="hint">Simulate a language family: regular sound change, word replacement and splitting, with each branch's rates drifting over time.</p>
   </header>
 
@@ -141,6 +166,8 @@ td.selcol { background: color-mix(in srgb, var(--accent-soft) 45%, transparent);
           <option value="custom">My own word list</option>
         </select></label>
       <label>Centuries <input type="number" id="centuries" min="2" max="80" value="30"></label>
+      <label>Languages at the end
+        <span style="display:flex;gap:4px"><select id="nMode" aria-label="How to treat the number of languages"><option value="exactly" selected>Exactly</option><option value="atmost">At most</option></select><input type="number" id="nLanguages" min="1" max="60" value="10" aria-label="Number of languages"></span></label>
       <label title="Expected splits per lineage per century">Splitting rate λ <input type="number" id="lambda" min="0" max="1" step="0.01" value="0.11"></label>
       <label title="Expected extinctions per lineage per century">Extinction rate μ <input type="number" id="mu" min="0" max="1" step="0.01" value="0.03"></label>
       <button class="btn primary" id="run" type="button">Simulate</button>
@@ -148,17 +175,43 @@ td.selcol { background: color-mix(in srgb, var(--accent-soft) 45%, transparent);
       <span id="status"></span>
     </div>
     <ul class="problems" id="problems" hidden></ul>
+    <details class="adv" id="wordsBox">
+      <summary>Starting words: type, spell or check them</summary>
+      <div class="words">
+        <div class="wcol">
+          <label class="wl">Language name <input type="text" id="startName"></label>
+          <label class="wl">Words, one per line as <i>meaning = form</i> (forms in IPA)
+            <textarea id="startText" spellcheck="false"></textarea></label>
+          <div class="inline"><button class="btn small" id="checkList" type="button">Check my list</button><span class="hint">Shows how Panini reads each word, with ▶ to hear it.</span></div>
+          <div id="listPreview"></div>
+        </div>
+        <div class="wcol">
+          <div class="spell">
+            <h3>Don't know IPA? Spell the word instead</h3>
+            <p class="hint">Type a word as it's spelled in a language you know. Panini converts it to IPA with eSpeak; listen and adjust if needed.</p>
+            <div class="spellrow">
+              <label class="wl">Meaning <input type="text" id="spMeaning" placeholder="water"></label>
+              <label class="wl">Spelled <input type="text" id="spText" placeholder="agua"></label>
+              <label class="wl">Spelled as in <select id="spLang"></select></label>
+              <button class="btn" id="spGo" type="button">Convert</button>
+            </div>
+            <div class="spellout" id="spOut" hidden>
+              <label class="wl">IPA <span class="inline"><input type="text" id="spIpa" class="ipa"><span id="spSay"></span></span></label>
+              <button class="btn primary" id="spAdd" type="button">Add to list</button>
+            </div>
+            <p class="hint warn" id="spMsg"></p>
+          </div>
+          <div class="kbhead"><h3>IPA keyboard</h3><label class="check"><input type="checkbox" id="kbSound" checked> Play each sound</label></div>
+          <p class="hint">Click a symbol to insert it into the word list (or the IPA box above).</p>
+          <div id="kb"></div>
+        </div>
+      </div>
+    </details>
     <details class="adv" id="adv">
       <summary>Advanced settings</summary>
       <div class="advgrid">
-        <fieldset><legend>Starting words</legend>
-          <label class="wide">Name <input type="text" id="startName"></label>
-          <label class="wide"><textarea id="startText" spellcheck="false" aria-label="Starting words, one per line as meaning = form"></textarea></label>
-          <p class="hint">One per line as meaning = form, in IPA. Also accepted: h₁ h₂ h₃, ḱ ǵ, é for stress, ē for length, r̥ for syllabic, t͡s for affricates.</p>
-        </fieldset>
         <fieldset><legend>Tree</legend>
           <label>Seed (blank = new each run) <input type="text" id="seed" value="" placeholder="random"></label>
-          <label>Most lineages alive at once <input type="number" id="maxLineages" min="1" max="60" value="24"></label>
           <label>Chance of a burst after a split <input type="number" id="burstProb" min="0" max="1" step="0.01" value="0.03"></label>
           <label>Extra sound changes in a burst <input type="number" id="burstChanges" min="0" max="20" step="1" value="3"></label>
           <label>Word replacement during a burst (×) <input type="number" id="burstLex" min="1" max="20" step="1" value="4"></label>
@@ -168,7 +221,8 @@ td.selcol { background: color-mix(in srgb, var(--accent-soft) 45%, transparent);
           <label>Drift per century σ <input type="number" id="sigma" min="0" max="1" step="0.01" value="0.1"></label>
           <label>Pull to the mean θ <input type="number" id="theta" min="0" max="1" step="0.005" value="0.02"></label>
           <label>Tendency drift σ <input type="number" id="tendSigma" min="0" max="1" step="0.01" value="0.15"></label>
-          <p class="hint">Rates are log-normal and follow an Ornstein–Uhlenbeck process. Set θ to 0 for pure Brownian motion.</p>
+          <label>Rate inheritance at a split ρ <input type="number" id="rho" min="0" max="1" step="0.05" value="0"></label>
+          <p class="hint">Rates are log-normal and follow an Ornstein–Uhlenbeck process along each branch; θ = 0 gives pure Brownian motion. ρ = 0: each daughter draws fresh rates (uncorrelated clock). ρ = 1: daughters start at their parent's rates (autocorrelated clock).</p>
         </fieldset>
         <fieldset><legend>Average rates</legend>
           <label>Sound changes per century <input type="number" id="soundRate" min="0" max="8" step="0.1" value="1.5"></label>
@@ -234,7 +288,7 @@ td.selcol { background: color-mix(in srgb, var(--accent-soft) 45%, transparent);
     const v = $('startPreset').value;
     if (v === 'pie' || v === 'latin') { $('startText').value = D.PRESETS[v].text; $('startName').value = D.PRESETS[v].name; }
     else if (v === 'random') { const s = Sim.randomLanguage(Sim.makeRng(Math.random() + '')); $('startText').value = s.text; $('startName').value = 'Proto-' + s.short; }
-    else { $('adv').open = true; if (!$('startText').dataset.touched) $('startText').value = 'water = wada\nfire = pir\nstone = takra\nmother = ama\nfather = apa'; $('startName').value = 'My language'; $('startText').focus(); }
+    else { $('wordsBox').open = true; if (!$('startText').dataset.touched) $('startText').value = 'water = wada\nfire = pir\nstone = takra\nmother = ama\nfather = apa'; $('startName').value = 'My language'; $('startText').focus(); }
   }
   $('startPreset').addEventListener('change', fillStart);
   $('startText').addEventListener('input', () => { $('startText').dataset.touched = '1'; });
@@ -252,13 +306,69 @@ td.selcol { background: color-mix(in srgb, var(--accent-soft) 45%, transparent);
   $('addPeriod').addEventListener('click', () => { const l = periods[periods.length - 1]; periods.push({ from: l ? l.to + 2 : 5, to: (l ? l.to : 5) + 8, intensity: 0.5, kind: 'shift' }); renderPeriods(); });
   renderPeriods();
 
+
+  // ---------- starting words: spelling, keyboard, check ----------
+  const Sp = window.PaniniSpeech;
+  $('spLang').innerHTML = Sp.SPELL_LANGS.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('');
+  $('spLang').value = 'es';
+  let lastField = $('startText');
+  ['startText', 'spIpa'].forEach(id => $(id).addEventListener('focus', () => { lastField = $(id); }));
+  async function convert() {
+    const text = $('spText').value.trim(); if (!text) { $('spMsg').textContent = 'Type a spelled word first.'; return; }
+    $('spMsg').textContent = 'Converting…';
+    try {
+      const r = await Sp.textToIpa(text, $('spLang').value);
+      $('spIpa').value = r.ipa; $('spOut').hidden = false; $('spSay').innerHTML = say(r.ipa);
+      $('spMsg').textContent = r.switched ? 'eSpeak did not recognize that spelling for this language and read it as English. Type it in the language\'s own script, or check the IPA.' : '';
+    } catch (err) {
+      $('spMsg').textContent = 'Spelling conversion needs the speech engine, which did not load here (' + err.message + '). Open Panini from its website.';
+    }
+  }
+  $('spGo').addEventListener('click', convert);
+  $('spText').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); convert(); } });
+  $('spIpa').addEventListener('input', () => { $('spSay').innerHTML = say($('spIpa').value); });
+  $('spAdd').addEventListener('click', () => {
+    const g = $('spMeaning').value.trim() || $('spText').value.trim(); const f = $('spIpa').value.trim();
+    if (!f) return;
+    const ta = $('startText'); ta.dataset.touched = '1';
+    const lines = ta.value.split('\n').filter(l => !l.trim().toLowerCase().startsWith(g.toLowerCase() + ' ='));
+    ta.value = (lines.join('\n').trim() + `\n${g} = ${f}`).trim();
+    $('spMsg').textContent = `Added ${g} = ${f}.`;
+    $('spMeaning').value = ''; $('spText').value = ''; $('spOut').hidden = true; $('spMeaning').focus();
+  });
+  const KB = [
+    ['Stops and affricates', ['p', 'b', 't', 'd', 'ʈ', 'ɖ', 'c', 'ɟ', 'k', 'g', 'q', 'ʔ', 't͡s', 'd͡z', 't͡ʃ', 'd͡ʒ']],
+    ['Fricatives', ['f', 'v', 'θ', 'ð', 's', 'z', 'ʃ', 'ʒ', 'ʂ', 'ç', 'x', 'ɣ', 'χ', 'ʁ', 'ħ', 'h', 'ɬ', 'β']],
+    ['Nasals, liquids, glides', ['m', 'n', 'ɲ', 'ŋ', 'l', 'ʎ', 'r', 'ɾ', 'ɹ', 'j', 'w']],
+    ['Vowels', ['i', 'y', 'ɨ', 'u', 'e', 'ø', 'ə', 'o', 'ɛ', 'œ', 'ʌ', 'ɔ', 'æ', 'a', 'ɑ', 'ɒ']],
+    ['Marks', [['ː', 'long'], ['ˈ', 'stress (before the syllable)'], ['ʰ', 'aspirated'], ['ʷ', 'rounded'], ['ʲ', 'palatalized'], ['̃', 'nasal vowel'], ['̩', 'syllabic']]],
+  ];
+  $('kb').innerHTML = KB.map(([g, keys]) => `<div class="kbgroup"><span class="glabel">${g}</span>${keys.map(k => { const [sym, tip] = Array.isArray(k) ? k : [k, null]; return `<button class="key" type="button" data-sym="${esc(sym)}" title="${esc(tip || 'Insert ' + sym)}">${esc(sym.length === 1 && /[̀-ͯ]/.test(sym) ? '◌' + sym : sym)}</button>`; }).join('')}</div>`).join('');
+  $('kb').addEventListener('click', e => {
+    const b = e.target.closest('.key'); if (!b) return;
+    const sym = b.dataset.sym, el = lastField;
+    const a = el.selectionStart ?? el.value.length, z = el.selectionEnd ?? a;
+    el.value = el.value.slice(0, a) + sym + el.value.slice(z); el.focus(); el.setSelectionRange(a + sym.length, a + sym.length);
+    el.dispatchEvent(new Event('input'));
+    if ($('kbSound').checked && !/^[ːˈʰʷʲ̀-ͯ]$/.test(sym)) {
+      const P = window.PaniniPhon; const seg = P.parse(sym).segs[0];
+      const sample = seg && seg.t === 'V' ? sym : 'a' + sym + 'a';
+      b.classList.add('pl'); Promise.resolve((Sp || window.PaniniSynth).speak(sample)).finally(() => setTimeout(() => b.classList.remove('pl'), 400));
+    }
+  });
+  $('checkList').addEventListener('click', () => {
+    const { words, problems } = Sim.parseLexicon($('startText').value);
+    const P = window.PaniniPhon;
+    $('listPreview').innerHTML = (problems.length ? `<ul class="problems">${problems.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : '') +
+      `<div class="tablewrap" style="max-height:260px"><table><thead><tr><th>Meaning</th><th>You wrote</th><th>Panini reads</th></tr></thead><tbody>${words.map(w => { const r = P.render(P.applyStress(w.segs.map(x => Object.assign({}, x)), 'free')); return `<tr><td>${esc(w.gloss)}</td><td class="ipa">${esc(w.input)}</td><td>${ipa(r)}${say(r)}</td></tr>`; }).join('')}</tbody></table></div>`;
+  });
   const num = id => +$(id).value;
   function config() {
     const donorV = $('donorPreset').value;
     const donor = donorV === 'random' ? { random: true } : D.PRESETS[donorV];
     return {
       seed: $('seed').value.trim() || ('s' + Math.floor(Math.random() * 1e6)), centuries: Math.max(2, Math.min(80, num('centuries') || 30)),
-      lambda: num('lambda'), mu: num('mu'), maxLineages: num('maxLineages'),
+      lambda: num('lambda'), mu: num('mu'), nLanguages: num('nLanguages'), nMode: $('nMode').value, rho: num('rho'),
       burstProb: num('burstProb'), burstChanges: num('burstChanges'), burstLex: num('burstLex'),
       fixedRates: $('fixedRates').checked, sigma: num('sigma'), theta: num('theta'), tendSigma: num('tendSigma'),
       soundRate: num('soundRate'), lexRate: num('lexRate'), irregularity: num('irregularity'),
@@ -280,7 +390,9 @@ td.selcol { background: color-mix(in srgb, var(--accent-soft) 45%, transparent);
       R = r.value;
       const P = R.problems; $('problems').hidden = !P.length; $('problems').innerHTML = P.slice(0, 6).map(p => `<li>${esc(p)}</li>`).join('');
       const alive = R.lineages.filter(l => l.endType === 'alive');
-      $('status').textContent = `Seed ${R.cfg.seed} · ${R.lineages.length} lineages, ${alive.length} alive, ${R.lineages.filter(l => l.endType === 'extinct').length} extinct · ${Math.round(performance.now() - t0)} ms`;
+      const tr = R.tree;
+      const cond = tr.neverSurvived ? ' · every family died out with these rates; showing a single unsplit language. Lower μ or raise λ.' : !tr.hit ? ` · could not get exactly ${tr.target} languages in ${tr.attempts} tries; closest was ${tr.alive}` : tr.attempts > 1 ? ` · tree redrawn ${tr.attempts - 1}× to condition on ${R.cfg.nMode === 'exactly' ? 'exactly ' + tr.target + ' surviving languages' : 'survival'}` : '';
+      $('status').textContent = `Seed ${R.cfg.seed} · ${R.lineages.length} lineages, ${alive.length} alive, ${R.lineages.filter(l => l.endType === 'extinct').length} extinct · ${Math.round(performance.now() - t0)} ms${cond}`;
       st.gen = R.centuries; st.sel = (alive[0] || R.lineages[0]).id; st.cell = null;
       $('run').disabled = false; document.querySelector('.lower').classList.remove('busy');
       layout(); render();

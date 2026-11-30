@@ -32,7 +32,7 @@ for (const [s, place, manner, v] of CBASE) {
 }
 // Aliases accepted on input
 // Deprecated affricate ligatures and under-tie spellings are accepted; output always uses the tie bar.
-const C_ALIAS = { 'ɡ': 'g', 'ʦ': 't͡s', 'ʣ': 'd͡z', 'ʧ': 't͡ʃ', 'ʤ': 'd͡ʒ', 'ʨ': 't͡ɕ', 'ʥ': 'd͡ʑ', 't͜s': 't͡s', 'd͜z': 'd͡z', 't͜ʃ': 't͡ʃ', 'd͜ʒ': 'd͡ʒ', 't͜ɕ': 't͡ɕ', 'd͜ʑ': 'd͡ʑ', 'ɕ': 'ç', 'ʑ': 'ʝ' };
+const C_ALIAS = { 'ɡ': 'g', 'ʦ': 't͡s', 'ʣ': 'd͡z', 'ʧ': 't͡ʃ', 'ʤ': 'd͡ʒ', 'ʨ': 't͡ɕ', 'ʥ': 'd͡ʑ', 't͜s': 't͡s', 'd͜z': 'd͡z', 't͜ʃ': 't͡ʃ', 'd͜ʒ': 'd͡ʒ', 't͜ɕ': 't͡ɕ', 'd͜ʑ': 'd͡ʑ', 'ɕ': 'ç', 'ʑ': 'ʝ', 'ɫ': 'l', 'ʍ': 'w' };
 
 // Vowels: height 0 high .. 3 low; backness f/c/b; rounded
 const VTABLE = {
@@ -50,6 +50,8 @@ V_BY_SYM.set('ɘ', { t: 'V', h: 1, b: 'c', r: false });
 V_BY_SYM.set('ɐ', { t: 'V', h: 3, b: 'c', r: false });
 V_BY_SYM.set('ɪ', { t: 'V', h: 0, b: 'f', r: false });
 V_BY_SYM.set('ʊ', { t: 'V', h: 0, b: 'b', r: true });
+V_BY_SYM.set('ʏ', { t: 'V', h: 0, b: 'f', r: true });
+V_BY_SYM.set('ᵻ', { t: 'V', h: 0, b: 'c', r: false });
 
 const COMB = {
   ACUTE: '́', GRAVE: '̀', MACRON: '̄', TILDE: '̃', RING_BELOW: '̥', SYLLABIC: '̩',
@@ -68,7 +70,8 @@ P.clone = s => Object.assign({}, s);
 const LARYNGEAL = { '1': 'h', '₁': 'h', '2': 'χ', '₂': 'χ', '3': 'ʁʷ', '₃': 'ʁʷ' };
 
 P.parse = function parse(input) {
-  const str = (input || '').normalize('NFD').trim();
+  // r-colored vowels as eSpeak writes them, before decomposing
+  const str = (input || '').replace(/ɚ/g, 'əɹ').replace(/ɝ/g, 'ɜɹ').normalize('NFD').trim();
   const out = [];
   const unknown = [];
   let pendingStress = false;

@@ -1,6 +1,6 @@
 # Panini
 
-A sound change simulator, named after Pāṇini, the Sanskrit grammarian who described language as a system of ordered rules.
+A language family simulator, named after Panini, the Sanskrit grammarian who described language as a system of ordered rules.
 
 Give it a starting vocabulary (a simplified Proto-Indo-European list, Classical Latin, a randomly generated language, or your own words in IPA). Panini then simulates a whole language family century by century:
 
@@ -40,6 +40,10 @@ node tests/smoke.js
 ```
 
 The engine modules also run in Node (`require('./src/engine.js').simulate({...})`).
+
+## How it works
+
+Every model, equation and default is documented in [docs/MODELS.md](docs/MODELS.md).
 
 ## Limits
 

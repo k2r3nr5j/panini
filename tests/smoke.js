@@ -14,11 +14,16 @@ const cases = [
   ['pie+latin-contact', { start: D.PRESETS.pie, contact: { enabled: true, donor: D.PRESETS.latin, windows: [{ from: 6, to: 14, intensity: 0.7, kind: 'borrowing' }] } }],
   ['pie+random-shift', { start: D.PRESETS.pie, contact: { enabled: true, donor: { random: true }, windows: [{ from: 6, to: 14, intensity: 0.7, kind: 'shift' }] } }],
   ['bursty', { start: D.PRESETS.pie, burstProb: 1, lambda: 0.2 }],
+  ['atmost', { start: D.PRESETS.pie, nMode: 'atmost', nLanguages: 6 }],
+  ['autocorrelated', { start: D.PRESETS.pie, rho: 1, nLanguages: 5 }],
 ];
 for (const [name, extra] of cases) {
   const t0 = Date.now();
   const r = E.simulate(Object.assign({ seed: name, centuries: 25 }, extra));
   const L = r.lineages;
+  const nAlive = L.filter(l => l.endType === 'alive').length;
+  if ((extra.nMode || 'exactly') === 'exactly') check(nAlive === (extra.nLanguages || 10), `${name}: ${nAlive} alive, wanted exactly ${extra.nLanguages || 10}`);
+  else check(nAlive <= extra.nLanguages, `${name}: ${nAlive} alive, cap ${extra.nLanguages}`);
   check(r.problems.length === 0, `${name}: parse problems ${r.problems.join('; ')}`);
   check(L.some(l => l.endType === 'alive'), `${name}: no living languages`);
   for (const l of L) {
