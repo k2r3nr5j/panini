@@ -2534,7 +2534,7 @@ const BASE = 'vendor/espeak-ng/';
 function load() {
   if (!engine) engine = (async () => {
     const mod = await import(new URL(BASE + 'espeak-ng.js', document.baseURI).href);
-    const parts = await Promise.all(['parta', 'partb'].map(p => fetch(BASE + 'espeak-ng.wasm.' + p).then(r => {
+    const parts = await Promise.all(['part1', 'part2'].map(p => fetch(BASE + 'espeak-ng.' + p + '.wasm').then(r => {
       if (!r.ok) throw new Error('the speech engine did not load (HTTP ' + r.status + ')');
       return r.arrayBuffer();
     })));
