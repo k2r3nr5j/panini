@@ -3,539 +3,685 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800;900&display=swap">
 <!--IPAFONT-->
 <style>
-/* Interim styling: the visual redesign is a planned last step. Layout: a slim control bar, the tree,
-   then a comparative table beside the selected language's panel. */
+/* Panini: black and white, type-led. The only color is the rate scale on the tree
+   (blue = slower than average, grey = average, red = faster). One screen at a time. */
 :root {
-  --bg: #f4f5f8; --surface: #ffffff; --sunk: #eceef3; --ink: #1a1e29; --muted: #5b6272; --faint: #8a90a0;
-  --rule: #dde1e9; --accent: #3445c4; --accent-soft: #e6e9fb; --accent-ink: #ffffff; --warn: #a15c00;
-  --seq-lo: #c9dcf5; --seq-hi: #0b3f8a;
-  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300;
+  --bg: #ffffff; --ink: #0a0a0a; --muted: #5a5a5a; --faint: #9a9a9a; --line: #e2e2e2; --soft: #f2f2f2;
+  --slow: #2f6fdb; --mid: #a6a6a6; --fast: #d8352a;
+  --f-ui: "Archivo", "Helvetica Neue", Arial, sans-serif;
   --f-ipa: "Gentium Book Plus", "Charis SIL", "Doulos SIL", "Noto Serif", Georgia, serif;
-  --f-ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #111319; --surface: #191c24; --sunk: #21252f; --ink: #e7e9ef; --muted: #a0a7b6; --faint: #737a8a;
-  --rule: #2c313d; --accent: #8d9cff; --accent-soft: #262c4d; --accent-ink: #111319; --warn: #e3a14a;
-  --seq-lo: #4f6f9c; --seq-hi: #cfe3ff;
-  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; color-scheme: dark; } }
+  --bg: #0b0b0b; --ink: #f3f3f3; --muted: #a6a6a6; --faint: #6c6c6c; --line: #262626; --soft: #161616;
+  --slow: #5b93f0; --mid: #777777; --fast: #f0594d; color-scheme: dark; } }
 :root[data-theme="dark"] {
-  --bg: #111319; --surface: #191c24; --sunk: #21252f; --ink: #e7e9ef; --muted: #a0a7b6; --faint: #737a8a;
-  --rule: #2c313d; --accent: #8d9cff; --accent-soft: #262c4d; --accent-ink: #111319; --warn: #e3a14a;
-  --seq-lo: #4f6f9c; --seq-hi: #cfe3ff;
-  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; color-scheme: dark; }
+  --bg: #0b0b0b; --ink: #f3f3f3; --muted: #a6a6a6; --faint: #6c6c6c; --line: #262626; --soft: #161616;
+  --slow: #5b93f0; --mid: #777777; --fast: #f0594d; color-scheme: dark; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { background: var(--bg); color: var(--ink); font: 14px/1.5 var(--f-ui); }
-.wrap { max-width: 1400px; margin: 0 auto; padding-block: 18px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 14px; }
-.ipa { font-family: var(--f-ipa); font-size: 1.12em; }
-h1, h2, h3 { margin: 0; text-wrap: balance; }
+html, body { background: var(--bg); color: var(--ink); }
+body { margin: 0; font: 16px/1.5 var(--f-ui); -webkit-font-smoothing: antialiased; }
 button, input, select, textarea { font: inherit; color: inherit; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; }
-.hint { font-size: 12px; color: var(--faint); margin: 0; }
-.btn { border: 1px solid var(--rule); background: var(--surface); border-radius: 6px; padding: 6px 10px; cursor: pointer; }
-.btn:hover { border-color: var(--accent); }
-.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
-.btn.primary:disabled { opacity: 0.6; cursor: progress; }
-.btn.small { font-size: 12px; padding: 3px 8px; }
-input[type=text], input[type=number], select, textarea { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 5px 8px; min-width: 0; }
-textarea { font-family: var(--f-ipa); font-size: 15px; width: 100%; min-height: 140px; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.ipa { font-family: var(--f-ipa); }
+.page { min-height: 100vh; padding-block: 28px 56px; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1180px; margin: 0 auto; }
+.narrow { max-width: 760px; margin: 0 auto; }
 
-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
-header h1 { font-family: var(--f-ipa); font-size: 1.9rem; line-height: 1; }
-.controls { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 16px; padding: 12px 14px; }
-.controls label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
-.controls input[type=number] { width: 84px; }
-.controls .grow { flex: 1; }
-#status { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-details.adv { padding: 0 14px 12px; }
-details.adv summary { cursor: pointer; font-size: 13px; color: var(--accent); padding: 4px 0; }
-.advgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px 20px; padding-top: 8px; }
-.advgrid fieldset { border: 1px solid var(--rule); border-radius: 6px; padding: 8px 10px 10px; margin: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.advgrid legend { font-size: 12px; font-weight: 600; padding: 0 4px; }
-.advgrid label { display: grid; grid-template-columns: 1fr 90px; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
-.advgrid label.wide { grid-template-columns: 1fr; }
-.advgrid label.check { grid-template-columns: auto 1fr; }
-.problems { font-size: 12px; color: var(--warn); margin: 0; padding: 0 14px 10px 30px; }
-.period { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; padding: 6px; background: var(--sunk); border-radius: 6px; }
+/* buttons */
+.btn { border: 2px solid var(--ink); background: transparent; color: var(--ink); padding: 10px 18px; border-radius: 2px; cursor: pointer; font-weight: 600; letter-spacing: 0.01em; }
+.btn:hover { background: var(--soft); }
+.btn.solid { background: var(--ink); color: var(--bg); }
+.btn.solid:hover { opacity: 0.85; background: var(--ink); }
+.btn:disabled { opacity: 0.3; cursor: not-allowed; }
+.btn.small { padding: 5px 10px; font-size: 13px; border-width: 1.5px; }
+.link { background: none; border: 0; padding: 0; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.muted { color: var(--muted); }
+.hint { color: var(--muted); font-size: 13px; margin: 0; }
+input[type=text], input[type=number], select, textarea { background: var(--bg); border: 1.5px solid var(--line); border-radius: 2px; padding: 8px 10px; min-width: 0; }
+input:focus, select:focus, textarea:focus { border-color: var(--ink); outline: none; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 28px; flex-wrap: wrap; }
+.brand { font-weight: 900; font-size: 20px; letter-spacing: -0.02em; background: none; border: 0; padding: 0; cursor: pointer; }
 
-.treebox { padding: 10px 12px 8px; }
-.treehead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; align-items: baseline; }
-.treehead h2 { font-size: 1.05rem; font-weight: 600; }
-.treehead h2 small { color: var(--muted); font-weight: 400; }
-.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 12px; color: var(--muted); }
-.ramp { display: inline-block; width: 90px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--seq-lo), var(--seq-hi)); vertical-align: middle; }
-.treescroll { overflow-x: auto; margin-top: 6px; position: relative; }
-svg.tree { display: block; width: 100%; min-width: 640px; height: auto; }
-svg.tree text { fill: var(--ink); font: 12px var(--f-ui); }
-svg.tree text.axis { fill: var(--muted); font-size: 11px; }
-svg.tree text.dead { fill: var(--faint); }
-svg.tree text.sel { font-weight: 700; fill: var(--accent); }
-.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 6px 9px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.12); white-space: nowrap; z-index: 3; }
+/* home */
+#home { display: flex; flex-direction: column; justify-content: center; min-height: calc(100vh - 84px); }
+#home h1 { font-weight: 900; font-size: clamp(4.5rem, 17vw, 12rem); line-height: 0.85; letter-spacing: -0.055em; margin: 0 0 18px; }
+#home .lede { font-size: clamp(1.05rem, 2.2vw, 1.35rem); max-width: 34ch; margin: 0 0 40px; }
+.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 760px; }
+@media (max-width: 620px) { .choices { grid-template-columns: minmax(0, 1fr); } }
+.choice { text-align: left; border: 2px solid var(--ink); background: var(--bg); padding: 20px 22px 22px; cursor: pointer; border-radius: 2px; display: flex; flex-direction: column; gap: 6px; }
+.choice:hover { background: var(--ink); color: var(--bg); }
+.choice:hover .muted { color: var(--bg); opacity: 0.75; }
+.choice b { font-size: 1.35rem; font-weight: 800; }
+.presets { margin-top: 26px; font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
 
-.lower { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: start; }
-@media (max-width: 1000px) { .lower { grid-template-columns: minmax(0, 1fr); } }
-.box { padding: 12px 14px; }
-.boxhead { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-bottom: 8px; }
-.boxhead h3 { font-size: 14px; font-weight: 600; margin-right: auto; }
-.tablewrap { overflow: auto; max-height: 560px; }
-table { border-collapse: separate; border-spacing: 0; width: 100%; }
-th { position: sticky; top: 0; background: var(--surface); text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 5px 8px; border-bottom: 1px solid var(--rule); white-space: nowrap; z-index: 1; }
-th.selcol { color: var(--accent); }
-td { padding: 4px 8px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
-td.gloss, th.gloss { position: sticky; left: 0; background: var(--surface); font-weight: 500; z-index: 2; }
-th.gloss { z-index: 3; }
-td.cell { cursor: pointer; }
-td.cell:hover { background: var(--sunk); }
-td.cell.on { background: var(--accent-soft); }
-td.selcol { background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
-.odot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-left: 4px; vertical-align: 2px; }
-.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--rule); margin: 0 -14px 10px; padding: 0 10px; overflow-x: auto; }
-.tabs button { border: 0; background: none; padding: 7px 10px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
-.tabs button[aria-selected=true] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
-.meta { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 8px; }
-.meta b { color: var(--ink); font-weight: 600; }
-.law { padding: 6px 0; border-top: 1px solid var(--rule); }
-.law .top { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
-.law .when { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 72px; }
-.law .name { font-weight: 600; }
-.law .where { font-size: 12px; color: var(--faint); }
-.law .notation { font-family: var(--f-ipa); font-size: 15px; background: var(--sunk); border-radius: 4px; padding: 0 6px; display: inline-block; margin: 2px 0 0 80px; overflow-wrap: anywhere; }
-.law .ex { font-size: 12.5px; color: var(--muted); margin-left: 80px; display: flex; flex-wrap: wrap; gap: 0 10px; }
-.law .ex span { white-space: nowrap; }
-@media (max-width: 700px) { .law .notation, .law .ex { margin-left: 0; } }
-#langpanel { min-width: 0; overflow-wrap: anywhere; }
-.hist { list-style: none; margin: 0; padding: 0; }
-.hist li { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 2px 10px; padding: 4px 0; border-top: 1px solid var(--rule); font-size: 13px; }
-.hist li .w { color: var(--muted); font-size: 12px; }
-.hist li .lname { color: var(--faint); font-size: 12px; }
-.ctable td, .ctable th { text-align: center; padding: 3px 5px; position: static; }
-.ctable th.rowh { text-align: left; }
-.ctable td { font-family: var(--f-ipa); font-size: 16px; }
-.ctable span.new { color: var(--accent); font-weight: 700; }
-.ctable span { margin: 0 2px; }
-.spark { display: block; width: 100%; height: 70px; }
-.spark text { fill: var(--muted); font: 10px var(--f-ui); }
-.say { border: 1px solid var(--rule); background: var(--surface); color: var(--muted); width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; padding: 0; cursor: pointer; vertical-align: -4px; margin-left: 5px; }
-.say:hover, .say.playing { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
-.say svg { width: 9px; height: 9px; }
-.empty { color: var(--muted); padding: 12px 0; }
-.busy { opacity: 0.55; }
-
-.words { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; padding: 8px 0 4px; }
-@media (max-width: 900px) { .words { grid-template-columns: minmax(0, 1fr); } }
-.wcol { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.wl { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
-.inline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.spell { background: var(--sunk); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
-.spell h3, .kbhead h3 { font-size: 13px; font-weight: 600; }
-.spellrow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 8px; align-items: end; }
-@media (max-width: 700px) { .spellrow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.wl input, .wl select { width: 100%; min-width: 0; }
-.spellout { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
-.spellout input { font-size: 17px; width: 14em; }
-.warn { color: var(--warn); }
-.kbhead { display: flex; justify-content: space-between; align-items: center; }
-.kbhead .check { display: flex; gap: 6px; font-size: 12px; color: var(--muted); align-items: center; }
+/* word by word */
+.progress { display: flex; align-items: center; gap: 14px; flex: 1; max-width: 520px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.bar { flex: 1; height: 4px; background: var(--line); position: relative; }
+.bar i { position: absolute; inset: 0 auto 0 0; background: var(--ink); }
+.bar .mark { position: absolute; top: -4px; width: 2px; height: 12px; background: var(--faint); }
+.card { padding-top: 6vh; }
+.field { font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.big { font-weight: 900; font-size: clamp(3.4rem, 12vw, 8.5rem); line-height: 0.95; letter-spacing: -0.045em; margin: 6px 0 34px; overflow-wrap: anywhere; }
+.modes { display: inline-flex; border: 1.5px solid var(--ink); border-radius: 2px; overflow: hidden; }
+.modes button { border: 0; background: var(--bg); padding: 6px 12px; cursor: pointer; font-size: 14px; }
+.modes button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
+.entry { display: flex; flex-direction: column; gap: 12px; }
+.entryrow { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+#wIn { font-size: clamp(1.5rem, 4vw, 2.2rem); padding: 12px 14px; border: 2px solid var(--ink); flex: 1; min-width: 220px; }
+#wIn.ipa { font-family: var(--f-ipa); }
+.heard { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-height: 46px; }
+#wIpa { font-family: var(--f-ipa); font-size: 1.6rem; border: 0; border-bottom: 1.5px solid var(--line); padding: 2px 4px; width: 12em; max-width: 100%; }
+#wIpa:focus { border-bottom-color: var(--ink); }
+.navrow { display: flex; justify-content: space-between; gap: 10px; margin-top: 30px; flex-wrap: wrap; }
+.navrow .r { display: flex; gap: 10px; }
+.say { width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--ink); background: var(--bg); display: inline-grid; place-items: center; cursor: pointer; padding: 0; flex: none; }
+.say svg { width: 12px; height: 12px; }
+.say:hover, .say.playing { background: var(--ink); color: var(--bg); }
+.say.sm { width: 24px; height: 24px; border-width: 1.5px; vertical-align: -6px; margin-left: 6px; }
+.say.sm svg { width: 8px; height: 8px; }
+.warn { color: var(--fast); font-size: 13px; margin: 0; min-height: 1.3em; }
+.kb { border-top: 1.5px solid var(--line); padding-top: 12px; margin-top: 6px; }
 .kbgroup { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; align-items: center; }
-.kbgroup .glabel { font-size: 11px; color: var(--muted); width: 100%; }
-.key { font-family: var(--f-ipa); font-size: 17px; min-width: 34px; height: 32px; border: 1px solid var(--rule); background: var(--surface); border-radius: 5px; cursor: pointer; padding: 0 6px; }
-.key:hover { border-color: var(--accent); }
-.key.pl { background: var(--accent-soft); }
-#listPreview table td { font-size: 13px; }
-.foot { font-size: 12px; color: var(--faint); max-width: 100ch; }
-.foot a { color: var(--accent); }
+.kbgroup span { width: 100%; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.key { font-family: var(--f-ipa); font-size: 18px; min-width: 36px; height: 34px; border: 1.5px solid var(--line); background: var(--bg); border-radius: 2px; cursor: pointer; padding: 0 6px; }
+.key:hover { border-color: var(--ink); }
+.key.pl { background: var(--ink); color: var(--bg); }
+
+/* list */
+textarea#lText { width: 100%; min-height: 320px; font-family: var(--f-ipa); font-size: 17px; line-height: 1.5; }
+.row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.preview { max-height: 360px; overflow: auto; border-top: 1.5px solid var(--line); margin-top: 12px; }
+table { border-collapse: collapse; width: 100%; }
+th { text-align: left; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 8px 10px; border-bottom: 1.5px solid var(--ink); position: sticky; top: 0; background: var(--bg); white-space: nowrap; }
+td { padding: 6px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+
+/* setup */
+.setup h2 { font-weight: 900; font-size: clamp(2.2rem, 6vw, 3.6rem); letter-spacing: -0.035em; line-height: 1; margin: 0 0 28px; }
+.form { display: grid; gap: 18px; max-width: 560px; }
+.form label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+.inl { display: flex; gap: 8px; }
+details.more { border-top: 1.5px solid var(--line); padding-top: 12px; }
+details.more summary { cursor: pointer; font-weight: 600; }
+.moregrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px 24px; margin-top: 14px; }
+.moregrid label { display: grid; grid-template-columns: 1fr 90px; gap: 10px; align-items: center; font-weight: 400; font-size: 14px; }
+.moregrid label.chk { grid-template-columns: auto 1fr; }
+.moregrid h4 { grid-column: 1 / -1; margin: 10px 0 0; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+
+/* tree */
+.treehead { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px 24px; flex-wrap: wrap; margin-bottom: 14px; }
+.treehead h2 { font-weight: 900; font-size: clamp(1.8rem, 5vw, 3rem); letter-spacing: -0.035em; line-height: 1; margin: 0; }
+.counter { font-variant-numeric: tabular-nums; font-size: 14px; color: var(--muted); margin-top: 6px; }
+.legend { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+.ramp { width: 140px; height: 8px; background: linear-gradient(90deg, var(--slow), var(--mid), var(--fast)); }
+.treescroll { overflow-x: auto; border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--line); }
+.treebox { position: relative; min-width: 560px; }
+#treeCanvas { display: block; width: 100%; }
+#treeCanvas.clickable { cursor: crosshair; }
+.lbl { position: absolute; font-size: 13px; line-height: 1; white-space: nowrap; padding: 2px 3px; border-radius: 2px; transform: translateY(-50%); }
+.lbl.tip { font-weight: 600; }
+.lbl.inner { font-size: 11.5px; font-style: italic; color: var(--muted); transform: translate(-50%, -135%); }
+.lbl.dead { color: var(--faint); font-weight: 400; }
+.lbl.sel { background: var(--ink); color: var(--bg); }
+.lbl[contenteditable=true] { outline: 1px dashed var(--faint); cursor: text; }
+.lbl[contenteditable=true]:focus { outline: 2px solid var(--ink); background: var(--bg); color: var(--ink); }
+.treectl { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+
+/* explore */
+.explore { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 40px; margin-top: 34px; }
+@media (max-width: 900px) { .explore { grid-template-columns: minmax(0, 1fr); } }
+.explore h3 { font-weight: 900; font-size: 1.9rem; letter-spacing: -0.03em; margin: 0; line-height: 1.05; }
+.meta { color: var(--muted); font-size: 14px; margin: 6px 0 14px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.tabs { display: flex; gap: 18px; border-bottom: 1.5px solid var(--line); margin-bottom: 12px; }
+.tabs button { border: 0; background: none; padding: 8px 0; cursor: pointer; color: var(--muted); border-bottom: 2.5px solid transparent; margin-bottom: -1.5px; font-weight: 600; }
+.tabs button[aria-selected=true] { color: var(--ink); border-bottom-color: var(--ink); }
+.scroll { max-height: 520px; overflow: auto; }
+.law { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.law .t { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.law .when { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 82px; }
+.law .nm { font-weight: 700; }
+.law .where { font-size: 12px; color: var(--faint); }
+.law .nt { font-family: var(--f-ipa); font-size: 17px; margin: 4px 0 2px; overflow-wrap: anywhere; }
+.law .ex { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 0 14px; }
+.cmp { display: flex; flex-direction: column; }
+.cmp .w { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.cmp .w .ln { width: 38%; font-weight: 600; cursor: pointer; }
+.cmp .w .ln.sel { text-decoration: underline; text-underline-offset: 3px; }
+.cmp .w .ipa { font-size: 1.35rem; }
+.cmp .w .o { font-size: 12px; color: var(--muted); margin-left: auto; }
+.cmphead { display: flex; gap: 10px; align-items: center; margin: 8px 0 6px; flex-wrap: wrap; }
+.cmphead select { font-size: 1.1rem; font-weight: 700; }
+.hist { list-style: none; margin: 0; padding: 0; }
+.hist li { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.hist .w { color: var(--muted); font-size: 12px; }
+.ctable td, .ctable th { text-align: center; padding: 4px 6px; position: static; }
+.ctable th.rh { text-align: left; }
+.ctable td { font-family: var(--f-ipa); font-size: 18px; }
+.ctable span.new { font-weight: 700; text-decoration: underline; }
+.ctable span { margin: 0 3px; }
+.foot { margin-top: 48px; font-size: 13px; color: var(--muted); max-width: 90ch; }
+.foot a { color: var(--ink); }
+#status { font-size: 13px; color: var(--muted); min-height: 1.3em; margin-top: 10px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 
-<div class="wrap">
-  <header>
+<div class="page">
+
+<!-- HOME -->
+<section id="v-home" class="wrap">
+  <div id="home">
     <h1>Panini</h1>
-    <p class="hint">Simulate a language family: regular sound change, word replacement and splitting, with each branch's rates drifting over time.</p>
-  </header>
-
-  <div class="panel">
-    <div class="controls">
-      <label>Start from
-        <select id="startPreset">
-          <option value="pie">Proto-Indo-European (simplified)</option>
-          <option value="latin">Classical Latin</option>
-          <option value="random">A new random language</option>
-          <option value="custom">My own word list</option>
-        </select></label>
-      <label>Centuries <input type="number" id="centuries" min="2" max="80" value="30"></label>
-      <label>Languages at the end
-        <span style="display:flex;gap:4px"><select id="nMode" aria-label="How to treat the number of languages"><option value="exactly" selected>Exactly</option><option value="atmost">At most</option></select><input type="number" id="nLanguages" min="1" max="60" value="10" aria-label="Number of languages"></span></label>
-      <label title="Expected splits per lineage per century">Splitting rate λ <input type="number" id="lambda" min="0" max="1" step="0.01" value="0.11"></label>
-      <label title="Expected extinctions per lineage per century">Extinction rate μ <input type="number" id="mu" min="0" max="1" step="0.01" value="0.03"></label>
-      <button class="btn primary" id="run" type="button">Simulate</button>
-      <span class="grow"></span>
-      <span id="status"></span>
+    <p class="lede">Invent the words of a language. Watch it split into a family over thousands of years.</p>
+    <div class="choices">
+      <button class="choice" id="goWords" type="button"><b>Word by word</b><span class="muted" id="goWordsSub">We show you a meaning, you say how it sounds in your language. Around 100 words.</span></button>
+      <button class="choice" id="goList" type="button"><b>Paste a list</b><span class="muted">Already have your words? Enter them all at once.</span></button>
     </div>
-    <ul class="problems" id="problems" hidden></ul>
-    <details class="adv" id="wordsBox">
-      <summary>Starting words: type, spell or check them</summary>
-      <div class="words">
-        <div class="wcol">
-          <label class="wl">Language name <input type="text" id="startName"></label>
-          <label class="wl">Words, one per line as <i>meaning = form</i> (forms in IPA)
-            <textarea id="startText" spellcheck="false"></textarea></label>
-          <div class="inline"><button class="btn small" id="checkList" type="button">Check my list</button><span class="hint">Shows how Panini reads each word, with ▶ to hear it.</span></div>
-          <div id="listPreview"></div>
-        </div>
-        <div class="wcol">
-          <div class="spell">
-            <h3>Don't know IPA? Spell the word instead</h3>
-            <p class="hint">Type a word as it's spelled in a language you know. Panini converts it to IPA with eSpeak; listen and adjust if needed.</p>
-            <div class="spellrow">
-              <label class="wl">Meaning <input type="text" id="spMeaning" placeholder="water"></label>
-              <label class="wl">Spelled <input type="text" id="spText" placeholder="agua"></label>
-              <label class="wl">Spelled as in <select id="spLang"></select></label>
-              <button class="btn" id="spGo" type="button">Convert</button>
-            </div>
-            <div class="spellout" id="spOut" hidden>
-              <label class="wl">IPA <span class="inline"><input type="text" id="spIpa" class="ipa"><span id="spSay"></span></span></label>
-              <button class="btn primary" id="spAdd" type="button">Add to list</button>
-            </div>
-            <p class="hint warn" id="spMsg"></p>
-          </div>
-          <div class="kbhead"><h3>IPA keyboard</h3><label class="check"><input type="checkbox" id="kbSound" checked> Play each sound</label></div>
-          <p class="hint">Click a symbol to insert it into the word list (or the IPA box above).</p>
-          <div id="kb"></div>
-        </div>
+    <div class="presets">Or start from <button class="link" data-preset="pie" type="button">Proto-Indo-European</button><button class="link" data-preset="latin" type="button">Latin</button><button class="link" data-preset="random" type="button">a random language</button></div>
+  </div>
+</section>
+
+<!-- WORD BY WORD -->
+<section id="v-words" class="narrow" hidden>
+  <div class="topbar">
+    <button class="brand" data-go="home" type="button">Panini</button>
+    <div class="progress"><span id="wCount">0 of 100</span><div class="bar"><i id="wBar"></i><span class="mark" id="wMark"></span></div></div>
+    <button class="btn solid small" id="wGrow" type="button" disabled>Grow my family</button>
+  </div>
+  <div class="card">
+    <div class="field" id="wField"></div>
+    <div class="big" id="wWord"></div>
+    <div class="entry">
+      <div class="entryrow">
+        <div class="modes" role="group" aria-label="How you enter the sound"><button type="button" id="mSpell" aria-pressed="true">Spell it</button><button type="button" id="mIpa" aria-pressed="false">IPA</button></div>
+        <label class="hint" id="spLangWrap">spelled as in <select id="spLang" aria-label="Spelling rules"></select></label>
       </div>
-    </details>
-    <details class="adv" id="adv">
-      <summary>Advanced settings</summary>
-      <div class="advgrid">
-        <fieldset><legend>Tree</legend>
-          <label>Seed (blank = new each run) <input type="text" id="seed" value="" placeholder="random"></label>
-          <label>Chance of a burst after a split <input type="number" id="burstProb" min="0" max="1" step="0.01" value="0.03"></label>
-          <label>Extra sound changes in a burst <input type="number" id="burstChanges" min="0" max="20" step="1" value="3"></label>
-          <label>Word replacement during a burst (×) <input type="number" id="burstLex" min="1" max="20" step="1" value="4"></label>
-        </fieldset>
-        <fieldset><legend>Rate clocks</legend>
-          <label class="check"><input type="checkbox" id="fixedRates"> Use fixed rates (no drift)</label>
-          <label>Drift per century σ <input type="number" id="sigma" min="0" max="1" step="0.01" value="0.1"></label>
-          <label>Pull to the mean θ <input type="number" id="theta" min="0" max="1" step="0.005" value="0.02"></label>
-          <label>Tendency drift σ <input type="number" id="tendSigma" min="0" max="1" step="0.01" value="0.15"></label>
-          <label>Rate inheritance at a split ρ <input type="number" id="rho" min="0" max="1" step="0.05" value="0"></label>
-          <p class="hint">Rates are log-normal and follow an Ornstein–Uhlenbeck process along each branch; θ = 0 gives pure Brownian motion. ρ = 0: each daughter draws fresh rates (uncorrelated clock). ρ = 1: daughters start at their parent's rates (autocorrelated clock).</p>
-        </fieldset>
-        <fieldset><legend>Average rates</legend>
-          <label>Sound changes per century <input type="number" id="soundRate" min="0" max="8" step="0.1" value="1.5"></label>
-          <label>Word replacement per century <input type="number" id="lexRate" min="0" max="0.1" step="0.002" value="0.01"></label>
-          <label>Words that escape a change <input type="number" id="irregularity" min="0" max="0.3" step="0.01" value="0.03"></label>
-        </fieldset>
-        <fieldset><legend>Contact language</legend>
-          <label class="check"><input type="checkbox" id="contactOn"> Lend words to every living branch</label>
-          <label class="wide"><select id="donorPreset"><option value="latin">Classical Latin</option><option value="pie">Proto-Indo-European</option><option value="random">A new random language</option></select></label>
-          <div id="periods" style="display:flex;flex-direction:column;gap:6px"></div>
-          <button class="btn small" id="addPeriod" type="button" style="align-self:flex-start">Add a period</button>
-        </fieldset>
+      <div class="entryrow">
+        <input type="text" id="wIn" autocomplete="off" spellcheck="false" aria-label="How the word sounds">
+        <button class="say" id="wSay" type="button" aria-label="Hear it" title="Hear it"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1.2v7.6L8.6 5z" fill="currentColor"/></svg></button>
       </div>
+      <div class="heard" id="wHeard" hidden><span class="hint">Sounds like</span><input type="text" id="wIpa" spellcheck="false" aria-label="IPA, editable"><span class="hint">Edit the IPA if it's not quite right.</span></div>
+      <p class="warn" id="wMsg"></p>
+      <p class="hint" id="wHelp"></p>
+      <div><button class="link" id="kbToggle" type="button">IPA keyboard</button></div>
+      <div class="kb" id="kb" hidden></div>
+    </div>
+    <div class="navrow">
+      <button class="btn small" id="wBack" type="button">← Back</button>
+      <div class="r"><button class="btn small" id="wSkip" type="button">Skip</button><button class="btn solid small" id="wNext" type="button">Next →</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- LIST -->
+<section id="v-list" class="narrow" hidden>
+  <div class="topbar"><button class="brand" data-go="home" type="button">Panini</button></div>
+  <div class="setup"><h2>Paste your words</h2></div>
+  <p class="hint" style="margin-bottom:12px">One per line, as <i>meaning = word</i>. For example: water = ahgwa.</p>
+  <textarea id="lText" spellcheck="false" aria-label="Your words"></textarea>
+  <div class="row" style="margin-top:12px">
+    <div class="modes" role="group" aria-label="Words are"><button type="button" id="lSpell" aria-pressed="true">Spelled</button><button type="button" id="lIpa" aria-pressed="false">In IPA</button></div>
+    <label class="hint" id="lLangWrap">spelled as in <select id="lLang" aria-label="Spelling rules"></select></label>
+    <button class="btn small" id="lCheck" type="button">Check</button>
+    <button class="btn solid small" id="lUse" type="button">Use these words</button>
+  </div>
+  <p class="warn" id="lMsg"></p>
+  <div class="preview" id="lPreview"></div>
+</section>
+
+<!-- SETUP -->
+<section id="v-setup" class="narrow setup" hidden>
+  <div class="topbar"><button class="brand" data-go="home" type="button">Panini</button><button class="link" id="sBackWords" type="button">← back to the words</button></div>
+  <h2>Grow a family</h2>
+  <div class="form">
+    <label>Name of your language <input type="text" id="sName" value="My language"></label>
+    <label>Languages at the end <span class="inl"><select id="nMode"><option value="exactly" selected>Exactly</option><option value="atmost">At most</option></select><input type="number" id="nLanguages" min="1" max="40" value="10" style="width:90px"></span></label>
+    <label>How long <span class="inl"><input type="number" id="centuries" min="2" max="80" value="30" style="width:90px"><span class="muted" style="align-self:center;font-weight:400">centuries</span></span></label>
+    <details class="more"><summary>More settings</summary>
+      <div class="moregrid">
+        <h4>Splitting</h4>
+        <label>Splits per language per century λ <input type="number" id="lambda" min="0" max="1" step="0.01" value="0.11"></label>
+        <label>Extinctions per century μ <input type="number" id="mu" min="0" max="1" step="0.01" value="0.03"></label>
+        <label>Chance of a burst after a split <input type="number" id="burstProb" min="0" max="1" step="0.01" value="0.03"></label>
+        <h4>Rates</h4>
+        <label>Sound changes per century <input type="number" id="soundRate" min="0" max="8" step="0.1" value="1.5"></label>
+        <label>Word replacement per century <input type="number" id="lexRate" min="0" max="0.1" step="0.002" value="0.01"></label>
+        <label>Words that escape a change <input type="number" id="irregularity" min="0" max="0.3" step="0.01" value="0.03"></label>
+        <label>Rate drift σ <input type="number" id="sigma" min="0" max="1" step="0.01" value="0.1"></label>
+        <label>Pull to the average θ <input type="number" id="theta" min="0" max="1" step="0.005" value="0.02"></label>
+        <label>Rate inheritance at a split ρ <input type="number" id="rho" min="0" max="1" step="0.05" value="0"></label>
+        <label class="chk"><input type="checkbox" id="fixedRates"> Fixed rates (no drift)</label>
+        <h4>Contact</h4>
+        <label class="chk"><input type="checkbox" id="contactOn"> An outside language lends words</label>
+        <label>Which <select id="donorPreset"><option value="latin">Latin</option><option value="pie">Proto-Indo-European</option><option value="random">Random</option></select></label>
+        <label>From century <input type="number" id="cFrom" min="1" value="8"></label>
+        <label>To century <input type="number" id="cTo" min="1" value="14"></label>
+        <label>Intensity <input type="number" id="cInt" min="0.05" max="1" step="0.05" value="0.6"></label>
+        <label>Kind <select id="cKind"><option value="borrowing">Borrowing</option><option value="shift">Language shift</option></select></label>
+        <h4>Reproducibility</h4>
+        <label>Seed (blank = random) <input type="text" id="seed" placeholder="random"></label>
+      </div>
+      <p class="hint" style="margin-top:10px">How each setting works: <a href="https://github.com/k2r3nr5j/panini/blob/main/docs/MODELS.md" target="_blank" rel="noopener">the models</a>.</p>
     </details>
+    <div><button class="btn solid" id="sGrow" type="button">Grow</button></div>
+    <p class="warn" id="sMsg"></p>
   </div>
+</section>
 
-  <div class="panel treebox">
-    <div class="treehead">
-      <h2 id="treeTitle">Family tree</h2>
-      <div class="legend"><span>Branch color: sound-change rate <span class="ramp"></span> slower → faster</span><span>✕ extinct</span><span>● burst after split</span></div>
-    </div>
-    <div class="treescroll" id="treescroll"><svg class="tree" id="tree" role="img" aria-label="Family tree of simulated languages"></svg><div class="tip" id="tip" hidden></div></div>
-    <p class="hint">Click the tree to move the time line and pick a language.</p>
+<!-- TREE: grow, name, explore -->
+<section id="v-tree" class="wrap" hidden>
+  <div class="topbar"><button class="brand" data-go="home" type="button">Panini</button><button class="link" data-go="setup" type="button">← settings</button></div>
+  <div class="treehead">
+    <div><h2 id="tTitle"></h2><div class="counter" id="tCounter"></div></div>
+    <div class="legend"><span>slower</span><span class="ramp"></span><span>faster</span><span style="margin-left:10px">✕ died out</span></div>
   </div>
-
-  <div class="lower">
-    <div class="panel box">
-      <div class="boxhead"><h3 id="compTitle">Words across the family</h3><input type="text" id="filter" placeholder="Find a meaning" aria-label="Find a meaning"></div>
-      <div class="tablewrap" id="comp"></div>
-      <p class="hint" style="margin-top:6px">Each column is a language alive at the time line. A dot marks a word that is not inherited: <span class="odot" style="background:var(--s2)"></span> borrowed <span class="odot" style="background:var(--s3)"></span> derived <span class="odot" style="background:var(--s4)"></span> meaning shift <span class="odot" style="background:var(--s5)"></span> compound <span class="odot" style="background:var(--s6)"></span> new word. Click a cell for its history.</p>
-    </div>
-    <div class="panel box" id="langpanel"></div>
+  <div class="treescroll"><div class="treebox" id="treeBox"><canvas id="treeCanvas"></canvas><div id="labels"></div></div></div>
+  <div class="treectl" id="tCtl"></div>
+  <div id="status"></div>
+  <div class="explore" id="explore" hidden>
+    <div id="langPanel"></div>
+    <div id="wordPanel"></div>
   </div>
+  <p class="foot">Every century each language draws regular sound changes from a catalog of about 50 change types, applied to every word at once. Words get replaced, languages split and die out as a birth–death process, and each branch's rates drift as a relaxed clock. Details: <a href="https://github.com/k2r3nr5j/panini/blob/main/docs/MODELS.md" target="_blank" rel="noopener">the models</a> and <a href="https://github.com/k2r3nr5j/panini/blob/main/docs/ATTRIBUTION.md" target="_blank" rel="noopener">what Panini borrows from others</a>. Pronunciation by eSpeak NG. Panini is a toy: it simulates words, not grammar.</p>
+</section>
 
-  <p class="foot">Each century, every living branch draws sound changes from a catalog of about 50 change types common in recorded histories. The draws are weighted by what the branch currently has and by its inherited tendencies. Each change applies to every word at once. Branches split and die out as a birth–death process. Rates drift along branches as a log-normal relaxed clock (Ornstein–Uhlenbeck), so sister languages start alike and drift apart. Meaning pathways, the homophony effect and the synthesizer's formant values are adapted from the MIT-licensed <a href="https://pypi.org/project/conlang/" target="_blank" rel="noopener">conlang</a>. This is a toy model of citation forms, not grammar.</p>
 </div>
 
 <!--SCRIPTS-->
 <script>
 (function () {
   const $ = id => document.getElementById(id);
-  const D = window.PaniniData, Sim = window.Panini;
-  const OR = { inherited: ['Inherited', null], loan: ['Borrowed', 'var(--s2)'], derived: ['Derived', 'var(--s3)'], shift: ['Meaning shift', 'var(--s4)'], compound: ['Compound', 'var(--s5)'], coined: ['New word', 'var(--s6)'] };
+  const D = window.PaniniData, Sim = window.Panini, P = window.PaniniPhon, Sp = window.PaniniSpeech;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const ipa = s => `<span class="ipa">${esc(s)}</span>`;
-  const SAY_ICON = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1.2v7.6L8.6 5z" fill="currentColor"/></svg>';
-  const say = s => `<button class="say" type="button" data-ipa="${esc(s)}" aria-label="Play ${esc(s)}" title="Hear it">${SAY_ICON}</button>`;
-  document.addEventListener('click', e => {
-    const b = e.target.closest && e.target.closest('.say'); if (!b) return;
-    e.stopPropagation(); e.preventDefault();
-    Promise.resolve(window.PaniniSpeech ? window.PaniniSpeech.speak(b.dataset.ipa) : window.PaniniSynth.speak(b.dataset.ipa))
-      .then(node => { b.classList.add('playing'); if (node) node.onended = () => b.classList.remove('playing'); else setTimeout(() => b.classList.remove('playing'), 900); })
-      .catch(err => { b.title = 'Audio is not available here: ' + err.message; });
-  }, true);
+  const PLAY = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1.2v7.6L8.6 5z" fill="currentColor"/></svg>';
+  const say = s => `<button class="say sm" type="button" data-ipa="${esc(s)}" aria-label="Play ${esc(s)}" title="Hear it">${PLAY}</button>`;
+  const speak = (ipa, btn) => {
+    if (!ipa) return Promise.resolve();
+    if (btn) btn.classList.add('playing');
+    return Promise.resolve(Sp ? Sp.speak(ipa) : window.PaniniSynth.speak(ipa))
+      .then(n => { if (btn) { if (n) n.onended = () => btn.classList.remove('playing'); else setTimeout(() => btn.classList.remove('playing'), 900); } })
+      .catch(() => btn && btn.classList.remove('playing'));
+  };
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.say[data-ipa]'); if (!b) return; e.stopPropagation(); e.preventDefault(); speak(b.dataset.ipa, b); }, true);
 
-  if (window.PaniniSpeech) window.PaniniSpeech.onFallback = why => { $('status').textContent = 'Pronunciation is using the rough built-in synthesizer because ' + why + '. Open Panini from a web server (for example GitHub Pages) for clearer speech.'; };
-  let R = null;                 // result
-  const st = { gen: 0, sel: 0, cell: null, tab: 'laws', filter: '' };
-  let periods = [{ from: 8, to: 14, intensity: 0.6, kind: 'borrowing' }];
+  // ---------- saved progress (this browser only) ----------
+  const KEY = 'panini.v1';
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (_) {}
+  const S = { words: saved.words || {}, spelled: saved.spelled || {}, lang: saved.lang || 'en-us', idx: saved.idx || 0, mode: saved.mode || 'spell', name: saved.name || 'My language', origin: saved.origin || null };
+  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) {} };
 
-  // ---------- controls ----------
-  function fillStart() {
-    const v = $('startPreset').value;
-    if (v === 'pie' || v === 'latin') { $('startText').value = D.PRESETS[v].text; $('startName').value = D.PRESETS[v].name; }
-    else if (v === 'random') { const s = Sim.randomLanguage(Sim.makeRng(Math.random() + '')); $('startText').value = s.text; $('startName').value = 'Proto-' + s.short; }
-    else { $('wordsBox').open = true; if (!$('startText').dataset.touched) $('startText').value = 'water = wada\nfire = pir\nstone = takra\nmother = ama\nfather = apa'; $('startName').value = 'My language'; $('startText').focus(); }
+  // ---------- views ----------
+  const VIEWS = ['home', 'words', 'list', 'setup', 'tree'];
+  function show(v) { if (v !== 'tree') stopAnim(); VIEWS.forEach(x => { $('v-' + x).hidden = x !== v; }); window.scrollTo(0, 0); if (v === 'words') renderCard(true); if (v === 'home') homeSub(); }
+  document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => b.dataset.go === 'setup' ? goSetup() : show(b.dataset.go)));
+
+  // ---------- meanings, most basic first ----------
+  const stab = g => { const m = D.MEANINGS[g]; return m[1] != null ? m[1] : D.FIELDS[m[0]].stab; };
+  const ORDER = Object.keys(D.MEANINGS).map((g, i) => [g, i]).sort((a, b) => stab(b[0]) - stab(a[0]) || a[1] - b[1]).map(x => x[0]);
+  const TARGET = 100, MIN = 30;
+  const count = () => Object.keys(S.words).length;
+  function homeSub() { const n = S.origin === 'words' ? count() : 0; $('goWordsSub').textContent = n ? `Continue where you left off: ${n} word${n === 1 ? '' : 's'} so far.` : 'We show you a meaning, you say how it sounds in your language. Around 100 words.'; }
+
+  const langOpts = Sp.SPELL_LANGS.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('');
+  $('spLang').innerHTML = langOpts; $('lLang').innerHTML = langOpts;
+  $('spLang').value = S.lang; $('lLang').value = S.lang;
+  $('spLang').addEventListener('change', () => { S.lang = $('spLang').value; $('lLang').value = S.lang; persist(); $('wIn').focus(); });
+  $('lLang').addEventListener('change', () => { S.lang = $('lLang').value; $('spLang').value = S.lang; persist(); });
+
+  // ---------- word by word ----------
+  $('goWords').addEventListener('click', () => { if (S.origin !== 'words') { S.words = {}; S.spelled = {}; S.idx = 0; S.name = 'My language'; } S.origin = 'words'; persist(); show('words'); });
+  let heardFor = null; // the typed text whose sound is currently shown
+  function setMode(m) {
+    S.mode = m; persist();
+    $('mSpell').setAttribute('aria-pressed', m === 'spell'); $('mIpa').setAttribute('aria-pressed', m === 'ipa');
+    $('wIn').classList.toggle('ipa', m === 'ipa');
+    $('wHelp').innerHTML = m === 'spell' ? 'Type it the way you\'d spell it. <b>Enter</b> to hear it, <b>Enter</b> again for the next word.' : 'Type IPA, or use the keyboard. <b>Enter</b> to hear it, <b>Enter</b> again for the next word.';
+    renderCard(false);
   }
-  $('startPreset').addEventListener('change', fillStart);
-  $('startText').addEventListener('input', () => { $('startText').dataset.touched = '1'; });
-  fillStart();
-  function renderPeriods() {
-    $('periods').innerHTML = periods.map((p, i) => `<div class="period">
-      <label>From <input type="number" id="pf${i}" data-i="${i}" data-k="from" value="${p.from}" min="1"></label>
-      <label>To <input type="number" id="pt${i}" data-i="${i}" data-k="to" value="${p.to}" min="1"></label>
-      <label>Intensity <input type="number" id="pi${i}" data-i="${i}" data-k="intensity" value="${p.intensity}" min="0.05" max="1" step="0.05"></label>
-      <label>Kind <select id="pk${i}" data-i="${i}" data-k="kind"><option value="borrowing"${p.kind === 'borrowing' ? ' selected' : ''}>Borrowing</option><option value="shift"${p.kind === 'shift' ? ' selected' : ''}>Language shift</option></select></label>
-      ${periods.length > 1 ? `<button class="btn small" type="button" data-rm="${i}">Remove</button>` : ''}</div>`).join('');
+  $('mSpell').addEventListener('click', () => setMode('spell'));
+  $('mIpa').addEventListener('click', () => { setMode('ipa'); $('kb').hidden = false; $('wIn').focus(); });
+  function renderCount() {
+    const n = count();
+    $('wCount').textContent = `${n} of ${TARGET}`;
+    $('wBar').style.width = Math.min(100, n / TARGET * 100) + '%';
+    $('wMark').style.left = (MIN / TARGET * 100) + '%';
+    $('wGrow').disabled = n < MIN; $('wGrow').title = n < MIN ? `Fill in at least ${MIN} words first` : '';
   }
-  $('periods').addEventListener('input', e => { const t = e.target; if (t.dataset.i == null) return; periods[+t.dataset.i][t.dataset.k] = t.dataset.k === 'kind' ? t.value : +t.value; });
-  $('periods').addEventListener('click', e => { if (e.target.dataset.rm != null) { periods.splice(+e.target.dataset.rm, 1); renderPeriods(); } });
-  $('addPeriod').addEventListener('click', () => { const l = periods[periods.length - 1]; periods.push({ from: l ? l.to + 2 : 5, to: (l ? l.to : 5) + 8, intensity: 0.5, kind: 'shift' }); renderPeriods(); });
-  renderPeriods();
-
-
-  // ---------- starting words: spelling, keyboard, check ----------
-  const Sp = window.PaniniSpeech;
-  $('spLang').innerHTML = Sp.SPELL_LANGS.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('');
-  $('spLang').value = 'es';
-  let lastField = $('startText');
-  ['startText', 'spIpa'].forEach(id => $(id).addEventListener('focus', () => { lastField = $(id); }));
-  async function convert() {
-    const text = $('spText').value.trim(); if (!text) { $('spMsg').textContent = 'Type a spelled word first.'; return; }
-    $('spMsg').textContent = 'Converting…';
-    try {
-      const r = await Sp.textToIpa(text, $('spLang').value);
-      $('spIpa').value = r.ipa; $('spOut').hidden = false; $('spSay').innerHTML = say(r.ipa);
-      $('spMsg').textContent = r.switched ? 'eSpeak did not recognize that spelling for this language and read it as English. Type it in the language\'s own script, or check the IPA.' : '';
-    } catch (err) {
-      $('spMsg').textContent = 'Spelling conversion needs the speech engine, which did not load here (' + err.message + '). Open Panini from its website.';
+  function renderCard(focus) {
+    S.idx = Math.max(0, Math.min(ORDER.length - 1, S.idx));
+    const g = ORDER[S.idx];
+    $('wWord').textContent = g;
+    $('wField').textContent = D.FIELDS[D.MEANINGS[g][0]].label;
+    renderCount();
+    $('wBack').disabled = S.idx === 0;
+    $('wMsg').textContent = '';
+    const ipa = S.words[g] || '';
+    if (S.mode === 'spell') { $('wIn').value = S.spelled[g] || ''; $('wIn').placeholder = `how "${g}" sounds, spelled`; heardFor = ipa ? $('wIn').value.trim() : null; }
+    else { $('wIn').value = ipa; $('wIn').placeholder = `"${g}" in IPA`; heardFor = ipa || null; }
+    $('wIpa').value = ipa; $('wHeard').hidden = S.mode !== 'spell' || !ipa;
+    $('spLangWrap').hidden = S.mode !== 'spell';
+    if (focus) setTimeout(() => $('wIn').focus(), 0);
+  }
+  async function hear() {
+    const g = ORDER[S.idx]; const text = $('wIn').value.trim();
+    if (!text) { $('wMsg').textContent = 'Type something first, or press Skip.'; return false; }
+    let ipa;
+    if (S.mode === 'spell') {
+      if (heardFor === text && $('wIpa').value.trim()) ipa = $('wIpa').value.trim();
+      else {
+        $('wMsg').textContent = 'Working out the sound…';
+        try { const r = await Sp.textToIpa(text, S.lang); ipa = r.ipa; $('wMsg').textContent = r.switched ? 'That spelling was read as English. Try the language\'s own script, or fix the IPA.' : ''; }
+        catch (err) { $('wMsg').textContent = 'Spelling needs the speech engine, which did not load here. Switch to IPA, or open Panini from its website.'; return false; }
+        S.spelled[g] = text; $('wIpa').value = ipa; $('wHeard').hidden = false;
+      }
+    } else {
+      const parsed = P.parse(text);
+      $('wMsg').textContent = parsed.unknown.length ? `Panini doesn't know ${[...new Set(parsed.unknown)].join(' ')}; it will be skipped.` : '';
+      ipa = text;
     }
+    if (!ipa) return false;
+    S.words[g] = ipa; heardFor = text; persist(); renderCount();
+    speak(ipa, $('wSay'));
+    return true;
   }
-  $('spGo').addEventListener('click', convert);
-  $('spText').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); convert(); } });
-  $('spIpa').addEventListener('input', () => { $('spSay').innerHTML = say($('spIpa').value); });
-  $('spAdd').addEventListener('click', () => {
-    const g = $('spMeaning').value.trim() || $('spText').value.trim(); const f = $('spIpa').value.trim();
-    if (!f) return;
-    const ta = $('startText'); ta.dataset.touched = '1';
-    const lines = ta.value.split('\n').filter(l => !l.trim().toLowerCase().startsWith(g.toLowerCase() + ' ='));
-    ta.value = (lines.join('\n').trim() + `\n${g} = ${f}`).trim();
-    $('spMsg').textContent = `Added ${g} = ${f}.`;
-    $('spMeaning').value = ''; $('spText').value = ''; $('spOut').hidden = true; $('spMeaning').focus();
+  function advance(d) {
+    S.idx += d;
+    if (S.idx >= ORDER.length) { S.idx = ORDER.length - 1; persist(); if (count() >= MIN) { goSetup(); return; } }
+    persist(); renderCard(true);
+  }
+  $('wIn').addEventListener('keydown', async e => {
+    if (e.key !== 'Enter') return; e.preventDefault();
+    const text = $('wIn').value.trim(); const g = ORDER[S.idx];
+    if (!text) { advance(1); return; }
+    if (heardFor === text && S.words[g]) advance(1); else await hear();
   });
+  $('wIn').addEventListener('input', () => { if (S.mode === 'spell' && $('wIn').value.trim() !== heardFor) $('wHeard').hidden = true; });
+  $('wIpa').addEventListener('input', () => { const v = $('wIpa').value.trim(); if (v) { S.words[ORDER[S.idx]] = v; persist(); } });
+  $('wIpa').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); speak($('wIpa').value.trim(), $('wSay')); } });
+  $('wSay').addEventListener('click', () => { const g = ORDER[S.idx]; if (heardFor === $('wIn').value.trim() && S.words[g]) speak(S.words[g], $('wSay')); else hear(); });
+  $('wNext').addEventListener('click', async () => { const g = ORDER[S.idx]; const text = $('wIn').value.trim(); if (text && !(heardFor === text && S.words[g])) { if (!(await hear())) return; } advance(1); });
+  $('wSkip').addEventListener('click', () => { const g = ORDER[S.idx]; delete S.words[g]; delete S.spelled[g]; persist(); advance(1); });
+  $('wBack').addEventListener('click', () => advance(-1));
+  $('wGrow').addEventListener('click', () => goSetup());
+
+  // IPA keyboard
   const KB = [
     ['Stops and affricates', ['p', 'b', 't', 'd', 'ʈ', 'ɖ', 'c', 'ɟ', 'k', 'g', 'q', 'ʔ', 't͡s', 'd͡z', 't͡ʃ', 'd͡ʒ']],
     ['Fricatives', ['f', 'v', 'θ', 'ð', 's', 'z', 'ʃ', 'ʒ', 'ʂ', 'ç', 'x', 'ɣ', 'χ', 'ʁ', 'ħ', 'h', 'ɬ', 'β']],
     ['Nasals, liquids, glides', ['m', 'n', 'ɲ', 'ŋ', 'l', 'ʎ', 'r', 'ɾ', 'ɹ', 'j', 'w']],
     ['Vowels', ['i', 'y', 'ɨ', 'u', 'e', 'ø', 'ə', 'o', 'ɛ', 'œ', 'ʌ', 'ɔ', 'æ', 'a', 'ɑ', 'ɒ']],
-    ['Marks', [['ː', 'long'], ['ˈ', 'stress (before the syllable)'], ['ʰ', 'aspirated'], ['ʷ', 'rounded'], ['ʲ', 'palatalized'], ['̃', 'nasal vowel'], ['̩', 'syllabic']]],
+    ['Marks', [['ː', 'long'], ['ˈ', 'stress, before the syllable'], ['ʰ', 'aspirated'], ['ʷ', 'rounded'], ['ʲ', 'palatalized'], ['̃', 'nasal vowel'], ['̩', 'syllabic']]],
   ];
-  $('kb').innerHTML = KB.map(([g, keys]) => `<div class="kbgroup"><span class="glabel">${g}</span>${keys.map(k => { const [sym, tip] = Array.isArray(k) ? k : [k, null]; return `<button class="key" type="button" data-sym="${esc(sym)}" title="${esc(tip || 'Insert ' + sym)}">${esc(sym.length === 1 && /[̀-ͯ]/.test(sym) ? '◌' + sym : sym)}</button>`; }).join('')}</div>`).join('');
+  $('kb').innerHTML = KB.map(([g, keys]) => `<div class="kbgroup"><span>${g}</span>${keys.map(k => { const [sym, tip] = Array.isArray(k) ? k : [k, null]; return `<button class="key" type="button" data-sym="${esc(sym)}" title="${esc(tip || sym)}">${esc(/^[̀-ͯ]$/.test(sym) ? '◌' + sym : sym)}</button>`; }).join('')}</div>`).join('');
+  $('kbToggle').addEventListener('click', () => { $('kb').hidden = !$('kb').hidden; });
   $('kb').addEventListener('click', e => {
     const b = e.target.closest('.key'); if (!b) return;
-    const sym = b.dataset.sym, el = lastField;
+    const sym = b.dataset.sym;
+    let el = (S.mode === 'spell' && !$('wHeard').hidden) ? $('wIpa') : $('wIn');
+    if (S.mode === 'spell' && el === $('wIn')) { setMode('ipa'); el = $('wIn'); }
     const a = el.selectionStart ?? el.value.length, z = el.selectionEnd ?? a;
     el.value = el.value.slice(0, a) + sym + el.value.slice(z); el.focus(); el.setSelectionRange(a + sym.length, a + sym.length);
     el.dispatchEvent(new Event('input'));
-    if ($('kbSound').checked && !/^[ːˈʰʷʲ̀-ͯ]$/.test(sym)) {
-      const P = window.PaniniPhon; const seg = P.parse(sym).segs[0];
-      const sample = seg && seg.t === 'V' ? sym : 'a' + sym + 'a';
-      b.classList.add('pl'); Promise.resolve((Sp || window.PaniniSynth).speak(sample)).finally(() => setTimeout(() => b.classList.remove('pl'), 400));
+    if (!/^[ːˈʰʷʲ̀-ͯ]$/.test(sym)) { const seg = P.parse(sym).segs[0]; b.classList.add('pl'); speak(seg && seg.t === 'V' ? sym : 'a' + sym + 'a').finally(() => setTimeout(() => b.classList.remove('pl'), 300)); }
+  });
+  setMode(S.mode);
+
+  // ---------- paste a list ----------
+  let listMode = 'spell';
+  $('goList').addEventListener('click', () => {
+    show('list');
+    if (!$('lText').value && count()) { $('lText').value = Object.entries(S.words).map(([g, w]) => `${g} = ${w}`).join('\n'); setListMode('ipa'); }
+    $('lText').focus();
+  });
+  function setListMode(m) { listMode = m; $('lSpell').setAttribute('aria-pressed', m === 'spell'); $('lIpa').setAttribute('aria-pressed', m === 'ipa'); $('lLangWrap').hidden = m !== 'spell'; $('lText').placeholder = m === 'spell' ? 'water = ahgwa\nfire = feer\nstone = petra' : 'water = ˈaɣwa\nfire = fiːr\nstone = ˈpetra'; }
+  $('lSpell').addEventListener('click', () => setListMode('spell')); $('lIpa').addEventListener('click', () => setListMode('ipa'));
+  setListMode('spell');
+  let checked = null;
+  async function checkList() {
+    const lines = $('lText').value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const rows = [];
+    for (const [i, line] of lines.entries()) {
+      const m = line.match(/^(.+?)\s*(?:=|:|\t)\s*(.+)$/);
+      if (!m) { rows.push({ bad: `Line ${i + 1}: write it as meaning = word` }); continue; }
+      let ipa = m[2].trim(), note = '';
+      if (listMode === 'spell') {
+        $('lMsg').textContent = `Converting ${i + 1} of ${lines.length}…`;
+        try { const r = await Sp.textToIpa(ipa, S.lang); note = r.switched ? 'read as English' : ''; ipa = r.ipa; }
+        catch (err) { $('lMsg').textContent = 'Spelled words need the speech engine, which did not load here. Switch to IPA, or open Panini from its website.'; return null; }
+      }
+      rows.push({ g: m[1].trim(), written: m[2].trim(), ipa, note });
     }
+    $('lMsg').textContent = rows.some(r => r.bad) ? 'Some lines were skipped.' : '';
+    $('lPreview').innerHTML = `<table><thead><tr><th>Meaning</th><th>You wrote</th><th>Sounds like</th></tr></thead><tbody>${rows.map(r => r.bad ? `<tr><td colspan="3" class="muted">${esc(r.bad)}</td></tr>` : `<tr><td>${esc(r.g)}</td><td>${esc(r.written)}</td><td><span class="ipa" style="font-size:1.15em">${esc(r.ipa)}</span>${say(r.ipa)} <span class="muted" style="font-size:12px">${esc(r.note)}</span></td></tr>`).join('')}</tbody></table>`;
+    checked = { text: $('lText').value, mode: listMode, rows };
+    return rows;
+  }
+  $('lCheck').addEventListener('click', checkList);
+  $('lUse').addEventListener('click', async () => {
+    const rows = (checked && checked.text === $('lText').value && checked.mode === listMode) ? checked.rows : await checkList();
+    if (!rows) return;
+    const good = rows.filter(r => !r.bad && r.ipa);
+    if (good.length < 5) { $('lMsg').textContent = 'Add at least 5 words (30 or more works much better).'; return; }
+    S.words = Object.fromEntries(good.map(r => [r.g, r.ipa])); S.spelled = {}; S.origin = 'list'; persist();
+    goSetup();
   });
-  $('checkList').addEventListener('click', () => {
-    const { words, problems } = Sim.parseLexicon($('startText').value);
-    const P = window.PaniniPhon;
-    $('listPreview').innerHTML = (problems.length ? `<ul class="problems">${problems.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : '') +
-      `<div class="tablewrap" style="max-height:260px"><table><thead><tr><th>Meaning</th><th>You wrote</th><th>Panini reads</th></tr></thead><tbody>${words.map(w => { const r = P.render(P.applyStress(w.segs.map(x => Object.assign({}, x)), 'free')); return `<tr><td>${esc(w.gloss)}</td><td class="ipa">${esc(w.input)}</td><td>${ipa(r)}${say(r)}</td></tr>`; }).join('')}</tbody></table></div>`;
-  });
+
+  // ---------- presets ----------
+  document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => {
+    const p = b.dataset.preset;
+    const spec = p === 'random' ? Sim.randomLanguage(Sim.makeRng(String(Math.random()))) : D.PRESETS[p];
+    S.words = Object.fromEntries(spec.text.split('\n').map(l => l.split(' = ')).filter(x => x.length === 2).map(([g, f]) => [g.trim(), f.trim()]));
+    S.origin = p; S.spelled = {}; S.name = p === 'random' ? 'Proto-' + spec.short : spec.name; persist();
+    goSetup();
+  }));
+
+  // ---------- setup ----------
+  function goSetup() { $('sName').value = S.name; $('sMsg').textContent = ''; $('sBackWords').hidden = !(S.origin === 'words' || S.origin === 'list'); show('setup'); }
+  $('sBackWords').addEventListener('click', () => show(S.origin === 'words' ? 'words' : 'list'));
+  $('sName').addEventListener('input', () => { S.name = $('sName').value; persist(); });
   const num = id => +$(id).value;
   function config() {
-    const donorV = $('donorPreset').value;
-    const donor = donorV === 'random' ? { random: true } : D.PRESETS[donorV];
+    const dv = $('donorPreset').value;
+    const donor = dv === 'random' ? { random: true } : D.PRESETS[dv];
+    const name = $('sName').value.trim() || 'My language';
     return {
       seed: $('seed').value.trim() || ('s' + Math.floor(Math.random() * 1e6)), centuries: Math.max(2, Math.min(80, num('centuries') || 30)),
-      lambda: num('lambda'), mu: num('mu'), nLanguages: num('nLanguages'), nMode: $('nMode').value, rho: num('rho'),
-      burstProb: num('burstProb'), burstChanges: num('burstChanges'), burstLex: num('burstLex'),
-      fixedRates: $('fixedRates').checked, sigma: num('sigma'), theta: num('theta'), tendSigma: num('tendSigma'),
+      lambda: num('lambda'), mu: num('mu'), nLanguages: Math.max(1, Math.min(40, num('nLanguages') || 10)), nMode: $('nMode').value, rho: num('rho'),
+      burstProb: num('burstProb'), fixedRates: $('fixedRates').checked, sigma: num('sigma'), theta: num('theta'),
       soundRate: num('soundRate'), lexRate: num('lexRate'), irregularity: num('irregularity'),
-      start: { name: $('startName').value || 'Proto-language', short: ($('startName').value || 'Proto').replace(/\s*\(.*\)/, ''), text: $('startText').value },
-      contact: { enabled: $('contactOn').checked, donor: Object.assign({}, donor, donor.name ? { short: donor.short } : {}), windows: periods.map(p => ({ from: Math.min(p.from, p.to), to: Math.max(p.from, p.to), intensity: p.intensity, kind: p.kind })) },
+      start: { name, short: name, text: Object.entries(S.words).map(([g, f]) => `${g} = ${f}`).join('\n') },
+      contact: { enabled: $('contactOn').checked, donor, windows: [{ from: Math.min(num('cFrom'), num('cTo')), to: Math.max(num('cFrom'), num('cTo')), intensity: num('cInt'), kind: $('cKind').value }] },
     };
   }
+  $('sGrow').addEventListener('click', grow);
 
-  function run() {
-    const cfg = config();
-    $('run').disabled = true; document.querySelector('.lower').classList.add('busy');
-    const it = Sim.simulateSteps(cfg);
-    const t0 = performance.now();
-    const step = () => {
-      let r; const until = performance.now() + 40;
-      try { do { r = it.next(); } while (!r.done && performance.now() < until); }
-      catch (err) { console.error(err); $('status').textContent = 'The simulation stopped with an error: ' + err.message; $('run').disabled = false; return; }
-      if (!r.done) { $('status').textContent = `Century ${r.value.gen} of ${r.value.total} · ${r.value.living} living`; setTimeout(step, 0); return; }
-      R = r.value;
-      const P = R.problems; $('problems').hidden = !P.length; $('problems').innerHTML = P.slice(0, 6).map(p => `<li>${esc(p)}</li>`).join('');
-      const alive = R.lineages.filter(l => l.endType === 'alive');
-      const tr = R.tree;
-      const cond = tr.neverSurvived ? ' · every family died out with these rates; showing a single unsplit language. Lower μ or raise λ.' : !tr.hit ? ` · could not get exactly ${tr.target} languages in ${tr.attempts} tries; closest was ${tr.alive}` : tr.attempts > 1 ? ` · tree redrawn ${tr.attempts - 1}× to condition on ${R.cfg.nMode === 'exactly' ? 'exactly ' + tr.target + ' surviving languages' : 'survival'}` : '';
-      $('status').textContent = `Seed ${R.cfg.seed} · ${R.lineages.length} lineages, ${alive.length} alive, ${R.lineages.filter(l => l.endType === 'extinct').length} extinct · ${Math.round(performance.now() - t0)} ms${cond}`;
-      st.gen = R.centuries; st.sel = (alive[0] || R.lineages[0]).id; st.cell = null;
-      $('run').disabled = false; document.querySelector('.lower').classList.remove('busy');
-      layout(); render();
-    };
-    setTimeout(step, 10);
-  }
-  $('run').addEventListener('click', run);
-
-  // ---------- helpers ----------
+  // ---------- simulation and tree ----------
+  let R = null;
+  const st = { phase: 'grow', t: 0, gen: 0, sel: 0, tab: 'words', gloss: null };
   const L = id => R.lineages[id];
   const visibleAt = (l, g) => (l.id === 0 ? 0 : l.born + 1) <= g && g <= l.end;
   const snapAt = (l, g) => l.snaps[g - l.born];
   const aliveAt = g => R.lineages.filter(l => visibleAt(l, g)).sort((a, b) => a.y - b.y);
   const path = l => { const p = []; for (let x = l; x; x = x.parent == null ? null : L(x.parent)) p.unshift(x); return p; };
-  function lineageAt(l, g) { for (const x of path(l).reverse()) if (visibleAt(x, g)) return x; return l; }
+  const lineageAt = (l, g) => { for (const x of path(l).reverse()) if (visibleAt(x, g)) return x; return l; };
 
-  // ---------- tree ----------
-  let geo = null;
+  function grow() {
+    const cfg = config();
+    if (!cfg.start.text.trim()) { $('sMsg').textContent = 'There are no words yet.'; return; }
+    $('sGrow').disabled = true; $('sMsg').textContent = 'Simulating…';
+    setTimeout(() => {
+      try { R = Sim.simulate(cfg); }
+      catch (err) { console.error(err); $('sMsg').textContent = 'The simulation stopped with an error: ' + err.message; $('sGrow').disabled = false; return; }
+      $('sGrow').disabled = false; $('sMsg').textContent = '';
+      layout();
+      st.phase = 'grow'; st.t = 0; st.gen = R.centuries; st.gloss = null; st.tab = 'words';
+      st.sel = (R.lineages.find(l => l.endType === 'alive') || R.lineages[0]).id;
+      $('tTitle').textContent = `The ${L(0).name} family`;
+      $('explore').hidden = true; $('labels').innerHTML = ''; $('treeCanvas').classList.remove('clickable');
+      const tr = R.tree;
+      $('status').textContent = tr.neverSurvived ? 'Every family died out with these rates, so this is a single language. Lower μ or raise λ in More settings.' : !tr.hit ? `Could not get exactly ${tr.target} languages; the closest was ${tr.alive}.` : (R.problems.length ? `Some words were skipped: ${R.problems.slice(0, 2).join('; ')}` : '');
+      show('tree'); animate();
+    }, 20);
+  }
+
+  let G = null;
   function layout() {
     let row = 0;
     const place = l => { if (!l.children.length) { l.y = row++; return; } l.children.forEach(c => place(L(c))); const ys = l.children.map(c => L(c).y); l.y = (Math.min(...ys) + Math.max(...ys)) / 2; };
     place(L(0));
-    const W = 1000, rowH = 22, padT = 14, padB = 28, padL = 14, padR = 130;
-    geo = { W, H: padT + Math.max(1, row - 1) * rowH + padB + 8, x: g => padL + (g / R.centuries) * (W - padL - padR), y: r => padT + r * rowH, rowH, padT, padL, padR };
+    G = { rows: Math.max(1, row) };
   }
-  function rateColor(m) { const p = Math.max(0, Math.min(1, (Math.log(m) + 1) / 2)) * 100; return `color-mix(in oklab, var(--seq-hi) ${p.toFixed(0)}%, var(--seq-lo))`; }
-  function renderTree() {
-    const { x, y, W, H } = geo;
-    let s = '';
+  function geom() {
+    const W = $('treeBox').clientWidth; const rowH = 30, padT = 34, padB = 34, padL = 14, padR = 150;
+    const H = padT + (G.rows - 1) * rowH + padB;
+    return { W, H, x: g => padL + (g / R.centuries) * (W - padL - padR), y: r => padT + r * rowH, padL, padR, padT };
+  }
+  const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const hex = h => { const m = h.replace('#', ''); const v = m.length === 3 ? m.split('').map(c => c + c).join('') : m; return [0, 2, 4].map(i => parseInt(v.slice(i, i + 2), 16)); };
+  // rate multiplier m -> color: grey at the average, blue when slower, red when faster (full at ×1/2.7 and ×2.7)
+  function rateColor(m, pal) {
+    const u = Math.max(-1, Math.min(1, Math.log(m)));
+    const b = u < 0 ? pal.slow : pal.fast, k = Math.abs(u);
+    return `rgb(${pal.mid.map((c, i) => Math.round(c + (b[i] - c) * k)).join(',')})`;
+  }
+  function draw(t, cursor) {
+    const cv = $('treeCanvas'); const g = geom(); const dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(g.W * dpr); cv.height = Math.round(g.H * dpr); cv.style.height = g.H + 'px';
+    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, g.W, g.H);
+    const pal = { slow: hex(cssVar('--slow')), mid: hex(cssVar('--mid')), fast: hex(cssVar('--fast')) };
+    const ink = cssVar('--ink'), faint = cssVar('--faint'), line = cssVar('--line'), muted = cssVar('--muted');
+    c.font = '11px Archivo, Arial, sans-serif'; c.textAlign = 'center';
     const step = R.centuries > 40 ? 10 : 5;
-    for (let g = 0; g <= R.centuries; g += step) s += `<line x1="${x(g)}" x2="${x(g)}" y1="${geo.padT - 8}" y2="${H - 22}" stroke="var(--rule)" stroke-width="1"></line><text class="axis" x="${x(g)}" y="${H - 8}" text-anchor="middle">${g}</text>`;
+    for (let k = 0; k <= R.centuries; k += step) { c.fillStyle = line; c.fillRect(g.x(k), g.padT - 14, 1, g.H - g.padT - 6); c.fillStyle = muted; c.textAlign = k === 0 ? 'left' : 'center'; c.fillText(k === 0 ? 'century 0' : String(k), g.x(k), g.H - 8); }
     for (const l of R.lineages) {
-      const yy = y(l.y);
-      if (l.parent != null) s += `<line x1="${x(l.born)}" x2="${x(l.born)}" y1="${y(L(l.parent).y)}" y2="${yy}" stroke="var(--faint)" stroke-width="1.5"></line>`;
-      for (let g = Math.max(l.born, 0); g < l.end; g++) {
-        const sn = l.snaps[g + 1 - l.born]; const m = sn && sn.rates ? sn.rates.sound : 1;
-        s += `<line x1="${x(g)}" x2="${x(g + 1)}" y1="${yy}" y2="${yy}" stroke="${rateColor(m)}" stroke-width="${l.id === st.sel ? 5 : 3.5}" stroke-linecap="butt"></line>`;
+      if (l.born > t) continue;
+      const yy = g.y(l.y), to = Math.min(l.end, t);
+      c.lineCap = 'butt';
+      if (l.parent != null) { c.strokeStyle = faint; c.lineWidth = 1.5; c.beginPath(); c.moveTo(g.x(l.born), g.y(L(l.parent).y)); c.lineTo(g.x(l.born), yy); c.stroke(); }
+      const w = l.id === st.sel && st.phase === 'explore' ? 6 : 4;
+      for (let k = l.born; k < to; k++) {
+        const sn = l.snaps[k + 1 - l.born]; const m = sn && sn.rates ? sn.rates.sound : 1;
+        c.strokeStyle = rateColor(m, pal); c.lineWidth = w;
+        c.beginPath(); c.moveTo(g.x(k), yy); c.lineTo(g.x(Math.min(k + 1, to)), yy); c.stroke();
       }
-      if (l.burst) s += `<circle cx="${x(l.born) + 5}" cy="${yy}" r="3.5" fill="var(--s2)" stroke="var(--surface)" stroke-width="1.5"></circle>`;
-      if (l.endType === 'extinct') s += `<text x="${x(l.end) + 3}" y="${yy + 4}" class="dead" font-size="11">✕</text>`;
-      if (!l.children.length) s += `<text x="${x(l.end) + (l.endType === 'extinct' ? 16 : 6)}" y="${yy + 4}" class="${l.endType === 'extinct' ? 'dead' : ''}${l.id === st.sel ? ' sel' : ''}">${esc(l.name)}</text>`;
+      if (l.endType === 'extinct' && t >= l.end) { c.fillStyle = faint; c.font = '13px Archivo, Arial, sans-serif'; c.textAlign = 'left'; c.fillText('✕', g.x(l.end) + 3, yy + 4.5); c.textAlign = 'center'; c.font = '11px Archivo, Arial, sans-serif'; }
+      if (st.phase === 'grow' && to < l.end && to > l.born) { c.fillStyle = ink; c.beginPath(); c.arc(g.x(to), yy, 3.5, 0, Math.PI * 2); c.fill(); }
     }
-    s += `<line x1="${x(st.gen)}" x2="${x(st.gen)}" y1="${geo.padT - 10}" y2="${H - 22}" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 3"></line>`;
-    const svg = $('tree');
-    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    svg.innerHTML = s + `<rect id="hit" x="0" y="0" width="${W}" height="${H}" fill="transparent" style="cursor:crosshair"></rect>`;
-    const pt = ev => { const b = svg.getBoundingClientRect(); return { px: (ev.clientX - b.left) / b.width * W, py: (ev.clientY - b.top) / b.height * H, b }; };
-    const near = (px, py) => {
-      const g = Math.max(0, Math.min(R.centuries, Math.round((px - geo.padL) / (W - geo.padL - geo.padR) * R.centuries)));
-      let best = null, bd = 1e9; for (const l of aliveAt(g)) { const d = Math.abs(y(l.y) - py); if (d < bd) { bd = d; best = l; } }
-      return { g, l: best };
+    if (cursor != null) { c.strokeStyle = ink; c.lineWidth = 1; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(g.x(cursor), g.padT - 20); c.lineTo(g.x(cursor), g.H - 22); c.stroke(); c.setLineDash([]); }
+    return g;
+  }
+  let raf = null;
+  function stopAnim() { if (raf) cancelAnimationFrame(raf); raf = null; }
+  function animate() {
+    stopAnim();
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const dur = reduce ? 0 : Math.max(6000, Math.min(16000, R.centuries * 420));
+    const t0 = performance.now();
+    $('tCtl').innerHTML = `<span class="hint">Branches grow century by century. Color shows how fast each language is changing.</span><button class="btn small" id="skip" type="button">Skip to the end</button>`;
+    $('skip').addEventListener('click', () => { stopAnim(); finishGrow(); });
+    const frame = now => {
+      const p = dur ? Math.min(1, (now - t0) / dur) : 1;
+      st.t = p * R.centuries;
+      draw(st.t, null);
+      const living = R.lineages.filter(l => l.born <= st.t && st.t <= l.end && !(l.endType !== 'alive' && st.t >= l.end)).length || 1;
+      $('tCounter').textContent = `Century ${Math.floor(st.t)} · about ${(Math.floor(st.t) * 100).toLocaleString()} years · ${living} language${living === 1 ? '' : 's'}`;
+      if (p < 1) raf = requestAnimationFrame(frame); else finishGrow();
     };
-    $('hit').addEventListener('mousemove', ev => {
-      const { px, py } = pt(ev); const { g, l } = near(px, py); const tip = $('tip');
-      if (!l) { tip.hidden = true; return; }
-      const sn = snapAt(l, g); tip.hidden = false;
-      tip.innerHTML = `<b>${esc(l.name)}</b>, century ${g}<br>Sound changes ×${sn.rates.sound.toFixed(2)} · word replacement ×${sn.rates.lex.toFixed(2)}`;
-      const sb = $('treescroll').getBoundingClientRect();
-      tip.style.left = Math.min(ev.clientX - sb.left + 12, sb.width - 260) + 'px'; tip.style.top = (ev.clientY - sb.top + 12) + 'px';
+    raf = requestAnimationFrame(frame);
+  }
+  function finishGrow() {
+    stopAnim();
+    st.phase = 'name'; st.t = R.centuries;
+    $('treeCanvas').classList.remove('clickable'); $('explore').hidden = true;
+    const alive = R.lineages.filter(l => l.endType === 'alive').length, dead = R.lineages.filter(l => l.endType === 'extinct').length;
+    $('tCounter').textContent = `${R.centuries} centuries · ${alive} living language${alive === 1 ? '' : 's'}${dead ? ` · ${dead} died out` : ''}`;
+    $('tCtl').innerHTML = `<span class="hint">Click any name to change it. Names in italics are ancestors.</span><span style="display:flex;gap:10px"><button class="btn small" id="shuffle" type="button">New names</button><button class="btn solid small" id="explorebtn" type="button">Explore →</button></span>`;
+    $('shuffle').addEventListener('click', () => { const rng = Sim.makeRng(Math.random() + ''); const taken = new Set([L(0).name]); for (const l of R.lineages.slice(1)) { const nm = Sim.nameFromWords(l.snaps[l.snaps.length - 1].words, rng, taken); if (nm) l.name = nm; } renderTree(); });
+    $('explorebtn').addEventListener('click', startExplore);
+    renderTree();
+  }
+  function renderTree() {
+    const g = draw(st.t, st.phase === 'explore' ? st.gen : null);
+    const editable = st.phase === 'name';
+    $('labels').innerHTML = R.lineages.filter(l => l.born <= st.t).map(l => {
+      const tip = !l.children.length;
+      if (!tip && l.id !== 0 && g.x(l.end) - g.x(l.born) < 44) return '';
+      const x = tip ? g.x(l.end) + (l.endType === 'extinct' ? 18 : 8) : (g.x(l.born) + g.x(l.end)) / 2;
+      const cls = `lbl ${tip ? 'tip' : 'inner'}${l.endType === 'extinct' ? ' dead' : ''}${st.phase === 'explore' && l.id === st.sel ? ' sel' : ''}`;
+      return `<span class="${cls}" data-id="${l.id}" style="left:${x}px;top:${g.y(l.y)}px"${editable ? ' contenteditable="true" spellcheck="false"' : ''}>${esc(l.name)}</span>`;
+    }).join('');
+    if (editable) $('labels').querySelectorAll('.lbl').forEach(el => {
+      el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
+      el.addEventListener('blur', () => { const v = el.textContent.trim(); const l = L(+el.dataset.id); if (v) l.name = v; else el.textContent = l.name; if (l.id === 0) $('tTitle').textContent = `The ${l.name} family`; });
     });
-    $('hit').addEventListener('mouseleave', () => { $('tip').hidden = true; });
-    $('hit').addEventListener('click', ev => { const { px, py } = pt(ev); const { g, l } = near(px, py); st.gen = g; if (l) st.sel = l.id; st.cell = null; render(); });
+    if (st.phase === 'explore') $('labels').querySelectorAll('.lbl').forEach(el => { el.style.cursor = 'pointer'; el.addEventListener('click', () => { const l = L(+el.dataset.id); st.sel = l.id; if (!visibleAt(l, st.gen)) st.gen = l.end; renderExplore(); }); });
   }
+  window.addEventListener('resize', () => { if (R && !$('v-tree').hidden && st.phase !== 'grow') renderTree(); });
 
-  // ---------- comparative table ----------
-  function renderComp() {
-    const cols = aliveAt(st.gen);
-    $('compTitle').textContent = `Words across the family, century ${st.gen}`;
-    const q = st.filter.toLowerCase();
-    const glosses = Object.keys(D.MEANINGS).concat([...new Set(R.lineages.flatMap(l => Object.keys(l.snaps[0].words)))].filter(g => !D.MEANINGS[g]))
-      .filter(g => cols.some(c => snapAt(c, st.gen).words[g])).filter(g => !q || g.toLowerCase().includes(q));
-    if (!glosses.length) { $('comp').innerHTML = '<p class="empty">No words match.</p>'; return; }
-    const head = `<tr><th class="gloss">Meaning</th>${cols.map(c => `<th class="${c.id === st.sel ? 'selcol' : ''}">${esc(c.name)}</th>`).join('')}</tr>`;
-    const body = glosses.map(g => `<tr><td class="gloss">${esc(g)}</td>${cols.map(c => {
-      const w = snapAt(c, st.gen).words[g];
-      if (!w) return `<td class="${c.id === st.sel ? 'selcol' : ''}"></td>`;
-      const o = OR[w[1]]; const on = st.cell && st.cell.g === g && st.cell.l === c.id;
-      return `<td class="cell${c.id === st.sel ? ' selcol' : ''}${on ? ' on' : ''}" data-g="${esc(g)}" data-l="${c.id}" title="${esc(o[0])}">${ipa(w[0])}${o[1] ? `<span class="odot" style="background:${o[1]}"></span>` : ''}</td>`;
-    }).join('')}</tr>`).join('');
-    $('comp').innerHTML = `<table><thead>${head}</thead><tbody>${body}</tbody></table>`;
-    $('comp').querySelectorAll('td.cell').forEach(td => td.addEventListener('click', () => { st.cell = { g: td.dataset.g, l: +td.dataset.l }; st.sel = +td.dataset.l; st.tab = 'word'; render(); }));
+  // ---------- explore ----------
+  function startExplore() {
+    st.phase = 'explore'; st.gen = R.centuries;
+    $('tCtl').innerHTML = `<span class="hint">Click the tree to pick a language and a moment in time. Pick a word to compare it across the family.</span><button class="btn small" id="toName" type="button">Edit names</button>`;
+    $('toName').addEventListener('click', finishGrow);
+    $('treeCanvas').classList.add('clickable');
+    $('explore').hidden = false;
+    renderExplore();
   }
-  $('filter').addEventListener('input', e => { st.filter = e.target.value; renderComp(); });
-
-  // ---------- language panel ----------
-  function sparkline(l) {
-    const pts = [];
-    for (const x of path(l)) for (let g = (x.id === 0 ? 0 : x.born + 1); g <= Math.min(x.end, st.gen); g++) if (x.snaps[g - x.born]) pts.push([g, x.snaps[g - x.born].rates]);
-    if (pts.length < 2) return '';
-    const W = 420, H = 70, m = { l: 30, r: 8, t: 8, b: 16 };
-    const ys = pts.flatMap(p => [Math.log(p[1].sound), Math.log(p[1].lex)]); const lo = Math.min(-0.7, ...ys), hi = Math.max(0.7, ...ys);
-    const X = g => m.l + g / R.centuries * (W - m.l - m.r), Y = v => m.t + (1 - (v - lo) / (hi - lo)) * (H - m.t - m.b);
-    const line = k => pts.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)},${Y(Math.log(p[1][k])).toFixed(1)}`).join('');
-    return `<svg class="spark" viewBox="0 0 ${W} ${H}" role="img" aria-label="Rate history along this lineage"><line x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--rule)"></line><text x="${m.l - 4}" y="${Y(0) + 3}" text-anchor="end">×1</text><text x="${m.l - 4}" y="${Y(hi) + 8}" text-anchor="end">×${Math.exp(hi).toFixed(1)}</text>
-      <path d="${line('sound')}" fill="none" stroke="var(--s1)" stroke-width="2"></path><path d="${line('lex')}" fill="none" stroke="var(--s2)" stroke-width="2"></path></svg>
-      <div class="legend"><span><span class="odot" style="background:var(--s1)"></span> sound changes</span><span><span class="odot" style="background:var(--s2)"></span> word replacement</span></div>`;
-  }
-  function renderLang() {
-    const l = lineageAt(L(st.sel), st.gen);
+  $('treeCanvas').addEventListener('click', ev => {
+    if (!R || st.phase !== 'explore') return;
+    const g = geom(); const b = $('treeCanvas').getBoundingClientRect();
+    const px = ev.clientX - b.left, py = ev.clientY - b.top;
+    const gen = Math.max(0, Math.min(R.centuries, Math.round((px - g.padL) / (g.W - g.padL - g.padR) * R.centuries)));
+    let best = null, bd = 1e9; for (const l of aliveAt(gen)) { const d = Math.abs(g.y(l.y) - py); if (d < bd) { bd = d; best = l; } }
+    st.gen = gen; if (best) st.sel = best.id; renderExplore();
+  });
+  const ORIGIN = { inherited: 'inherited', loan: 'borrowed', derived: 'derived', shift: 'meaning shift', compound: 'compound', coined: 'new word' };
+  function renderExplore() {
+    const l = lineageAt(L(st.sel), st.gen); st.sel = l.id;
+    renderTree();
     const sn = snapAt(l, st.gen);
-    const anc = path(l);
-    const tabs = [['laws', 'Sound laws'], ['words', 'Words'], ['sounds', 'Sounds']].concat(st.cell ? [['word', `‘${st.cell.g}’`]] : []);
-    if (!tabs.some(t => t[0] === st.tab)) st.tab = 'laws';
-    const total = Object.values(sn.comp).reduce((a, b) => a + b, 0);
-    let html = `<div class="boxhead"><h3>${esc(l.name)}</h3></div>
-      <div class="meta"><span>${l.id === 0 ? 'Root language' : `Split from <b>${esc(L(l.parent).name)}</b> in century ${l.born}`}</span><span>${l.endType === 'extinct' ? `Died out in century ${l.end}` : l.endType === 'split' ? `Split in century ${l.end}` : 'Alive at the end'}</span><span><b>${Math.round(100 * sn.comp.inherited / total)}%</b> inherited words</span>${l.burst ? '<span>Burst of change after its split</span>' : ''}</div>
-      ${sparkline(l)}
-      <div class="tabs" role="tablist">${tabs.map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${st.tab === k}">${esc(t)}</button>`).join('')}</div>`;
-    if (st.tab === 'laws') {
-      const evs = anc.flatMap(x => x.events.filter(e => e.kind === 'sound' && e.gen <= st.gen && (x === l || e.gen <= x.end))).sort((a, b) => a.gen - b.gen);
-      html += `<div class="boxhead"><span class="hint">${evs.length} sound laws from the root to ${esc(l.name)} at century ${st.gen}, in order.</span><button class="btn small" id="copyLaws" type="button">Copy as rules</button></div>` +
-        (evs.length ? evs.map(e => `<div class="law"><div class="top"><span class="when">Century ${e.gen}</span><span class="name">${esc(e.name)}</span><span class="where">in ${esc(L(e.lin).name)}${e.burst ? ', burst' : ''}${e.contact ? ', contact' : ''}</span></div><span class="notation">${esc(e.notation)}</span><div class="ex">${e.examples.slice(0, 3).map(x => `<span>${esc(x.gloss)} ${ipa(x.from)} → ${ipa(x.to)}</span>`).join('')}</div></div>`).join('') : '<p class="empty">No sound changes yet.</p>');
-      $('langpanel').innerHTML = html;
-      $('copyLaws') && $('copyLaws').addEventListener('click', ev => { const t = evs.map(e => `# Century ${e.gen}, ${L(e.lin).name}: ${e.name}\n${e.notation}`).join('\n\n'); navigator.clipboard.writeText(t).then(() => { ev.target.textContent = 'Copied'; }, () => { ev.target.textContent = 'Copy blocked here'; }); });
-    } else if (st.tab === 'words') {
+    $('tCounter').textContent = `Showing century ${st.gen} · about ${(st.gen * 100).toLocaleString()} years after ${L(0).name}`;
+    const total = Object.values(sn.comp).reduce((a, b) => a + b, 0) || 1;
+    let h = `<h3>${esc(l.name)}</h3><div class="meta"><span>${l.id === 0 ? 'The ancestor of the family' : `Split from ${esc(L(l.parent).name)} in century ${l.born}`}</span><span>${l.endType === 'extinct' ? `Died out in century ${l.end}` : l.endType === 'split' ? `Split in century ${l.end}` : 'Still spoken'}</span><span>${Math.round(100 * sn.comp.inherited / total)}% inherited words</span><span>changing at ×${sn.rates.sound.toFixed(1)} the average rate</span></div>
+      <div class="tabs" role="tablist">${[['words', 'Words'], ['laws', 'Sound laws'], ['sounds', 'Sounds']].map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${st.tab === k}">${t}</button>`).join('')}</div>`;
+    if (st.tab === 'words') {
       const root = L(0).snaps[0].words;
-      html += `<div class="tablewrap" style="max-height:420px"><table><thead><tr><th class="gloss">Meaning</th><th>Root</th><th>Here</th></tr></thead><tbody>${Object.entries(sn.words).map(([g, w]) => `<tr><td class="gloss">${esc(g)}</td><td>${root[g] ? ipa(root[g][0]) + say(root[g][0]) : '<span class="hint">new</span>'}</td><td>${ipa(w[0])}${say(w[0])}${OR[w[1]][1] ? `<span class="odot" style="background:${OR[w[1]][1]}" title="${OR[w[1]][0]}"></span>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
-      $('langpanel').innerHTML = html;
-    } else if (st.tab === 'sounds') {
-      const P = window.PaniniPhon;
-      const startKeys = new Set(Sim.inventoryOf(L(0).snaps[0].words).map(x => x.key));
-      const inv = Sim.inventoryOf(sn.words);
-      const cons = inv.filter(x => x.seg.t === 'C'), vs = inv.filter(x => x.seg.t === 'V');
-      const places = P.PLACES.filter(p => cons.some(x => x.seg.place === p)), manners = P.MANNERS.filter(m => cons.some(x => x.seg.manner === m));
-      const sp = x => `<span class="${startKeys.has(x.key) ? '' : 'new'}" title="${x.n} occurrences">${esc(x.key)}</span>`;
-      html += `<div class="tablewrap"><table class="ctable"><thead><tr><th></th>${places.map(p => `<th>${P.PLACE_NAMES[p]}</th>`).join('')}</tr></thead><tbody>${manners.map(m => `<tr><th class="rowh">${P.MANNER_NAMES[m]}</th>${places.map(p => `<td>${cons.filter(x => x.seg.place === p && x.seg.manner === m).map(sp).join('')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-        <div class="tablewrap" style="margin-top:8px"><table class="ctable"><thead><tr><th></th><th>Front</th><th>Central</th><th>Back</th></tr></thead><tbody>${['High', 'High-mid', 'Low-mid', 'Low'].map((h, i) => `<tr><th class="rowh">${h}</th>${['f', 'c', 'b'].map(b => `<td>${vs.filter(x => x.seg.h === i && x.seg.b === b).map(sp).join('')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-        <p class="hint" style="margin-top:6px"><b style="color:var(--accent)">Bold</b> sounds were not in the root language.</p>`;
-      $('langpanel').innerHTML = html;
+      h += `<div class="scroll"><table><thead><tr><th>Meaning</th><th>${esc(L(0).name)}</th><th>${esc(l.name)}</th></tr></thead><tbody>${Object.entries(sn.words).map(([g, w]) => `<tr><td><button class="link" data-gloss="${esc(g)}">${esc(g)}</button></td><td>${root[g] ? `<span class="ipa">${esc(root[g][0])}</span>${say(root[g][0])}` : '<span class="muted">new</span>'}</td><td><span class="ipa" style="font-size:1.15em">${esc(w[0])}</span>${say(w[0])} ${w[1] !== 'inherited' ? `<span class="muted" style="font-size:12px">${ORIGIN[w[1]]}</span>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
+    } else if (st.tab === 'laws') {
+      const evs = path(l).flatMap(x => x.events.filter(e => e.kind === 'sound' && e.gen <= st.gen && (x === l || e.gen <= x.end))).sort((a, b) => a.gen - b.gen);
+      h += `<p class="hint" style="margin-bottom:6px">${evs.length} sound laws from ${esc(L(0).name)} to ${esc(l.name)}, in order.</p><div class="scroll">${evs.map(e => `<div class="law"><div class="t"><span class="when">Century ${e.gen}</span><span class="nm">${esc(e.name)}</span><span class="where">in ${esc(L(e.lin).name)}</span></div><div class="nt">${esc(e.notation)}</div><div class="ex">${e.examples.slice(0, 3).map(x => `<span>${esc(x.gloss)} <span class="ipa">${esc(x.from)}</span> → <span class="ipa">${esc(x.to)}</span></span>`).join('')}</div></div>`).join('') || '<p class="muted">No sound changes yet.</p>'}</div>`;
     } else {
-      const e = l.entries.find(x => x.gloss === st.cell.g);
-      const hist = e ? e.history.filter(h => h.gen <= st.gen) : [];
-      html += hist.length ? `<ul class="hist">${hist.map(h => `<li><span class="w">Century ${h.gen}<br><span class="lname">${esc(h.lin != null ? L(h.lin).name : L(0).name)}</span></span><span>${ipa(h.ipa)}${say(h.ipa)} <span class="w">${esc(h.note)}${h.replaced ? ` (was ${esc(h.replaced)})` : ''}</span></span></li>`).join('')}</ul>` : '<p class="empty">No history for this word here.</p>';
-      $('langpanel').innerHTML = html;
+      const startKeys = new Set(Sim.inventoryOf(L(0).snaps[0].words).map(x => x.key));
+      const inv = Sim.inventoryOf(sn.words); const cons = inv.filter(x => x.seg.t === 'C'), vs = inv.filter(x => x.seg.t === 'V');
+      const places = P.PLACES.filter(p => cons.some(x => x.seg.place === p)), manners = P.MANNERS.filter(m => cons.some(x => x.seg.manner === m));
+      const sp = x => `<span class="${startKeys.has(x.key) ? '' : 'new'}" title="${x.n} uses">${esc(x.key)}</span>`;
+      h += `<div class="scroll"><table class="ctable"><thead><tr><th></th>${places.map(p => `<th>${P.PLACE_NAMES[p]}</th>`).join('')}</tr></thead><tbody>${manners.map(m => `<tr><th class="rh">${P.MANNER_NAMES[m]}</th>${places.map(p => `<td>${cons.filter(x => x.seg.place === p && x.seg.manner === m).map(sp).join('')}</td>`).join('')}</tr>`).join('')}</tbody></table>
+        <table class="ctable" style="margin-top:12px"><thead><tr><th></th><th>Front</th><th>Central</th><th>Back</th></tr></thead><tbody>${['High', 'High-mid', 'Low-mid', 'Low'].map((hh, i) => `<tr><th class="rh">${hh}</th>${['f', 'c', 'b'].map(b => `<td>${vs.filter(x => x.seg.h === i && x.seg.b === b).map(sp).join('')}</td>`).join('')}</tr>`).join('')}</tbody></table>
+        <p class="hint" style="margin-top:8px">Underlined sounds did not exist in ${esc(L(0).name)}.</p></div>`;
     }
-    $('langpanel').querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { st.tab = b.dataset.tab; renderLang(); }));
+    $('langPanel').innerHTML = h;
+    $('langPanel').querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { st.tab = b.dataset.tab; renderExplore(); }));
+    $('langPanel').querySelectorAll('[data-gloss]').forEach(b => b.addEventListener('click', () => { st.gloss = b.dataset.gloss; renderWord(); }));
+    renderWord();
+  }
+  function renderWord() {
+    const cols = aliveAt(st.gen);
+    const glosses = [...new Set(cols.flatMap(c => Object.keys(snapAt(c, st.gen).words)))];
+    if (!st.gloss || !glosses.includes(st.gloss)) st.gloss = glosses[0];
+    const g = st.gloss;
+    const e = L(st.sel).entries.find(x => x.gloss === g);
+    const hist = e ? e.history.filter(h => h.gen <= st.gen) : [];
+    $('wordPanel').innerHTML = `<div class="cmphead"><select id="glossSel" aria-label="Word">${glosses.map(x => `<option${x === g ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select><span class="muted">across the family in century ${st.gen}</span></div>
+      <div class="cmp">${cols.map(c => { const w = snapAt(c, st.gen).words[g]; return `<div class="w"><span class="ln${c.id === st.sel ? ' sel' : ''}" data-id="${c.id}">${esc(c.name)}</span>${w ? `<span class="ipa">${esc(w[0])}</span>${say(w[0])}<span class="o">${w[1] !== 'inherited' ? ORIGIN[w[1]] : ''}</span>` : '<span class="muted">no word</span>'}</div>`; }).join('')}</div>
+      <h3 style="font-size:1.25rem;margin-top:28px">How ‘${esc(g)}’ got there in ${esc(L(st.sel).name)}</h3>
+      <ul class="hist" style="margin-top:8px">${hist.map(h => `<li><span class="w">Century ${h.gen}<br>${esc(h.lin != null ? L(h.lin).name : L(0).name)}</span><span><span class="ipa" style="font-size:1.15em">${esc(h.ipa)}</span>${say(h.ipa)} <span class="w">${esc(h.note)}${h.replaced ? ` (was ${esc(h.replaced)})` : ''}</span></span></li>`).join('') || '<li class="muted">No record of this word here.</li>'}</ul>`;
+    $('glossSel').addEventListener('change', e2 => { st.gloss = e2.target.value; renderWord(); });
+    $('wordPanel').querySelectorAll('.ln').forEach(el => el.addEventListener('click', () => { st.sel = +el.dataset.id; renderExplore(); }));
   }
 
-  function render() {
-    if (!R) return;
-    $('treeTitle').innerHTML = `${esc(L(0).name)} family <small>· century ${st.gen} of ${R.centuries}</small>`;
-    renderTree(); renderComp(); renderLang();
-  }
-  run();
+  if (Sp) Sp.onFallback = why => { $('wMsg').textContent = 'Pronunciation is using a rough fallback synthesizer, because ' + why + '.'; };
+  show('home');
 })();
 </script>

@@ -43,7 +43,7 @@ The engine modules also run in Node (`require('./src/engine.js').simulate({...})
 
 ## How it works
 
-Every model, equation and default is documented in [docs/MODELS.md](docs/MODELS.md).
+Every model, equation and default is documented in [docs/MODELS.md](docs/MODELS.md); everything borrowed from elsewhere is in [docs/ATTRIBUTION.md](docs/ATTRIBUTION.md).
 
 ## Limits
 
@@ -55,4 +55,8 @@ GPL-3.0-or-later (see `LICENSE`), because Panini bundles eSpeak NG. Parts adapte
 
 ## Credits
 
-The semantic shift pathways, the idea that homophony drives word replacement, the split between core and borrowable vocabulary, and the synthesizer's formant, burst and fricative values are adapted from [conlang](https://pypi.org/project/conlang/) (MIT license). Stability and borrowability values are rough approximations based on Swadesh-list stability studies (Pagel et al. 2007) and the World Loanword Database (Haspelmath & Tadmor 2009).
+What Panini takes from other projects and from the literature, and exactly how, is in [docs/ATTRIBUTION.md](docs/ATTRIBUTION.md). In short:
+- the fallback synthesizer's formant tables and 6 semantic pathways come from [conlang](https://pypi.org/project/conlang/) (MIT; notice in `licenses/`)
+- speech and spelling-to-IPA come from [eSpeak NG](https://github.com/espeak-ng/espeak-ng) (GPL-3.0, vendored unmodified)
+- stability and borrowability values loosely follow Pagel et al. (2007) and the World Loanword Database
+- the code was written by Claude (Anthropic) in collaboration with the project owner

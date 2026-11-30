@@ -632,5 +632,18 @@ function simulate(cfg) {
   return r.value;
 }
 
-const API = { simulate, simulateSteps, generateTree, DEFAULTS, parseLexicon, randomLanguage, makeRng, summarize, makeLanguage, inventoryOf };
+function nameFromWords(words, rng, taken) {
+  const forms = Object.values(words).map(w => w[0]);
+  for (let t = 0; t < 40; t++) {
+    let r = romanize(pick(rng, forms));
+    if (r.length < 2) continue;
+    r = r.slice(0, 3 + Math.floor(rng() * 3)).replace(/[aeiou]+$/, '');
+    if (r.length < 2) continue;
+    const nm = r[0].toUpperCase() + r.slice(1) + pick(rng, NAME_ENDS);
+    if (!taken.has(nm)) { taken.add(nm); return nm; }
+  }
+  return null;
+}
+
+const API = { simulate, simulateSteps, generateTree, nameFromWords, DEFAULTS, parseLexicon, randomLanguage, makeRng, summarize, makeLanguage, inventoryOf };
 if (typeof module !== 'undefined') module.exports = API; else window.Panini = API;
