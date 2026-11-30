@@ -15,10 +15,10 @@ const CBASE = [
   ['p', 'lab', 'stop', 0], ['b', 'lab', 'stop', 1], ['ɸ', 'lab', 'fric', 0], ['β', 'lab', 'fric', 1], ['m', 'lab', 'nasal', 1], ['w', 'lab', 'approx', 1],
   ['f', 'labdent', 'fric', 0], ['v', 'labdent', 'fric', 1], ['ʋ', 'labdent', 'approx', 1], ['p͡f', 'labdent', 'affr', 0], ['b͡v', 'labdent', 'affr', 1], ['ɱ', 'labdent', 'nasal', 1],
   ['t̪', 'dent', 'stop', 0], ['d̪', 'dent', 'stop', 1], ['θ', 'dent', 'fric', 0], ['ð', 'dent', 'fric', 1], ['t͡θ', 'dent', 'affr', 0], ['d͡ð', 'dent', 'affr', 1], ['n̪', 'dent', 'nasal', 1], ['l̪', 'dent', 'lat', 1],
-  ['t', 'alv', 'stop', 0], ['d', 'alv', 'stop', 1], ['s', 'alv', 'fric', 0], ['z', 'alv', 'fric', 1], ['ʦ', 'alv', 'affr', 0], ['ʣ', 'alv', 'affr', 1], ['n', 'alv', 'nasal', 1], ['l', 'alv', 'lat', 1], ['ɬ', 'alv', 'latfric', 0], ['ɮ', 'alv', 'latfric', 1], ['r', 'alv', 'trill', 1], ['ɾ', 'alv', 'tap', 1], ['ɹ', 'alv', 'approx', 1],
-  ['ʃ', 'post', 'fric', 0], ['ʒ', 'post', 'fric', 1], ['ʧ', 'post', 'affr', 0], ['ʤ', 'post', 'affr', 1],
+  ['t', 'alv', 'stop', 0], ['d', 'alv', 'stop', 1], ['s', 'alv', 'fric', 0], ['z', 'alv', 'fric', 1], ['t͡s', 'alv', 'affr', 0], ['d͡z', 'alv', 'affr', 1], ['n', 'alv', 'nasal', 1], ['l', 'alv', 'lat', 1], ['ɬ', 'alv', 'latfric', 0], ['ɮ', 'alv', 'latfric', 1], ['r', 'alv', 'trill', 1], ['ɾ', 'alv', 'tap', 1], ['ɹ', 'alv', 'approx', 1],
+  ['ʃ', 'post', 'fric', 0], ['ʒ', 'post', 'fric', 1], ['t͡ʃ', 'post', 'affr', 0], ['d͡ʒ', 'post', 'affr', 1],
   ['ʈ', 'retro', 'stop', 0], ['ɖ', 'retro', 'stop', 1], ['ʂ', 'retro', 'fric', 0], ['ʐ', 'retro', 'fric', 1], ['ʈ͡ʂ', 'retro', 'affr', 0], ['ɖ͡ʐ', 'retro', 'affr', 1], ['ɳ', 'retro', 'nasal', 1], ['ɭ', 'retro', 'lat', 1], ['ɽ', 'retro', 'tap', 1], ['ɻ', 'retro', 'approx', 1],
-  ['c', 'pal', 'stop', 0], ['ɟ', 'pal', 'stop', 1], ['ç', 'pal', 'fric', 0], ['ʝ', 'pal', 'fric', 1], ['ʨ', 'pal', 'affr', 0], ['ʥ', 'pal', 'affr', 1], ['ɲ', 'pal', 'nasal', 1], ['ʎ', 'pal', 'lat', 1], ['j', 'pal', 'approx', 1],
+  ['c', 'pal', 'stop', 0], ['ɟ', 'pal', 'stop', 1], ['ç', 'pal', 'fric', 0], ['ʝ', 'pal', 'fric', 1], ['t͡ɕ', 'pal', 'affr', 0], ['d͡ʑ', 'pal', 'affr', 1], ['ɲ', 'pal', 'nasal', 1], ['ʎ', 'pal', 'lat', 1], ['j', 'pal', 'approx', 1],
   ['k', 'vel', 'stop', 0], ['g', 'vel', 'stop', 1], ['x', 'vel', 'fric', 0], ['ɣ', 'vel', 'fric', 1], ['k͡x', 'vel', 'affr', 0], ['g͡ɣ', 'vel', 'affr', 1], ['ŋ', 'vel', 'nasal', 1], ['ɰ', 'vel', 'approx', 1], ['ʟ', 'vel', 'lat', 1],
   ['q', 'uvu', 'stop', 0], ['ɢ', 'uvu', 'stop', 1], ['χ', 'uvu', 'fric', 0], ['ʁ', 'uvu', 'fric', 1], ['ʀ', 'uvu', 'trill', 1], ['ɴ', 'uvu', 'nasal', 1],
   ['ħ', 'phar', 'fric', 0], ['ʕ', 'phar', 'fric', 1],
@@ -31,7 +31,8 @@ for (const [s, place, manner, v] of CBASE) {
   C_BY_SYM.set(s, { t: 'C', place, manner, voice: !!v });
 }
 // Aliases accepted on input
-const C_ALIAS = { 'ɡ': 'g', 'ʦ': 'ʦ', 't͡s': 'ʦ', 't͜s': 'ʦ', 'd͡z': 'ʣ', 'd͜z': 'ʣ', 't͡ʃ': 'ʧ', 't͜ʃ': 'ʧ', 'd͡ʒ': 'ʤ', 'd͜ʒ': 'ʤ', 't͡ɕ': 'ʨ', 'd͡ʑ': 'ʥ', 'ɕ': 'ç', 'ʑ': 'ʝ', 'y̑': 'j' };
+// Deprecated affricate ligatures and under-tie spellings are accepted; output always uses the tie bar.
+const C_ALIAS = { 'ɡ': 'g', 'ʦ': 't͡s', 'ʣ': 'd͡z', 'ʧ': 't͡ʃ', 'ʤ': 'd͡ʒ', 'ʨ': 't͡ɕ', 'ʥ': 'd͡ʑ', 't͜s': 't͡s', 'd͜z': 'd͡z', 't͜ʃ': 't͡ʃ', 'd͜ʒ': 'd͡ʒ', 't͜ɕ': 't͡ɕ', 'd͜ʑ': 'd͡ʑ', 'ɕ': 'ç', 'ʑ': 'ʝ' };
 
 // Vowels: height 0 high .. 3 low; backness f/c/b; rounded
 const VTABLE = {

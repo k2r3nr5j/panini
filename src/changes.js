@@ -267,7 +267,7 @@ const CATALOG = [
       if (!has(L.inv, s => isC(s) && s.place === 'vel' && (s.manner === 'stop' || s.manner === 'fric'))) return null;
       const outPlace = pick(rng, ['post', 'post', 'alv']);
       return segRule({
-        id: 'velar-palatalization', family: 'palatalization', name: outPlace === 'post' ? 'Velars become ʧ ʤ before front vowels' : 'Velars become ʦ ʣ before front vowels',
+        id: 'velar-palatalization', family: 'palatalization', name: outPlace === 'post' ? 'Velars become t͡ʃ d͡ʒ before front vowels' : 'Velars become t͡s d͡z before front vowels',
         desc: 'k and g are pulled forward before front vowels and j and become affricates (as in Romance, Slavic, English church).',
         target: s => isC(s) && s.place === 'vel' && (s.manner === 'stop' || s.manner === 'fric') && !s.labz,
         change: s => { const fr = s.manner === 'fric'; s.place = outPlace; s.manner = fr ? 'fric' : 'affr'; s.palz = false; s.asp = false; return s; },
@@ -312,7 +312,7 @@ const CATALOG = [
     build: (L, rng) => {
       if (!has(L.inv, s => isC(s) && (s.place === 'alv' || s.place === 'dent') && s.manner === 'stop')) return null;
       return segRule({
-        id: 'coronal-palatalization', family: 'palatalization', name: 't d become ʦ ʣ before i and j',
+        id: 'coronal-palatalization', family: 'palatalization', name: 't d become t͡s d͡z before i and j',
         desc: 't and d become affricates before high front sounds (as in Japanese chi, Polish ć).',
         target: s => isC(s) && (s.place === 'alv' || s.place === 'dent') && s.manner === 'stop',
         change: s => { s.place = 'alv'; s.manner = 'affr'; return s; },
@@ -346,7 +346,7 @@ const CATALOG = [
   {
     id: 'j-fortition', family: 'fortition', weight: 2,
     build: (L) => has(L.inv, s => isC(s) && s.place === 'pal' && s.manner === 'approx' && !s.syl) && segRule({
-      id: 'j-fortition', family: 'fortition', name: 'Initial j becomes ʤ',
+      id: 'j-fortition', family: 'fortition', name: 'Initial j becomes d͡ʒ',
       desc: 'Word-initial j hardens into an affricate (as in Latin iugum > Italian giogo).',
       target: s => isC(s) && s.place === 'pal' && s.manner === 'approx', change: () => ({ t: 'C', place: 'post', manner: 'affr', voice: true }), env: (w, i) => i === 0 && isV(at(w, 1)), envText: '#_V',
     }),

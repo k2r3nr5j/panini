@@ -72,7 +72,7 @@ function newEntry(gloss, form, origin, gen, note) {
 }
 
 // ---------- random language generator ----------
-const RC = ['p', 't', 'k', 'm', 'n', 's', 'l', 'j', 'w', 'b', 'd', 'g', 'r', 'h', 'ŋ', 'f', 'ʃ', 'ʧ', 'z', 'x', 'ʔ', 'ɲ', 'ʦ', 'v', 'q', 'kʷ', 'ɾ', 'ʤ', 'pʰ', 'tʰ', 'kʰ', 'ɬ', 'χ', 'β', 'ð', 'θ'];
+const RC = ['p', 't', 'k', 'm', 'n', 's', 'l', 'j', 'w', 'b', 'd', 'g', 'r', 'h', 'ŋ', 'f', 'ʃ', 't͡ʃ', 'z', 'x', 'ʔ', 'ɲ', 't͡s', 'v', 'q', 'kʷ', 'ɾ', 'd͡ʒ', 'pʰ', 'tʰ', 'kʰ', 'ɬ', 'χ', 'β', 'ð', 'θ'];
 const RC_W = [10, 10, 10, 10, 10, 9, 8, 8, 8, 7, 7, 7, 6, 6, 5, 5, 5, 4, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1];
 function randomLanguage(rng, name) {
   const nC = 10 + Math.floor(rng() * 11);
@@ -107,7 +107,7 @@ function randomLanguage(rng, name) {
   const nm = name || ('Random ' + romanize(word()).replace(/^./, c => c.toUpperCase()) + 'ic');
   return { name: nm, short: nm.replace(/^Random /, ''), text: lines.join('\n'), stress: pick(rng, ['initial', 'penult', 'penult', 'final']) };
 }
-function romanize(s) { return s.normalize('NFD').replace(/[ːʰʷʲ̀-ͯ]/g, '').replace(/ŋ/g, 'ng').replace(/ʃ/g, 'sh').replace(/ʧ/g, 'ch').replace(/ʤ/g, 'j').replace(/ʦ/g, 'ts').replace(/[ɲ]/g, 'ny').replace(/[ʔ]/g, '').replace(/[θ]/g, 'th').replace(/[ðɾ]/g, 'r').replace(/[χx]/g, 'kh').replace(/[ɛə]/g, 'e').replace(/ɔ/g, 'o').replace(/[^a-z]/g, ''); }
+function romanize(s) { return s.normalize('NFD').replace(/t͡ʃ/g, 'ch').replace(/d͡ʒ/g, 'j').replace(/t͡s/g, 'ts').replace(/[ːʰʷʲ̀-ͯ]/g, '').replace(/ŋ/g, 'ng').replace(/ʃ/g, 'sh').replace(/[ɲ]/g, 'ny').replace(/[ʔ]/g, '').replace(/[θ]/g, 'th').replace(/[ðɾ]/g, 'r').replace(/[χx]/g, 'kh').replace(/[ɛə]/g, 'e').replace(/ɔ/g, 'o').replace(/[^a-z]/g, ''); }
 
 // ---------- state summary used by the catalog ----------
 function summarize(L) {
@@ -264,7 +264,7 @@ function coinWord(L, rng) {
 
 function makeSuffix(L, rng) {
   const S = summarize(L);
-  const pref = ['k', 'l', 'n', 't', 'ʦ', 'r', 's', 'ɾ'];
+  const pref = ['k', 'l', 'n', 't', 't͡s', 'r', 's', 'ɾ'];
   const cs = S.inv.filter(x => isC(x) && !x.syl && pref.includes(Ph.phonemeKey(x)));
   const c = cs.length ? clone(pick(rng, cs)) : clone(S.inv.find(x => isC(x) && !x.syl) || { t: 'C', place: 'alv', manner: 'lat', voice: true });
   delete c._n; c.stress = false;
