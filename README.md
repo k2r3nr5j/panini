@@ -41,6 +41,10 @@ node tests/smoke.js
 
 The engine modules also run in Node (`require('./src/engine.js').simulate({...})`).
 
+## Changes
+
+See [CHANGELOG.md](CHANGELOG.md).
+
 ## How it works
 
 Every model, equation and default is documented in [docs/MODELS.md](docs/MODELS.md); everything borrowed from elsewhere is in [docs/ATTRIBUTION.md](docs/ATTRIBUTION.md).

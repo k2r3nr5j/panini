@@ -146,6 +146,8 @@ details.more summary { cursor: pointer; font-weight: 600; }
 .lbl.inner { font-size: 11.5px; font-style: italic; color: var(--muted); transform: translate(-50%, -135%); }
 .lbl.dead { color: var(--faint); font-weight: 400; }
 .lbl.sel { background: var(--ink); color: var(--bg); }
+.lbl.live { animation: lblIn 0.5s ease-out both; }
+@keyframes lblIn { from { opacity: 0; } to { opacity: 1; } }
 .lbl[contenteditable=true] { outline: 1px dashed var(--faint); cursor: text; }
 .lbl[contenteditable=true]:focus { outline: 2px solid var(--ink); background: var(--bg); color: var(--ink); }
 .treectl { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
@@ -608,7 +610,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
       st.phase = 'grow'; st.t = 0; st.gen = R.centuries; st.gloss = null; st.tab = 'words';
       st.sel = (R.lineages.find(l => l.endType === 'alive') || R.lineages[0]).id;
       $('tTitle').textContent = `The ${L(0).name} family`;
-      $('explore').hidden = true; $('labels').innerHTML = ''; $('treeCanvas').classList.remove('clickable');
+      $('explore').hidden = true; $('labels').innerHTML = ''; $('labels').dataset.live = ''; $('treeCanvas').classList.remove('clickable');
       const tr = R.tree;
       const aboutNote = tr.mode === 'about' ? `You asked for about ${R.cfg.nLanguages} languages on average; this family ended with ${tr.alive}${tr.drawnTarget ? ` (drawn target ${tr.target})` : ''}. ` : '';
       $('status').textContent = tr.neverSurvived ? 'Every family died out with these rates, so this is a single language. Lower μ or raise λ in More settings.' : !tr.hit ? `Could not get exactly ${tr.target} languages; the closest was ${tr.alive}.` : aboutNote + (R.problems.length ? `Some words were skipped: ${R.problems.slice(0, 2).join('; ')}` : '');
@@ -639,7 +641,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
   // as the family branches, until it frames the whole tree at the end
   function camTarget(t) {
     const C = R.centuries, span = Math.max(1, G.rows - 1);
-    const ex = R.lineages.filter(l => l.born <= t);
+    const ex = R.lineages.filter(l => l.born <= Math.max(0, t));
     const minY = Math.min(...ex.map(l => l.y)), maxY = Math.max(...ex.map(l => l.y));
     const z = Math.min(1, Math.max(t / C, G.rows > 1 ? (maxY - minY) / span : 0));
     const wx = Math.min(C, 4 + (C - 4) * z);
@@ -683,6 +685,29 @@ details.more summary { cursor: pointer; font-weight: 600; }
     if (cursor != null) { c.strokeStyle = ink; c.lineWidth = 1; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(g.x(cursor), g.padT - 20); c.lineTo(g.x(cursor), g.H - 22); c.stroke(); c.setLineDash([]); }
     return g;
   }
+  // names that appear while the tree grows: each language is labelled at its growing tip, and once it
+  // splits its name settles onto the middle of its branch (as an ancestor)
+  let liveEls = new Map();
+  function liveLabels(g, t) {
+    const box = $('labels');
+    if (box.dataset.live !== '1') { box.innerHTML = ''; box.dataset.live = '1'; liveEls = new Map(); }
+    const seen = new Set();
+    for (const l of R.lineages) {
+      if (l.born > t) continue;
+      const ended = t >= l.end, tip = !l.children.length;
+      let x, cls;
+      if (!ended) { x = g.x(t) + 9; cls = 'lbl tip live'; }
+      else if (!tip) { if (l.id !== 0 && g.x(l.end) - g.x(l.born) < 44) continue; x = l.id === 0 ? g.x(0) + 2 : (g.x(l.born) + g.x(l.end)) / 2; cls = 'lbl inner live'; }
+      else { x = g.x(l.end) + (l.endType === 'extinct' ? 18 : 8); cls = 'lbl tip live' + (l.endType === 'extinct' ? ' dead' : ''); }
+      let el = liveEls.get(l.id);
+      if (!el) { el = document.createElement('span'); el.textContent = l.name; box.appendChild(el); liveEls.set(l.id, el); }
+      if (el.className !== cls) el.className = cls;
+      el.style.left = x + 'px'; el.style.top = g.y(l.y) + 'px';
+      el.style.transform = cls.includes('inner') ? (l.id === 0 ? 'translateY(-135%)' : '') : '';
+      seen.add(l.id);
+    }
+    for (const [id, el] of liveEls) if (!seen.has(id)) { el.remove(); liveEls.delete(id); }
+  }
   let raf = null;
   function stopAnim() { if (raf) cancelAnimationFrame(raf); raf = null; }
   function animate() {
@@ -694,13 +719,13 @@ details.more summary { cursor: pointer; font-weight: 600; }
     $('tCtl').innerHTML = `<span class="hint">Branches grow century by century. Color shows how fast each language is changing.</span><button class="btn small" id="skip" type="button">Skip to the end</button>`;
     $('skip').addEventListener('click', () => { stopAnim(); finishGrow(); });
     const frame = now => {
-      const p = dur ? Math.min(1, (now - t0) / dur) : 1;
+      const p = dur ? Math.max(0, Math.min(1, (now - t0) / dur)) : 1; // a frame's timestamp can precede t0
       st.t = p * R.centuries;
-      const dt = Math.min(0.1, (now - last) / 1000); last = now;
+      const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now;
       const tgt = p < 1 ? camTarget(st.t) : fullCam();
       const k = dur ? 1 - Math.exp(-dt / 0.45) : 1;
-      for (const key of ['x0', 'x1', 'y0', 'y1']) cam[key] += (tgt[key] - cam[key]) * k;
-      draw(st.t, null, cam);
+      for (const key of ['x0', 'x1', 'y0', 'y1']) { cam[key] += (tgt[key] - cam[key]) * k; if (!Number.isFinite(cam[key])) cam[key] = tgt[key]; }
+      liveLabels(draw(st.t, null, cam), st.t);
       const living = R.lineages.filter(l => l.born <= st.t && st.t <= l.end && !(l.endType !== 'alive' && st.t >= l.end)).length || 1;
       $('tCounter').textContent = `Century ${Math.floor(st.t)} · about ${(Math.floor(st.t) * 100).toLocaleString()} years · ${living} language${living === 1 ? '' : 's'}`;
       if (p < 1) { raf = requestAnimationFrame(frame); return; }
@@ -723,6 +748,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
     renderTree();
   }
   function renderTree() {
+    $('labels').dataset.live = '';
     const g = draw(st.t, st.phase === 'explore' ? st.gen : null);
     const editable = st.phase === 'name';
     $('labels').innerHTML = R.lineages.filter(l => l.born <= st.t).map(l => {
