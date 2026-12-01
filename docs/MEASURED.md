@@ -85,13 +85,14 @@ For each family and each cell (sound, context):
 - **Hazard h**, the chance per century that the sound changes in that context. Each daughter gives `−ln(share unchanged) / centuries`, a constant hazard; the share unchanged is floored at 0.03 (*chosen*) so a cell where everything changed doesn't give an infinite rate. The family's hazard is the plain mean over its daughters: each daughter is one witness, so Italian's 6,700 pairs don't outvote Romanian's 3,000.
 - **Outcomes o**, what the sound becomes when it changes: each daughter's shares among its changed words, averaged with weight √(changed words) (*chosen*: between one-vote-per-daughter and one-vote-per-word).
 - **Pooling.** Both are shrunk toward the all-families value of the same cell, with the cell's opportunities against a prior weight of 10 (*chosen*): a cell with 10 opportunities is half its own data, half the pool. "all" is the plain mean over the families that have the cell, shrunk toward the mean hazard of its kind of sound (consonant or vowel).
+- **Macro-families.** Indo-European, the one macro-family with several measured branches, gets a table of its own: the plain mean over its 21 families, shrunk toward all families like a family. It is the base for invented Indo-European patterns (section 12).
 - **Pruning.** Cells with fewer than 3 opportunities are dropped, and outcomes under 3% of a cell's changes (*chosen*, to keep the file small and drop alignment noise).
 
 Saturation: on long edges (Latin's 19 centuries) a sound that changed twice counts once, so long-edge hazards are underestimates. No correction is applied yet.
 
 ## 5. Drawing changes in the simulator (`src/tablechange.js`, `soundChangeStep` in `engine.js`)
 
-**Which table.** "Sound changes like" picks a family table. Auto: a Romance or Italic starting language uses Latin; Icelandic, Swedish, Danish, Norwegian, Old Norse and Old Swedish use Old Norse; other Germanic languages use English; Uralic uses Proto-Finnic; Turkic, Proto-Turkic; Austronesian, Proto-Malayo-Polynesian; everything else "all measured families". "Hand-written changes only" turns the table off and gives the old catalog back. The engine's default without the page is "all".
+**Which table.** "Sound changes like" picks a family table. Auto uses the closest measured family of the starting language (`autoTable` in `src/ui.html`: Romance and Italic use Latin; North Germanic, Old Norse; Indo-Aryan, Sanskrit; Slavic by subgroup, and so on). A language with no measured family, or an invented one, gets an **invented family pattern** (section 12), drawn around the Indo-European table for an Indo-European language and around all families otherwise. The averaged tables ("Indo-European (average)", "All measured families (average)") stay available. "Hand-written changes only" turns the table off and gives the old catalog back. The engine's default without the page is an invented pattern around all families (`synthetic`).
 
 **Each century, in each living language:**
 1. **Opportunities.** Every (sound, context) the lexicon has. A two-sound input (a diphthong: vowel + vowel or glide) counts only if the table has it as an input.
@@ -294,3 +295,58 @@ Four templates, none containing the scored daughter: **own** (its sisters), **re
 - *Caveat:* sisters partly share history after their ancestor (Spanish and Portuguese passed through Ibero-Romance), so "own" includes shared changes, not only shared tendencies; this pushes own up somewhat.
 
 **What it means for templates.** The nested model (global → macro-family → family → language) is supported: each level adds information, family most, macro-family less. A synthetic template for an unmeasured family should be drawn around its macro-family's template where known, else the global one, with each level's measured spread.
+
+## 12. Synthetic family templates (`tools/synthetic.js`, `synthCell` in `src/tablechange.js`)
+
+**Why.** A language with no measured family (an invented one, or Albanian, Basque, Swahili …) used the averaged "all families" table. But section 11 showed that families have a flavour, and section 8 that an averaged table is no better than the hand-written rules on an unmeasured branch. An average is not a family: it gives every sound every family's outcomes at once. A synthetic template gives such a language a family pattern of its own, drawn around a base with the spread real families show around it. The base is the Indo-European table (section 4) for an Indo-European language, else all families.
+
+**The model.** In each cell (sound, context), a synthetic family has
+- **hazard** h = h_base · e^(μ + σz), z standard normal;
+- **outcomes** drawn from a Dirichlet distribution with concentration α around a mean that is the base's outcome shares × (1 − ν), plus **novel outcomes** × ν: what the same sound becomes in its *other* contexts in the base, shared by their mean share. Outcomes drawn below 1% are dropped (*chosen*).
+
+A cell is drawn from the run's seed and the cell's key, so it is the same wherever and whenever it is asked for: every language in a run shares one pattern (the family flavour), and a continued run keeps it. Sisters then differ through the simulator's own randomness: which cells fire, when, and how far they reach.
+
+**Fitting the spreads** (`node tools/synthetic.js`). Each measured family (an ancestor's table) is compared with a base built from every family outside its *branch*, which is exactly the position of a family nobody measured.
+
+| | μ | σ | α | ν |
+|---|---|---|---|---|
+| families around all families | −0.82 | 1.20 | 1.25 | 0.17 |
+| Indo-European families around Indo-European | −0.44 | 1.22 | 1.05 | 0.20 |
+
+- **μ, σ (fitted, maximum likelihood).** One z per family and cell. The family's pooled count of unchanged words is binomial with P = e^(−h·t) at the family's mean span, and the likelihood is integrated over z (24-node Gauss–Hermite quadrature, checked: E[z²] = 1, E[z⁴] = 3, E[e^z] = e^0.5). μ and σ come from a grid search (5,515 cells; 3,862 for Indo-European). A typical family runs at e^−0.82 ≈ 0.44 of the base's hazard, scattered by a factor of about e^1.2 ≈ 3.3. The base is a mean of hazards, pulled up by the fast families. *First tried and rejected:* a Gamma(κ) multiplier with mean 1, κ by moments (0.24). The moments are dominated by cells where a slow base meets a fast family, so κ came out tiny: most synthetic cells almost never changed, and synthetic daughters kept 19% (Indo-European 36%) more sounds unchanged than real ones.
+- **α (fitted, method of moments).** The scatter of a family's outcome shares among changes around the base's, after subtracting the multinomial sampling variance (as in section 8). It is loose: a family usually favours one or two outcomes per cell, and which ones varies.
+- **ν (measured).** The share of a family's changes going to outcomes the base never shows in that cell. 61% of these are outcomes the same sound takes in its other contexts (hence the pool), 34% appear elsewhere in the base, and the rest nowhere. They carry 26% of real daughters' log-likelihood under the base, so leaving them out made synthetic families far too close to the base.
+
+**Plausibility test** (likelihood). Is a synthetic family as different from the base as a real family, and no more? Each real daughter (140 in 15 branches) is scored by the base: mean log-likelihood per opportunity, as in section 11. Then daughters with the same cells, opportunities and span are generated (a family drawn around the base, a daughter drawn around its family with Dirichlet α_sis = 1.21, the pooled spread of sisters around their family, then multinomial counts) and scored the same way, 20 draws each. Means with 95% intervals by a bootstrap over branches:
+
+| | all families | Indo-European |
+|---|---|---|
+| real daughters | −2.39 (−2.50 to −2.20) | −2.37 (−2.52 to −2.10) |
+| no family layer (daughters straight around the base) − real | +0.58 (0.37 to 0.75) | +0.77 (0.40 to 1.00) |
+| **synthetic − real** | **+0.22 (−0.01 to 0.41)** | **+0.16 (−0.23 to 0.43)** |
+| … from unchanged counts | −0.10 (−0.19 to 0.05) | −0.05 (−0.09 to 0.08) |
+| … from changed counts, per change | +0.22 (−0.06 to 0.47) | +0.23 (−0.20 to 0.57) |
+| share unchanged, synthetic − real | +0.06 (−0.01 to 0.11) | +0.03 (−0.05 to 0.06) |
+| novel share of changes, synthetic − real | +0.00 (−0.03 to 0.03) | +0.01 (−0.04 to 0.06) |
+| calibration: real sisters' template as the family − real | −0.09 (−0.11 to −0.05) | −0.08 (−0.12 to −0.03) |
+
+- The **calibration** row checks the daughter layer: with a daughter's real sisters as its family, generated daughters sit as far from the base as the real one (slightly further). So the synthetic − real row tests the family layer alone.
+- Without a family layer, generated languages are much too close to the base. Synthetic families close about two thirds of that gap, and what is left is not distinguishable from zero at 95%. They are still a little too close, mostly in which outcomes they take (+0.22 per change). The likeliest cause is the 34% of novel outcomes from outside the same sound's other contexts, which a synthetic family draws from the wrong pool, so they are less spread out than real ones.
+- *Caveat:* μ and σ are fitted to the same families' unchanged counts that the plausibility test scores. The unchanged-count rows are therefore a fit check, not an independent test. The changed-count rows are not fitted.
+
+**In the simulator.** Long runs (`tools/degeneracy.js`, 140 centuries from English, 26 languages) are more human-like with a synthetic pattern than with the averaged table: homophony 16% against 28% (real languages 0–12%), the commonest sound's share 15% against 18% (real 14%), mean word length 4.0 against 3.8 (real 4.6), vowel qualities 9.4 against 8.0 (real 4–10). Hand-written catalog: 54%, 30%, 3.4, 4.5.
+
+**Held out** (`tools/heldout.js --scale 0.13 --seeds 3`, then `tools/bootstrap-tests.js`; 25 groups in 13 branches, branch bootstrap). This is the current engine (pace 0.13, the pull of section 10 on), so all four models were rerun. The synthetic pattern is drawn around a table built without the group's branch, one pattern per seed:
+
+| | overall error | gap in share unchanged | outcome overlap |
+|---|---|---|---|
+| in sample | 0.187 (0.095–0.302) | 0.26 (0.22–0.29) | 41% (36–47) |
+| held out (averaged table) | 0.398 (0.260–0.582) | 0.40 (0.37–0.43) | 22% (18–25) |
+| **synthetic** | **0.386 (0.230–0.546)** | **0.36 (0.32–0.40)** | **18% (14–20)** |
+| catalog | 0.584 (0.334–0.921) | 0.45 (0.41–0.49) | 22% (16–27) |
+| synthetic − held out | −0.013 (−0.251 to 0.155) | −0.03 (−0.09 to 0.00) | **−4% (−9 to −1)** |
+| synthetic − catalog | −0.198 (−0.569 to 0.039) | **−0.08 (−0.16 to −0.03)** | −4% (−10 to 1) |
+
+- On the **amount** of change, a synthetic pattern is as good as the averaged table (overall error) and slightly better on which sounds change at all (borderline).
+- On **where** changes go, it is worse than the average by 4 points of overlap. This is expected: a random family flavour almost never matches the real branch's, while an average is never far from anything. The average is the better *forecast* of an unknown branch. A synthetic pattern is the better *model of a language*: it looks like a real family (the plausibility test), and long runs stay more human. Panini simulates languages rather than forecasting a particular one, so the pattern is the default. The averaged tables stay in the menu.
+- The averaged table now beats the catalog on overall error (−0.185, −0.372 to −0.036), which was borderline in section 8 at pace 0.10 without the pull.

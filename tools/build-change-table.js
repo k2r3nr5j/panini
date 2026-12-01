@@ -26,6 +26,10 @@ const args = process.argv.slice(2);
 const without = args.includes('--without') ? args[args.indexOf('--without') + 1] : null;
 const outFile = args.includes('--out') ? args[args.indexOf('--out') + 1] : path.join(ROOT, 'src', 'changetable.js');
 const K = 10, MIN_OPP = 5, MIN_P = 0.05, FLOOR = 0.03, MAX_OUT = 6;
+// macro-families: branches grouped above the family level. A macro-family with several branches gets
+// a table of its own (the mean of its families), the base its unmeasured members' synthetic
+// templates are drawn around (src/tablechange.js, docs/MEASURED.md section 12)
+const MACRO = { Romance: 'Indo-European', Germanic: 'Indo-European', 'Indo-Aryan': 'Indo-European', Iranian: 'Indo-European', Celtic: 'Indo-European', Slavic: 'Indo-European', Greek: 'Indo-European', Armenian: 'Indo-European' };
 
 // the edges the table is built from: one variant per daughter (eSpeak-both-sides where it exists),
 // leaving out a family or branch if asked
@@ -84,6 +88,20 @@ function buildTable(fams) {
   const ALL = {};
   for (const [k, y] of allCells) { if (y.n < MIN_OPP) continue; const c = shrink(y, { h: MEAN[isVowel(y.a)], outs: [] }); if (c.o.length) ALL[k] = c; }
   out.families.all = { cells: ALL };
+  // macro-families: the plain mean over their families, shrunk toward all families like a family
+  const macros = new Map();
+  for (const [f, cells] of raw) { const es = fams.get(f), m = MACRO[(es && es[0] && es[0].branch) || f]; if (!m) continue; if (!macros.has(m)) macros.set(m, []); macros.get(m).push(cells); }
+  for (const [m, list] of macros) {
+    const acc = new Map();
+    for (const cells of list) for (const [k, x] of cells) {
+      if (!acc.has(k)) acc.set(k, { a: x.a, n: 0, hs: [], outs: new Map(), nf: 0, changed: 0 });
+      const y = acc.get(k); y.n += x.n; y.hs.push(x.h); y.nf++; y.changed += x.changed || 0;
+      for (const [o, v] of x.outs) y.outs.set(o, (y.outs.get(o) || 0) + v);
+    }
+    const C = {};
+    for (const [k, y] of acc) { y.h = y.hs.reduce((a, b) => a + b, 0) / y.hs.length; for (const [o, v] of y.outs) y.outs.set(o, v / y.nf); if (y.n < MIN_OPP) continue; const c = shrink(y, { h: allCells.get(k).h, outs: allCells.get(k).outs }); if (c.o.length) C[k] = c; }
+    out.families[m] = { cells: C, macro: true, families: list.length };
+  }
   for (const [f, cells] of raw) {
     const C = {};
     for (const [k, x] of cells) { if (x.n < MIN_OPP) continue; const prior = allCells.get(k); const c = shrink(x, { h: prior.h, outs: prior.outs }); if (c.o.length) C[k] = c; }
@@ -92,7 +110,7 @@ function buildTable(fams) {
   for (const fam of Object.values(out.families)) for (const k of Object.keys(fam.cells)) { const a = k.split('|')[0]; if (Ph.parse(a).segs.length > 1) out.multi[a] = 1; }
   return out;
 }
-module.exports = { chooseEdges, buildTable, rawFamily };
+module.exports = { chooseEdges, buildTable, rawFamily, MACRO };
 if (require.main === module) main();
 function main() {
 const edges = JSON.parse(fs.readFileSync(path.join(ROOT, 'raw', 'pairs', 'correspondences.json'), 'utf8'));

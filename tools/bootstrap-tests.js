@@ -24,9 +24,10 @@ const fmt = ([m, lo, hi], d = 2) => `${m.toFixed(d)} (${lo.toFixed(d)} to ${hi.t
 console.log(`branch bootstrap over ${G.length} groups in ${branches.length} branches, ${B} replicates; scale ${H.scale}, ${H.seeds} seeds per group\n`);
 for (const [k, label, d] of [['err', 'overall error (test 1 score)', 3], ['keepErr', 'gap in share unchanged', 2], ['overlap', 'outcome overlap', 2]]) {
   console.log(label);
-  for (const m of ['own', 'held', 'catalog']) console.log(`  ${({ own: 'in sample', held: 'held out', catalog: 'catalog' })[m].padEnd(10)} ${fmt(boot(g => g[m][k]), d)}`);
+  for (const m of ['own', 'held', 'synthetic', 'catalog'].filter(m => G[0][m])) console.log(`  ${({ own: 'in sample', held: 'held out', synthetic: 'synthetic', catalog: 'catalog' })[m].padEnd(10)} ${fmt(boot(g => g[m][k]), d)}`);
   if (k !== 'err') console.log(`  ${'ceiling'.padEnd(10)} ${fmt(boot(g => g.ceiling ? g.ceiling[k] : null), d)}  (${G.filter(g => g.ceiling).length} groups)`);
   console.log(`  held out − catalog    ${fmt(boot(g => g.held[k] - g.catalog[k]), d)}`);
   console.log(`  in sample − held out  ${fmt(boot(g => g.own[k] - g.held[k]), d)}`);
+  if (G[0].synthetic) { console.log(`  synthetic − held out  ${fmt(boot(g => g.synthetic[k] - g.held[k]), d)}`); console.log(`  synthetic − catalog   ${fmt(boot(g => g.synthetic[k] - g.catalog[k]), d)}`); }
   if (k !== 'err') console.log(`  in sample − ceiling   ${fmt(boot(g => g.ceiling ? g.own[k] - g.ceiling[k] : null), d)}`);
 }

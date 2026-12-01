@@ -21,47 +21,14 @@
 // Usage: node tools/consistency.js
 const fs = require('fs');
 const path = require('path');
-const { chooseEdges, rawFamily } = require('./build-change-table.js');
+const { chooseEdges } = require('./build-change-table.js');
+const { template, cellScores, macroOf } = require('./templates.js');
 
-const MIN = 10, MIX = 0.02, B = 500;
-const MACRO = { Romance: 'Indo-European', Germanic: 'Indo-European', 'Indo-Aryan': 'Indo-European', Iranian: 'Indo-European', Celtic: 'Indo-European', Slavic: 'Indo-European', Greek: 'Indo-European', Armenian: 'Indo-European' };
-const macroOf = br => MACRO[br] || br;
+const B = 500;
 const edges = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'raw', 'pairs', 'correspondences.json'), 'utf8'));
 const fams = chooseEdges(edges, null);
 const all = [...fams.values()].flat();
 
-function template(es) { // cell -> { h, o: Map }
-  if (!es.length) return new Map();
-  const by = new Map(); for (const e of es) { if (!by.has(e.family)) by.set(e.family, []); by.get(e.family).push(e); }
-  // each family's raw cells, then a plain mean over families (each family one witness)
-  const acc = new Map();
-  for (const fes of by.values()) for (const [k, x] of rawFamily(fes)) {
-    if (!acc.has(k)) acc.set(k, { hs: [], outs: new Map(), nf: 0 });
-    const y = acc.get(k); y.hs.push(x.h); y.nf++;
-    for (const [o, v] of x.outs) y.outs.set(o, (y.outs.get(o) || 0) + v);
-  }
-  const T = new Map();
-  for (const [k, y] of acc) { const tot = [...y.outs.values()].reduce((a, b) => a + b, 0); T.set(k, { h: y.hs.reduce((a, b) => a + b, 0) / y.hs.length, o: new Map([...y.outs].map(([o, v]) => [o, tot ? v / tot : 0])) }); }
-  return T;
-}
-// per-cell log-likelihood of edge d's counts under template T (fallback F), per opportunity
-function cellScores(d, T, F) {
-  const t = (d.to - d.from) / 100, out = [];
-  for (const c of d.cells) {
-    if (c.opp < MIN) continue;
-    const k = c.a + '|' + c.env, x = T.get(k) || F.get(k);
-    if (!x) continue;
-    const support = new Set(Object.keys(c.outs)); support.add(c.a); for (const o of x.o.keys()) support.add(o);
-    const keep = Math.exp(-x.h * t);
-    let ll = 0;
-    for (const [o, n] of Object.entries(c.outs)) {
-      const p = o === c.a ? keep : (1 - keep) * (x.o.get(o) || 0);
-      ll += n * Math.log((1 - MIX) * p + MIX / support.size);
-    }
-    out.push({ k, ll, opp: c.opp });
-  }
-  return out;
-}
 let seed = 3; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
 const rows = [];
 for (const [fam, es] of fams) {

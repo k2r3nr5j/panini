@@ -154,8 +154,11 @@ Branch `measured-changes` (not pushed, not merged). The full model, every consta
 - A family's own table reproduces real change well (overlap 43% against a real ceiling of 53%); for an unmeasured branch, an *averaged* pooled table is no better than the old hand-written rules, however many families are added.
 - In about half the cells the most likely outcome depends on which daughters are sampled: outcomes should be drawn as probabilities.
 
+**Done since (2026-11-30, later): synthetic templates** (MEASURED.md section 12). Invented and unmeasured languages get a family pattern of their own, drawn around Indo-European or all families with the spread fitted between real families (hazard by maximum likelihood, outcomes by moments, plus novel outcomes from the sound's other contexts). By likelihood, synthetic families sit about as far from the base as real ones (+0.22, interval −0.01 to 0.41, against +0.58 with no family layer). Long runs are more human-like (homophony 16% against 28% with the averaged table). On held-out branches it matches the averaged table on the amount of change but trails it by 4 points on outcome overlap (a random flavour versus an average: the price of variety). Merged to `main` and pushed before this step; this step is on `main`.
+- *Open on templates:* a nested sister layer (each branch drawing its own sub-pattern around the family's at a split, with α_sis = 1.21) is not built; sisters differ only through the simulator's randomness. Novel outcomes from outside the same sound's contexts (34%) aren't modelled.
+
 **Next, in order**
-1. **Synthetic templates** for invented and unmeasured languages: draw a family template from the nested distribution (global → macro-family → family) with the measured spreads (MEASURED.md sections 8 and 11), replacing the averaged "all" table; a plausibility test (does a synthetic template look like a real family's, by likelihood?).
+1. ~~Synthetic templates~~ (done, above).
 2. **Penetrance**: measure how far changes spread through the vocabulary (separating transcription noise and coarse contexts), make changes partial and let penetrance grow or stall over time; check whether test 2's gap (0.27 vs a ceiling of 0.16) shrinks.
 3. **Word renewal** (the remaining homophony: 28% of core words after 14,000 years against 0–12% in real languages).
 4. **Profile breadth**: lexicons from outside Eurasia (Lexibank) for the state profile; implicational patterns beyond correlations.

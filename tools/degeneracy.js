@@ -48,7 +48,7 @@ const load = id => new Promise(res => D.loadLanguage(id, (err, spec) => res(err 
   console.log(`real languages (${real.length}), mean:  ${fmt(avg(real))}`);
   console.log(`  5–95% range: runs3 ${range(real, 'runs3').map(x => (100 * x).toFixed(1)).join('–')}%, homoph ${range(real, 'homoph').map(x => (100 * x).toFixed(1)).join('–')}%, vowels ${range(real, 'vowels').join('–')}, len ${range(real, 'len').map(x => x.toFixed(1)).join('–')}, top ${range(real, 'top').map(x => (100 * x).toFixed(0)).join('–')}%`);
   const eng = await load('eng');
-  for (const [label, cfg] of [['hand-written catalog', { table: 'off' }], ['measured table', {}]]) {
+  for (const [label, cfg] of [['hand-written catalog', { table: 'off' }], ['all families (average)', { table: 'all' }], ['invented family pattern', { table: 'synthetic' }]]) {
     const ms = [];
     for (let s = 0; s < SEEDS; s++) {
       const R = E.simulate(Object.assign({ seed: 'degen-' + s, centuries: CENT, start: eng, nLanguages: 4 }, cfg));

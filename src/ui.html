@@ -725,7 +725,8 @@ details.more summary { cursor: pointer; font-weight: 600; }
     'Old Galician-Portuguese': 'Portuguese, Galician (from Old Galician-Portuguese)', 'Old Anatolian Turkish': 'Oghuz Turkic (from Old Anatolian Turkish)', 'Old Tupi': 'Tupian (from Old Tupi)', 'Old Javanese': 'Javanese (from Old Javanese)',
     'Proto-Germanic': 'Germanic (from Proto-Germanic)', 'Proto-West Germanic': 'West Germanic (from Proto-West Germanic)', 'Proto-Slavic': 'Slavic (from Proto-Slavic)', 'Proto-Celtic': 'Celtic (from Proto-Celtic)', 'Proto-Iranian': 'Iranian (from Proto-Iranian)',
     'Proto-Sami': 'Sami (from Proto-Sami)', 'Proto-Samoyedic': 'Samoyedic', 'Proto-Permic': 'Permic', 'Proto-Japonic': 'Japonic (from Proto-Japonic)', 'Proto-Ryukyuan': 'Ryukyuan',
-    'Proto-Finnic': 'Finnic', 'Proto-Turkic': 'Turkic', 'Proto-Malayo-Polynesian': 'Malayo-Polynesian', all: 'All measured families', off: 'Hand-written changes only' };
+    'Proto-Finnic': 'Finnic', 'Proto-Turkic': 'Turkic', 'Proto-Malayo-Polynesian': 'Malayo-Polynesian', 'Indo-European': 'Indo-European (average)',
+    synthetic: 'Invented family pattern', 'synthetic:Indo-European': 'Invented Indo-European pattern', all: 'All measured families (average)', off: 'Hand-written changes only' };
   const NORTH_GERMANIC = new Set(['isl', 'swe', 'dan', 'nor', 'non', 'gmh-sv']);
   const HIGH_GERMAN = new Set(['deu', 'ltz', 'yid', 'gmh', 'goh']);
   const BRITTONIC = new Set(['cym', 'bre', 'wlm', 'xbm', 'cnx-m', 'cnx']);
@@ -741,14 +742,17 @@ details.more summary { cursor: pointer; font-weight: 600; }
       : /Armen/.test(sub) ? 'Old Armenian' : S.family === 'Kartvelian' ? 'Old Georgian' : S.family === 'Koreanic' ? 'Middle Korean' : S.family === 'Japonic' ? 'Old Japanese'
       : S.family === 'Uralic' ? (/Saami|Sami/.test(sub) ? 'Proto-Sami' : /Samoyed/.test(sub) ? 'Proto-Samoyedic' : /Permi/.test(sub) ? 'Proto-Permic' : 'Proto-Finnic')
       : S.family === 'Turkic' ? (/Oghuz/.test(sub) ? 'Old Anatolian Turkish' : 'Proto-Turkic')
-      : S.family === 'Austronesian' ? (id === 'jav' ? 'Old Javanese' : 'Proto-Malayo-Polynesian') : 'all';
-    return Sim.TABLE_FAMILIES.includes(t) ? t : 'all';
+      : S.family === 'Austronesian' ? (id === 'jav' ? 'Old Javanese' : 'Proto-Malayo-Polynesian') : null;
+    // unmeasured and invented languages: a pattern of their own, drawn around Indo-European or all families (MEASURED.md section 12)
+    const invented = S.family === 'Indo-European' && Sim.TABLE_FAMILIES.includes('Indo-European') ? 'synthetic:Indo-European' : 'synthetic';
+    return t && Sim.TABLE_FAMILIES.includes(t) ? t : invented;
   };
   window.PaniniTableLoaded = () => { if ($('profile')) fillProfiles(); };
   function fillProfiles() {
     const keep = $('profile').value || 'auto';
-    const fams = Sim.TABLE_FAMILIES.filter(f => f !== 'all');
-    $('profile').innerHTML = `<option value="auto">Auto (${esc(TABLE_NAMES[autoTable()] || autoTable())})</option>` + fams.map(f => `<option value="${esc(f)}">${esc(TABLE_NAMES[f] || f)}</option>`).join('') + `<option value="all">${TABLE_NAMES.all}</option><option value="off">${TABLE_NAMES.off}</option>`;
+    const fams = Sim.TABLE_FAMILIES.filter(f => f !== 'all' && f !== 'Indo-European');
+    const extra = ['synthetic', ...(Sim.TABLE_FAMILIES.includes('Indo-European') ? ['synthetic:Indo-European', 'Indo-European'] : []), 'all', 'off'];
+    $('profile').innerHTML = `<option value="auto">Auto (${esc(TABLE_NAMES[autoTable()] || autoTable())})</option>` + fams.map(f => `<option value="${esc(f)}">${esc(TABLE_NAMES[f] || f)}</option>`).join('') + extra.map(f => `<option value="${esc(f)}">${esc(TABLE_NAMES[f])}</option>`).join('');
     $('profile').value = [...$('profile').options].some(o => o.value === keep) ? keep : 'auto';
   }
   const strictVal = () => Math.round(Math.pow(10, +$('strict').value));

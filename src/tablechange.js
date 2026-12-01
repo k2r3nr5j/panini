@@ -53,6 +53,7 @@ let PARSED = null;
 const allParsed = () => PARSED || (PARSED = Object.entries(data().families.all.cells).map(([kk, c]) => { const [b, ctx] = kk.split('|'); const segs = Ph.parse(b).segs; return segs.length === 1 ? { b, ctx, seg: Object.assign(segs[0], { stress: false }), c } : null; }).filter(Boolean));
 function cell(fam, a, ctx) {
   const T = data(); if (!T) return null;
+  if (fam.startsWith('synthetic')) return synthCell(fam, a, ctx);
   const F = T.families[fam] || T.families.all;
   const k = a + '|' + ctx;
   if (F.cells[k]) return F.cells[k];
@@ -74,6 +75,64 @@ function cell(fam, a, ctx) {
     }
   }
   backoffCache.set(ck, res);
+  return res;
+}
+
+// ---------- synthetic family templates (docs/MEASURED.md section 12) ----------
+// An invented or unmeasured language gets a family pattern of its own, drawn around a base (the
+// Indo-European table for an Indo-European language, else all families) with the spread measured
+// between real families (tools/synthetic.js): in each cell, hazard h_base · e^(μ + σz), z normal,
+// and outcomes Dirichlet(α · mean), the mean being the base's outcome shares (1 − ν) plus, with share
+// ν, what the same sound becomes in its other contexts (outcomes a family takes that the base
+// doesn't have in that cell). Name: 'synthetic' or 'synthetic:<base>', then '#<seed>'; a cell is
+// drawn from the seed and the cell's key, so it is the same wherever and whenever it is asked for:
+// every language of a run shares one pattern (a family flavour), and a continued run keeps it.
+const SYNTH = {
+  all: { mu: -0.82, sigma: 1.2, alpha: 1.25, novelty: 0.17 },              // families around all families (fitted)
+  'Indo-European': { mu: -0.44, sigma: 1.22, alpha: 1.05, novelty: 0.198 }, // Indo-European families around Indo-European
+};
+const SYNTH_MIN_SHARE = 0.01; // outcomes drawn below this share are dropped (chosen: keeps cells small)
+function hash32(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rngFrom(str) { let a = hash32(str); return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return (((t ^ (t >>> 14)) >>> 0) + 0.5) / 4294967296; }; }
+const gauss = rng => Math.sqrt(-2 * Math.log(rng())) * Math.cos(2 * Math.PI * rng());
+function gammaDraw(rng, a) { // Marsaglia–Tsang, shape a, scale 1
+  if (a < 1) return gammaDraw(rng, a + 1) * Math.pow(rng(), 1 / a);
+  const d = a - 1 / 3, c = 1 / Math.sqrt(9 * d);
+  for (;;) { let x, v; do { x = gauss(rng); v = 1 + c * x; } while (v <= 0); v = v * v * v; const u = rng(); if (Math.log(u) < 0.5 * x * x + d - d * v + d * Math.log(v)) return d * v; }
+}
+const synthCache = new Map(), poolCache = new Map();
+// what each sound becomes in any context of a base table: mean share over its contexts
+function soundPool(base) {
+  if (poolCache.has(base)) return poolCache.get(base);
+  const T = data(), acc = new Map();
+  for (const F of [T.families.all, T.families[base]]) if (F) for (const [k, c] of Object.entries(F.cells)) {
+    const a = k.split('|')[0]; if (!acc.has(a)) acc.set(a, new Map());
+    const m = acc.get(a); for (const [o, p] of c.o) m.set(o, (m.get(o) || 0) + p);
+  }
+  poolCache.set(base, acc); return acc;
+}
+function synthCell(fam, a, ctx) {
+  const k = fam + '|' + a + '|' + ctx;
+  if (synthCache.has(k)) return synthCache.get(k);
+  const m = /^synthetic(?::([^#]+))?(?:#(.*))?$/.exec(fam) || [];
+  const base = m[1] && data().families[m[1]] ? m[1] : 'all', sp = SYNTH[base] || SYNTH.all;
+  const b = cell(base, a, ctx);
+  let res = null;
+  if (b && b.o.length) {
+    const rng = rngFrom((m[2] || '') + '|' + base + '|' + a + '|' + ctx);
+    const own = new Map(b.o), nov = new Map();
+    for (const [o, p] of soundPool(base).get(a) || []) if (!own.has(o) && o !== a) nov.set(o, p);
+    const nt = [...nov.values()].reduce((x, y) => x + y, 0), nu = nt > 0 ? sp.novelty : 0;
+    const ot = b.o.reduce((x, [, p]) => x + p, 0);
+    const keys = [...own.keys(), ...nov.keys()];
+    const mean = [...[...own.values()].map(p => (1 - nu) * p / ot), ...[...nov.values()].map(p => nu * p / nt)];
+    const g = mean.map(p => gammaDraw(rng, p * sp.alpha)), gt = g.reduce((x, y) => x + y, 0) || 1;
+    let o = keys.map((key, i) => [key, g[i] / gt]).filter(([, p]) => p >= SYNTH_MIN_SHARE).sort((x, y) => y[1] - x[1]);
+    const ok = o.reduce((x, [, p]) => x + p, 0) || 1;
+    o = o.map(([key, p]) => [key, +(p / ok).toFixed(3)]);
+    res = { h: b.h * Math.exp(sp.mu + sp.sigma * gauss(rng)), o, synthetic: base };
+  }
+  synthCache.set(k, res);
   return res;
 }
 
@@ -156,7 +215,7 @@ function makeRule(parts, fam) {
   return {
     inputs: [...new Set(parts.map(p => Ph.parse(p.a).segs.map(keyOf)[0]))], // the first sound of each input
     id: 'table', family: 'table', name: `${who} ${verb}${all.length <= 2 ? ' (' + all.map(CTX_TEXT).join('; ') + ')' : ''}`,
-    desc: `${who} ${verb} in ${all.length === 1 ? 'one context' : all.length + ' contexts'}, drawn from changes measured in ${fam === 'all' ? 'all measured families' : 'the ' + fam + ' family'}.`,
+    desc: `${who} ${verb} in ${all.length === 1 ? 'one context' : all.length + ' contexts'}, drawn from ${fam.startsWith('synthetic') ? 'an invented family pattern, measured spread around ' + (/^synthetic:([^#]+)/.test(fam) ? fam.replace(/^synthetic:([^#]+).*/, '$1') : 'all measured families') : fam === 'all' ? 'changes measured in all measured families' : 'changes measured in the ' + fam + ' family'}.`,
     notation: `${lhs} > ${rhs} / ${envText}`,
     applyWord(w) {
       let ch = false; const o = [];
@@ -178,5 +237,6 @@ function makeRule(parts, fam) {
 }
 
 const FAMILY_NAMES = () => (data() ? Object.keys(data().families) : []);
-const API = { ctxOf, keyOf, cell, drawRules, opportunities, FAMILY_NAMES, data };
+const isSynthetic = fam => typeof fam === 'string' && fam.startsWith('synthetic');
+const API = { ctxOf, keyOf, cell, drawRules, opportunities, FAMILY_NAMES, data, isSynthetic, SYNTH };
 if (typeof module !== 'undefined') module.exports = API; else window.PaniniTableChange = API;
