@@ -1,6 +1,9 @@
 // Ancestor–descendant edges for the measured change model: which Wiktionary extract
 // (raw/wiktionary/<file>.jsonl, from kaikki.org), how the ancestor's words become IPA, its date,
 // and its daughter languages with the eSpeak NG voice that reads them.
+// attested: the ancestor is a recorded language, not a reconstruction. Only attested edges are used
+// to fit and test the model (reconstructions were made from these same daughters).
+// to: the daughter stage's date when it isn't a modern language (default 2000).
 // ancVoice: an eSpeak voice that also reads the ancestor (from its headword spelling), so both
 // sides of a pair can come from one transcription system.
 // Dates are rough midpoints of scholarly estimates (years CE; negative is BCE) and uncertain,
@@ -40,8 +43,8 @@ const PMP = w => acdIpa(strip(w).replace(/ʀ/g, 'R'), Object.assign({}, ACD_MAP,
 const TAGALOG = mapper({ 'ng': 'ŋ', 'y': 'j', 'r': 'ɾ', 'ñ': 'ɲ', '-': 'ʔ' }, w => w.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''));
 
 const EDGES = [
-  { id: 'lat', name: 'Latin', file: 'lat', ipa: 'wiktionary', ancVoice: 'la', date: 100, daughters: { Spanish: 'es', Italian: 'it', French: 'fr', Portuguese: 'pt', Romanian: 'ro', Catalan: 'ca' } },
-  { id: 'non', name: 'Old Norse', file: 'non', ipa: OLD_NORSE, date: 1200, daughters: { Icelandic: 'is', Swedish: 'sv', Danish: 'da', 'Norwegian Bokmål': 'nb', Norwegian: 'nb' } },
+  { id: 'lat', name: 'Latin', attested: true, file: 'lat', ipa: 'wiktionary', ancVoice: 'la', date: 100, daughters: { Spanish: 'es', Italian: 'it', French: 'fr', Portuguese: 'pt', Romanian: 'ro', Catalan: 'ca' } },
+  { id: 'non', name: 'Old Norse', attested: true, file: 'non', ipa: OLD_NORSE, date: 1200, daughters: { Icelandic: 'is', Swedish: 'sv', Danish: 'da', 'Norwegian Bokmål': 'nb', Norwegian: 'nb' } },
   { id: 'fin', name: 'Proto-Finnic', file: 'urj-fin-pro', ipa: PROTO_FINNIC, date: 0, daughters: { Finnish: 'fi', Estonian: 'et' } },
   { id: 'trk', name: 'Proto-Turkic', file: 'trk-pro', ipa: PROTO_TURKIC, date: -500, daughters: { Turkish: 'tr', Azerbaijani: 'az', Kazakh: 'kk', Kyrgyz: 'ky', Uzbek: 'uz', Tatar: 'tt', Bashkir: 'ba' } },
   { id: 'pmp', name: 'Proto-Malayo-Polynesian', file: 'poz-pro', ipa: PMP, date: -2500, daughters: { Malay: 'ms', Indonesian: 'id', Tagalog: TAGALOG, Hawaiian: 'haw' } },

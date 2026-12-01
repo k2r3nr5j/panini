@@ -23,8 +23,8 @@ const DIR = path.join(__dirname, '..', 'raw', 'pairs');
 const MIN = 5;
 // edges: file, ancestor and descendant fields, and dates (years CE) of the two stages
 const EDGES = [
-  { name: 'Old English > Middle English', family: 'English', file: 'ang-enm.json', a: 'ancIpa', b: 'descIpa', from: 900, to: 1400 },
-  { name: 'Middle English > English', family: 'English', file: 'enm-en.json', a: 'ancIpa', b: 'descIpa', from: 1400, to: 2000 },
+  { name: 'Old English > Middle English', family: 'English', attested: true, file: 'ang-enm.json', a: 'ancIpa', b: 'descIpa', from: 900, to: 1400 },
+  { name: 'Middle English > English', family: 'English', attested: true, file: 'enm-en.json', a: 'ancIpa', b: 'descIpa', from: 1400, to: 2000 },
 ];
 // and one edge per ancestor and daughter from tools/edges.js (tools/extract-pairs.js writes raw/pairs/<id>.json)
 const MIN_PAIRS = 150;
@@ -43,9 +43,9 @@ const fixIpa = s => (s || '').replace(/ε/g, 'ɛ'); // eSpeak's Danish writes a 
       if (!by.get(lang).has(r.anc)) by.get(lang).set(r.anc, Object.assign({}, r, { descIpa: fixIpa(r.descIpa) }));
     }
     for (const [lang, m] of by) if (m.size >= MIN_PAIRS) {
-      EDGES.push({ name: `${E.name} > ${lang}`, family: E.name, rows: [...m.values()], a: 'ancIpa', b: 'descIpa', from: E.date, to: MODERN });
+      EDGES.push({ name: `${E.name} > ${lang}`, family: E.name, attested: !!E.attested, rows: [...m.values()], a: 'ancIpa', b: 'descIpa', from: E.date, to: E.to || MODERN });
       // the same pairs with the ancestor read by eSpeak too: both sides in one transcription system
-      if (E.ancVoice) EDGES.push({ name: `${E.name} (eSpeak) > ${lang}`, family: E.name, variant: 'espeak', rows: [...m.values()], a: 'ancIpaEs', b: 'descIpa', from: E.date, to: MODERN });
+      if (E.ancVoice) EDGES.push({ name: `${E.name} (eSpeak) > ${lang}`, family: E.name, attested: !!E.attested, variant: 'espeak', rows: [...m.values()], a: 'ancIpaEs', b: 'descIpa', from: E.date, to: E.to || MODERN });
     }
     // notation alone: the same ancestor words in Wiktionary's IPA and in eSpeak's
     if (E.ancVoice) NOISE.push({ name: E.name, rows: [...new Map([...by.values()].flatMap(m => [...m.values()]).map(r => [r.anc, r])).values()] });

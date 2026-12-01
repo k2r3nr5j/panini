@@ -29,15 +29,20 @@ const PROFILE = arg('--profile', 'all'); // the hand-written catalog's weights (
 const quiet = f => { const log = console.log; console.log = () => {}; try { return f(); } finally { console.log = log; } };
 const keepOf = r => { let k = 0, n = 0; for (const c of r.corr) { k += c.outs[c.a] || 0; n += c.opp; } return k / n; };
 
-// real targets: the mean over each family's daughters (the eSpeak variant where it exists)
-const fams = {};
+// groups: the attested edges of one family over one span (Old English > Middle English and Middle
+// English > English are two groups of the English family); the eSpeak variant where it exists
+const espeakFams = new Set(M.EDGES.filter(e => e.variant === 'espeak').map(e => e.family));
+const groups = {};
 for (const e of M.EDGES) {
-  if (!e.family || !['Latin', 'Old Norse'].includes(e.family)) continue;
-  if (e.family === 'Latin' && e.variant !== 'espeak') continue;
-  (fams[e.family] = fams[e.family] || []).push(e);
+  if (!e.attested || (espeakFams.has(e.family) && e.variant !== 'espeak')) continue;
+  const g = `${e.family} (${e.from}–${e.to})`;
+  (groups[g] = groups[g] || Object.assign([], { family: e.family })).push(e);
 }
+const rowsOf = e => e.rows || JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'raw', 'pairs', e.file), 'utf8'));
 const E = require('../src/engine.js');
-for (const [fam, edges] of Object.entries(fams)) {
+const summary = [];
+for (const [gname, edges] of Object.entries(groups)) {
+  const fam = edges.family;
   if (ONLY && fam !== ONLY) continue;
   const real = edges.map(e => quiet(() => M.measure(e, false)));
   const target = { C: mean(real.map(r => r.distC)), V: mean(real.map(r => r.distV)), keep: mean(real.map(keepOf)) };
@@ -54,9 +59,11 @@ for (const [fam, edges] of Object.entries(fams)) {
   const centuries = Math.round((edges[0].to - edges[0].from) / 100);
   const a = edges[0].a;
   // the ancestor's words: every word that has a daughter, once
-  const anc = [...new Map(edges.flatMap(e => e.rows).filter(r => r[a] && !Ph.parse(r[a]).unknown.length).map(r => [r.anc, r[a]])).values()].slice(0, WORDS);
+  const anc = [...new Map(edges.flatMap(rowsOf).filter(r => r[a] && !Ph.parse(r[a]).unknown.length).map(r => [r.anc, r[a]])).values()].slice(0, WORDS);
   const text = anc.map((f, i) => `w${i} = ${f}`).join('\n');
-  console.log(`\n${fam}: ${centuries} centuries, ${anc.length} ancestor words; real (mean of ${edges.length} daughters): consonants ${target.C.toFixed(2)}, vowels ${target.V.toFixed(2)}, unchanged ${(100 * target.keep).toFixed(0)}%`);
+  // the ceiling: each real daughter against the mean of the others (needs 3 or more daughters)
+  const ceiling = ceilingOf(real);
+  console.log(`\n${gname}: ${centuries} centuries, ${anc.length} ancestor words; real (mean of ${edges.length} daughters): consonants ${target.C.toFixed(2)}, vowels ${target.V.toFixed(2)}, unchanged ${(100 * target.keep).toFixed(0)}%`);
   console.log('  scale   consonants  vowels  unchanged  table rules/century  error');
   let best = null;
   for (const scale of SCALES) {
@@ -85,8 +92,34 @@ for (const [fam, edges] of Object.entries(fams)) {
     const r = { C: mean(runs.map(x => x.C)), V: mean(runs.map(x => x.V)), keep: mean(runs.map(x => x.keep)), rules: mean(runs.map(x => x.rules)), keepErr: mean(runs.map(x => x.keepErr)), overlap: mean(runs.map(x => x.overlap)) };
     const err = ['C', 'V', 'keep'].reduce((s, k) => s + ((r[k] - target[k]) / target[k]) ** 2, 0);
     if (!best || err < best.err) best = { scale, err };
+    summary.push({ group: gname, family: fam, scale, err, keepErr: r.keepErr, overlap: r.overlap, ceiling });
     console.log(`  ${String(scale).padEnd(6)}  ${r.C.toFixed(2).padStart(10)}  ${r.V.toFixed(2).padStart(6)}  ${(100 * r.keep).toFixed(0).padStart(8)}%  ${r.rules.toFixed(1).padStart(19)}  ${err.toFixed(3)}   cells: unchanged-share gap ${r.keepErr.toFixed(2)}, outcome overlap ${(100 * r.overlap).toFixed(0)}%`);
   }
   console.log(`  best scale ${best.scale}`);
+}
+if (SCALES.length > 1) {
+  const by = new Map(); for (const r of summary) by.set(r.scale, (by.get(r.scale) || 0) + r.err);
+  console.log('\ntotal error over all groups: ' + [...by].map(([sc, e]) => `${sc}: ${e.toFixed(3)}`).join(', '));
+}
+if (args.includes('--json')) console.log('JSON' + JSON.stringify(summary));
+function ceilingOf(real) {
+  if (real.length < 3) return null;
+  let G = 0, O = 0, n = 0;
+  for (let i = 0; i < real.length; i++) {
+    const me = new Map(real[i].corr.map(c => [c.a + '|' + c.env, c]));
+    const others = real.filter((_, j) => j !== i).map(r => new Map(r.corr.map(c => [c.a + '|' + c.env, c])));
+    let ke = 0, kw = 0, ov = 0, ow = 0;
+    for (const [k, c] of me) {
+      if (c.opp < CELL_MIN) continue;
+      const os = others.map(m => m.get(k)).filter(Boolean); if (os.length < 2) continue;
+      const keepO = mean(os.map(x => (x.outs[x.a] || 0) / x.opp)), opp = os.reduce((s, x) => s + x.opp, 0);
+      ke += Math.abs((c.outs[c.a] || 0) / c.opp - keepO) * opp; kw += opp;
+      const q = new Map(); for (const x of os) { const ch = x.opp - (x.outs[x.a] || 0); if (ch > 0) for (const [b, m] of Object.entries(x.outs)) if (b !== x.a) q.set(b, (q.get(b) || 0) + m / ch / os.length); }
+      const z = [...q.values()].reduce((a, b) => a + b, 0), ch = c.opp - (c.outs[c.a] || 0);
+      if (ch >= 3 && keepO < 0.9 && z > 0) { let o = 0; for (const [b, m] of Object.entries(c.outs)) if (b !== c.a) o += Math.min(m / ch, (q.get(b) || 0) / z); ov += o * opp; ow += opp; }
+    }
+    if (kw && ow) { G += ke / kw; O += ov / ow; n++; }
+  }
+  return n ? { keepErr: G / n, overlap: O / n } : null;
 }
 function mean(xs) { return xs.reduce((a, b) => a + b, 0) / xs.length; }
