@@ -36,6 +36,10 @@ for (const E of EDGES) {
     const out = await wordsToIpa(ws, v);
     rs.forEach((r, i) => { const c = S.cleanEspeakIpa(out[i]); r.descIpa = c.switched ? '' : c.ipa; });
   }
+  if (E.ancVoice) { // the ancestor read by eSpeak too, from its headword spelling
+    const out = await wordsToIpa(rows.map(r => (r.ancCanon || r.anc).replace(/[\[\]]/g, '')), E.ancVoice);
+    rows.forEach((r, i) => { const c = S.cleanEspeakIpa(out[i]); r.ancIpaEs = c.switched ? '' : c.ipa; });
+  }
   fs.writeFileSync(file, JSON.stringify(rows));
   const clean = rows.filter(r => check(r.ancIpa) && check(r.descIpa)).length;
   console.log(`${E.name}: ${rows.length} pairs, ${clean} parse cleanly on both sides`);

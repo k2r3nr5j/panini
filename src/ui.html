@@ -378,7 +378,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
     <div id="langPanel"></div>
     <div id="wordPanel"></div>
   </div>
-  <p class="foot">Every century each language draws regular sound changes from a catalog of about 70 change types, applied to every word at once. Words get replaced, languages split and die out as a birth–death process, and each branch's rates drift as a relaxed clock. Details: <a href="https://github.com/k2r3nr5j/panini/blob/main/docs/MODELS.md" target="_blank" rel="noopener">the models</a> and <a href="https://github.com/k2r3nr5j/panini/blob/main/docs/ATTRIBUTION.md" target="_blank" rel="noopener">what Panini borrows from others</a>. Pronunciation by eSpeak NG. Panini is a toy: it simulates words, not grammar.</p>
+  <p class="foot">Every century each language draws regular sound changes measured from real language histories, applied to every word at once. Words get replaced, languages split and die out as a birth–death process, and each branch's rates drift as a relaxed clock. Details: <a href="https://github.com/k2r3nr5j/panini/blob/main/docs/MODELS.md" target="_blank" rel="noopener">the models</a> and <a href="https://github.com/k2r3nr5j/panini/blob/main/docs/ATTRIBUTION.md" target="_blank" rel="noopener">what Panini borrows from others</a>. Pronunciation by eSpeak NG. Panini is a toy: it simulates words, not grammar.</p>
 </section>
 
 </div>
@@ -715,9 +715,20 @@ details.more summary { cursor: pointer; font-weight: 600; }
   // a real starting language follows its own history, or its closest relatives', then its family's
   const autoProfile = () => { if (S.langId && Sim.LANG_PROFILES[S.langId]) return 'lang:' + S.langId; const p = FAMILY_PROFILE[S.family]; return p && Sim.PROFILES.includes(p) ? p : 'all'; };
   const profName = p => p === 'all' ? 'All languages' : p === 'hand' ? "Panini's original weights" : p.startsWith('lang:') ? Sim.LANG_PROFILES[p.slice(5)] : p;
+  // sound changes are drawn from the measured change table of a family (docs/MEASURED.md); the
+  // Index Diachronica profile above still weights the hand-written changes the table can't express
+  const TABLE_NAMES = { Latin: 'Romance (measured from Latin)', 'Old Norse': 'North Germanic (from Old Norse)', English: 'English (Old to Modern)', 'Proto-Finnic': 'Finnic', 'Proto-Turkic': 'Turkic', 'Proto-Malayo-Polynesian': 'Malayo-Polynesian', all: 'All measured families', off: 'Hand-written changes only' };
+  const NORTH_GERMANIC = new Set(['isl', 'swe', 'dan', 'nor', 'non', 'gmh-sv']);
+  const autoTable = () => {
+    const m = D.LANGUAGES.find(x => x.id === S.langId) || {}, sub = m.sub || '';
+    const t = /Italic|Romance/.test(sub) ? 'Latin' : /Germanic/.test(sub) ? (NORTH_GERMANIC.has(S.langId) ? 'Old Norse' : 'English')
+      : S.family === 'Uralic' ? 'Proto-Finnic' : S.family === 'Turkic' ? 'Proto-Turkic' : S.family === 'Austronesian' ? 'Proto-Malayo-Polynesian' : 'all';
+    return Sim.TABLE_FAMILIES.includes(t) ? t : 'all';
+  };
   function fillProfiles() {
     const keep = $('profile').value || 'auto';
-    $('profile').innerHTML = `<option value="auto">Auto (${esc(profName(autoProfile()))})</option>` + Sim.PROFILES.filter(p => p !== 'hand').map(p => `<option value="${esc(p)}">${esc(profName(p))}</option>`).join('') + `<option value="hand">${profName('hand')}</option>`;
+    const fams = Sim.TABLE_FAMILIES.filter(f => f !== 'all');
+    $('profile').innerHTML = `<option value="auto">Auto (${esc(TABLE_NAMES[autoTable()] || autoTable())})</option>` + fams.map(f => `<option value="${esc(f)}">${esc(TABLE_NAMES[f] || f)}</option>`).join('') + `<option value="all">${TABLE_NAMES.all}</option><option value="off">${TABLE_NAMES.off}</option>`;
     $('profile').value = [...$('profile').options].some(o => o.value === keep) ? keep : 'auto';
   }
   const strictVal = () => Math.round(Math.pow(10, +$('strict').value));
@@ -734,7 +745,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
       seed: $('seed').value.trim() || ('s' + Math.floor(Math.random() * 1e6)), centuries: Math.max(2, Math.min(80, num('centuries') || 30)),
       lambda: num('lambda'), mu: num('mu'), nLanguages: Math.max(1, Math.min(40, num('nLanguages') || 10)), nMode: nModeVal(), spread: num('spread'), rho: num('rho'), customFields: S.custom,
       burstProb: num('burstProb'), fixedRates: $('fixedRates').checked, sigma: num('sigma'), theta: num('theta'),
-      profile: $('profile').value === 'auto' ? autoProfile() : $('profile').value, strictness: strictVal(),
+      table: $('profile').value === 'auto' ? autoTable() : $('profile').value, profile: autoProfile(), strictness: strictVal(),
       soundRate: num('soundRate'), lexRate: num('lexRate'), irregularity: num('irregularity'),
       start: { name, short: name, text: Object.entries(S.words).map(([g, f]) => `${g} = ${f}`).join('\n'), stress: S.stress || undefined, grammar: S.origin && S.origin.startsWith('lang:') ? S.grammar : undefined },
       contact: { enabled: $('contactOn').checked, donor, windows: [{ from: Math.min(num('cFrom'), num('cTo')), to: Math.max(num('cFrom'), num('cTo')), intensity: num('cInt'), kind: $('cKind').value }] },

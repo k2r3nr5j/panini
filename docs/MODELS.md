@@ -46,6 +46,8 @@ Every word is a sequence of **segments**, and each segment is a bundle of featur
 
 ## 3. Regular sound change (`changes.js`, `soundChangeStep` in `engine.js`)
 
+**Since 2026-11-30 most sound changes are drawn from a table measured from real ancestor–descendant word pairs; [MEASURED.md](MEASURED.md) describes it completely.** The catalog below now supplies only what that table can't express (MEASURED.md section 5), or everything when "Hand-written changes only" is chosen.
+
 ### 3.1 The catalog
 
 The catalog has about 70 **change types** drawn from changes that recur across recorded language histories, grouped into families:

@@ -9,6 +9,13 @@
 const _req = typeof require !== 'undefined';
 const Ph = _req ? require('./phonology.js') : window.PaniniPhon;
 const { CATALOG } = _req ? require('./changes.js') : window.PaniniChanges;
+const TC = _req ? require('./tablechange.js') : window.PaniniTableChange;
+// With the measured change table on, the hand-written catalog keeps only what the table can't
+// express (docs/MEASURED.md section 5): fusions of two sounds, changes conditioned two sounds
+// away, stress, metathesis, chain shifts, insertions, and the PIE-specific laryngeal changes.
+const LEFTOVER = new Set(['stress-shift', 'metathesis', 'umlaut', 'long-vowel-shift', 'height-harmony', 'prothesis', 'final-vowel', 'final-epenthesis', 'cluster-assimilation', 'nasal-assimilation', 'compensatory-lengthening', 'syllabic-resonants', 'guttural-coloring', 'guttural-vocalization', 'retroflexion', 'prenasalization', 'vowel-nasalization', 'satem']);
+// their share of all classified changes in Index Diachronica (505 of 7,758)
+const LEFTOVER_SHARE = 0.065;
 const D = _req ? require('./data.js') : window.PaniniData;
 const Gr = _req ? require('./grammar.js') : window.PaniniGrammar;
 const CD = _req ? (() => { try { return require('./changedata.js').CHANGE_DATA; } catch (_) { return null; } })() : (window.PaniniChangeData || {}).CHANGE_DATA;
@@ -338,10 +345,10 @@ function previewRule(L, rule) {
   return { affected, newHomophones: Math.max(0, homAfter - homBefore), typDelta };
 }
 
-function applyRule(L, rule, gen, rng, irregularity) {
+function applyRule(L, rule, gen, rng, irregularity, only) {
   const examples = [], exceptions = [];
   let affected = 0;
-  for (const e of L.entries.values()) {
+  for (const e of (only || L.entries.values())) {
     let out = rule.applyWord(e.form);
     if (out === e.form) continue;
     out = out.map(clone);
@@ -365,6 +372,27 @@ function applyRule(L, rule, gen, rng, irregularity) {
 // one per catalog entry, which is what makes trees of many lineages affordable.
 function soundChangeStep(L, gen, rng, opts, recent, tend, n) {
   const events = [];
+  const useTable = opts.table && opts.table !== 'off' && TC && TC.data();
+  if (useTable) {
+    // the measured table: every cell the language has may fire (src/tablechange.js)
+    const rules = TC.drawRules(L, opts.table, rng, opts.tableScale * (opts.clock || 1) * (1 + (opts.extra || 0)));
+    // which words contain each sound, kept current as rules change words, so a rule only visits
+    // the words it can change
+    let index = null;
+    const keysOf = e => new Set(e.form.map(TC.keyOf));
+    const reindex = () => { index = new Map(); for (const e of L.entries.values()) for (const k of keysOf(e)) { if (!index.has(k)) index.set(k, new Set()); index.get(k).add(e); } };
+    if (rules.length) reindex();
+    for (const rule of rules) {
+      const notation = rule.notation;
+      const only = new Set(); for (const k of rule.inputs) for (const e of index.get(k) || []) only.add(e);
+      const before = new Map([...only].map(e => [e, e.form]));
+      const res = applyRule(L, rule, gen, rng, opts.irregularity, only);
+      for (const [e, f0] of before) if (e.form !== f0) { for (const k of new Set(f0.map(TC.keyOf))) index.get(k) && index.get(k).delete(e); for (const k of keysOf(e)) { if (!index.has(k)) index.set(k, new Set()); index.get(k).add(e); } }
+      if (res.affected) events.push({ gen, lin: L.id, kind: 'sound', id: rule.id, family: rule.family, name: rule.name, desc: rule.desc, notation, ...res });
+    }
+    // the hand-written leftovers keep their measured share of all changes
+    n = poisson(rng, rules.expected * LEFTOVER_SHARE / (1 - LEFTOVER_SHARE));
+  }
   if (n == null) n = poisson(rng, opts.rate);
   for (let k = 0; k < n; k++) {
     const S = summary(L);
@@ -379,6 +407,7 @@ function soundChangeStep(L, gen, rng, opts, recent, tend, n) {
       if (c.id === 'stress-shift' && L.stressRule === 'free' && rng() < 0.5) continue;
       let w = (opts.weights && !c.structural ? opts.weights[c.id] : c.weight) * Math.exp((tend && tend[c.family]) || 0);
       if (c.structural) continue; // see regularize()
+      if (useTable && !LEFTOVER.has(c.id)) continue;
       // changes that tend to follow one that just happened (counted in Index Diachronica)
       if (opts.weights && LIFT) for (const [a, ago] of recent) if (ago < 3 && LIFT[a] && LIFT[a][c.id]) w *= LIFT[a][c.id];
       if (c.family === 'erosion') w *= erosionF;
@@ -390,6 +419,7 @@ function soundChangeStep(L, gen, rng, opts, recent, tend, n) {
     let chosen = null;
     for (let tries = 0; tries < 25 && pool.length && !chosen; tries++) {
       const cand = weighted(rng, pool);
+      if (!cand) break; // every remaining weight is zero
       pool = pool.filter(x => x !== cand);
       const rule = cand.c.build(S, rng);
       if (!rule) continue;
@@ -665,6 +695,7 @@ const DEFAULTS = {
   splitSpread: 0.5,                                 // spread of fresh rate draws when theta = 0 (pure Brownian motion)
   soundRate: 1.5, lexRate: 0.01, irregularity: 0.03, // rates for a lineage whose clock sits at the mean
   typicality: 0.5,                                  // pull away from sounds rare in the world's languages (PHOIBLE; 0 = off, see previewRule)
+  table: 'all', tableScale: 0.09,                     // measured change table: family ('off' = the hand-written catalog only) and fitted pace (docs/MEASURED.md)
   regularize: 0.1,                                  // chance per century that each marginal sound merges away (see regularize)
   profile: 'hand', strictness: 300,                // change profile (see drawProfile) and how closely a run follows it
   sigma: 0.1, theta: 0,                             // clock diffusion and pull, in log units per century (0 = pure Brownian motion, the default)
@@ -870,7 +901,7 @@ function centuryStep(ctx, gen, alive, withDonor) {
     if (!cfg.fixedRates) for (const k of CLOCKS) lin.clocks[k] = ouStep(lin.clocks[k], rng, cfg.sigma, cfg.theta);
     for (const f of FAMILIES) lin.tend[f] = ouStep(lin.tend[f] || 0, rng, cfg.tendSigma, cfg.theta);
     const r = ratesOf(lin);
-    const opts = { rate: cfg.soundRate * r.sound, lexRate: cfg.lexRate * r.lex, irregularity: Math.min(0.3, cfg.irregularity * r.irr), weights: ctx.weights, regularize: cfg.regularize, typicality: cfg.typicality };
+    const opts = { rate: cfg.soundRate * r.sound, lexRate: cfg.lexRate * r.lex, irregularity: Math.min(0.3, cfg.irregularity * r.irr), weights: ctx.weights, regularize: cfg.regularize, typicality: cfg.typicality, table: cfg.table, tableScale: cfg.tableScale, clock: r.sound };
     let extra = 0;
     if (lin.burstPending) { extra = poisson(rng, cfg.burstChanges); opts.lexRate *= cfg.burstLex; lin.burstPending = false; }
     let contact = null;
@@ -878,6 +909,7 @@ function centuryStep(ctx, gen, alive, withDonor) {
       const I = Math.min(1, window.intensity * r.borrow);
       contact = { donor: Dn, intensity: I, kind: window.kind, keepForeign: window.kind === 'borrowing' ? I * I * 0.6 : 0.05 };
     }
+    opts.extra = extra;
     const ev = soundChangeStep(lin.L, gen, rng, opts, lin.recent, lin.tend, poisson(rng, opts.rate) + extra);
     if (extra) ev.forEach(e => { e.burst = true; });
     ev.push(...lexicalStep(lin.L, gen, rng, opts, contact));
@@ -994,5 +1026,6 @@ function nameFromWords(words, rng, taken) {
 }
 
 const LANG_PROFILES = CD && CD.LANGS ? Object.fromEntries(Object.entries(CD.LANGS).map(([k, v]) => [k, v.label])) : {};
-const API = { PROFILES, LANG_PROFILES, profileShares, simulate, simulateSteps, continueSteps, continueSim, generateTree, nameFromWords, DEFAULTS, parseLexicon, randomLanguage, makeRng, summarize, makeLanguage, inventoryOf };
+const TABLE_FAMILIES = TC && TC.data() ? TC.FAMILY_NAMES() : [];
+const API = { TABLE_FAMILIES, PROFILES, LANG_PROFILES, profileShares, simulate, simulateSteps, continueSteps, continueSim, generateTree, nameFromWords, DEFAULTS, parseLexicon, randomLanguage, makeRng, summarize, makeLanguage, inventoryOf };
 if (typeof module !== 'undefined') module.exports = API; else window.Panini = API;

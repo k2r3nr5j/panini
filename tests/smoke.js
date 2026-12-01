@@ -22,6 +22,8 @@ const cases = [
   ['about-natural', { start: D.PRESETS.pie, nMode: 'about', nLanguages: 10 }],
   ['profile-austronesian', { start: D.PRESETS.pie, profile: 'Austronesian', strictness: 50 }],
   ['profile-all-strict', { start: { random: true }, profile: 'all', strictness: 1e7 }],
+  ['table-latin', { start: D.PRESETS.latin, table: 'Latin' }],
+  ['table-off', { start: D.PRESETS.pie, table: 'off', profile: 'all' }],
   ['own-word', { start: { name: 'Mine', text: 'water = wada\nfire = pir\nsky-whale = ˈsuːmara\nstone = takra' }, customFields: { 'sky-whale': 'animal' }, nLanguages: 3 }],
 ];
 for (const [name, extra] of cases) {

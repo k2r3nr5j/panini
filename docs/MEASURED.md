@@ -1,0 +1,129 @@
+# The measured change model
+
+How Panini measures sound change from real ancestor–descendant word pairs, builds a table of change probabilities from them, and draws its sound changes from that table. Every step, constant and choice is listed here, with the reason for it. Constants marked *chosen* were set by judgment, not fitted; *fitted* ones were estimated from data, and the section says how.
+
+The pipeline, in order:
+
+| Step | Tool | Output (all in `raw/`, gitignored, except the last) |
+|---|---|---|
+| 1. Word pairs | `tools/extract-pairs.js` | `raw/pairs/<edge>.json` |
+| 2. IPA | `tools/pairs-ipa.mjs`, `tools/espeak-node.mjs` | the same files, with IPA |
+| 3. Alignment, correspondences, events | `tools/measure-changes.js` | `raw/pairs/correspondences.json`, `events.json` |
+| 4. The change table | `tools/build-change-table.js` | `src/changetable.js` (CC BY-SA 4.0) |
+| 5. Drawing changes in the simulator | `src/tablechange.js`, `engine.js` | — |
+
+`tools/change-table.js` prints the table for inspection (`node tools/change-table.js Latin k`).
+
+---
+
+## 1. Word pairs (`tools/extract-pairs.js`)
+
+**Source.** English Wiktionary, in kaikki.org's machine-readable extracts (CC BY-SA 4.0), one file per ancestor language, in `raw/wiktionary/`: Old English, Middle English, Latin, Old Norse, Proto-Finnic, Proto-Turkic, Proto-Malayo-Polynesian.
+
+**Why ancestor entries.** Each ancestor entry lists its descendants in a tree (Latin *centum* → Old French *cent* → French *cent*). Reading the ancestor files gives the pairs without the far larger daughter files (English alone is 3.4 GB).
+
+**Which entries.** Lemmas only: parts of speech noun, verb, adjective, adverb, numeral, pronoun, preposition, conjunction, determiner, particle, postposition, interjection, with at least one sense that isn't a form of another word (*chosen*: inflected forms would repeat the same change many times).
+
+**Which descendants.** A descendant is skipped, with everything below it, when its tags match *borrowed, learned, calque, reshaped (by analogy), uncertain, influenced, remodelled, rebuilt, analogy, possibly, misspelling, hapax, superseded* (*chosen*: only regular inheritance measures sound change). Wiktionary doesn't mark every learned word, so some slip through; they barely change and make a branch look slightly conservative.
+
+**Edges.**
+- Old English → Middle English → English: one Middle English descendant per Old English word, the one that has its own Middle English entry (the headword, which usually has IPA), else the first listed. Wiktionary lists spelling variants (*word, vord, weord …*) as separate descendants. Middle English → English: the first English descendant of each Middle English entry.
+- Other edges (`tools/edges.js`): every daughter word found anywhere below the ancestor, through subgroup labels (Oghuz, Proto-Philippine) and intermediate stages (Old French), the first per ancestor word and daughter language.
+- An edge needs at least 150 pairs to be measured (*chosen*). Hawaiian (14) is left out. Wiktionary's "Norwegian" and "Norwegian Bokmål" are merged.
+
+**Dates** (*chosen*, rough midpoints of scholarly estimates; rates inherit their uncertainty): Old English 900, Middle English 1400, Latin 100, Old Norse 1200, Proto-Finnic 0, Proto-Turkic 500 BCE, Proto-Malayo-Polynesian 2500 BCE, modern languages 2000.
+
+## 2. IPA
+
+- **Old and Middle English, Latin:** Wiktionary's own transcription. The first one given, preferring a phonemic /…/ one; for Latin, the Classical one (listed first). Optional sounds in parentheses are kept (Chaucerian final -e).
+- **Latin, a second time, with eSpeak NG** (voice `la`, Classical rules), reading the headword with its macrons (*vīnum*), so that both sides of a Latin pair can come from one transcription system. Where both exist, this version is used (sections 3–4).
+- **Proto-languages and Old Norse:** converted from their notation by letter tables in `tools/edges.js` (Old Norse normalized spelling; Proto-Finnic, where doubled vowels are long; Proto-Turkic; Proto-Malayo-Polynesian with the Austronesian Comparative Dictionary table that `tools/import-ancient.js` already used).
+- **Modern languages:** eSpeak NG (the build vendored in `vendor/espeak-ng`, run under Node; text to IPA only, no audio). British English voice for English. Tagalog, which eSpeak lacks, by a spelling table. A word eSpeak reads in another language's rules is dropped.
+- Pairs whose IPA Panini's parser can't read completely are dropped (under 10% on every edge).
+
+**Transcription noise.** Two systems describing the same word differ a little. For Latin, Wiktionary's IPA and eSpeak's, aligned as in section 3, differ by 0.12 per sound (consonants 0.05, vowels 0.10), against about 1.0 of real change to Romance: about 90% of the Latin signal is real. For the English edges the two sides come from different systems and the offset is larger; it isn't measured yet.
+
+**Circularity.** Proto-forms were reconstructed from these same daughters, so they sit closer to them than a real ancestor would (Proto-Finnic → Finnish: only 61% of words changed in about 2,000 years). The proto-language edges are kept in the table but are not used to fit or test anything.
+
+## 3. Alignment and correspondences (`tools/measure-changes.js`)
+
+**Alignment.** Needleman–Wunsch on Panini's own segments, cost:
+- substitution: Panini's feature distance (`Ph.distance`, also used for loanword adaptation); a vowel against a glide (i ~ j, u ~ w) 1.2; a vowel against another consonant is not allowed (99);
+- insertion or deletion: 2.2 (*chosen*: above most single-feature changes, below two);
+- one vowel to two segments (diphthongization) or the reverse (monophthongization): the closer of the two distances + 0.6 (*chosen*), so ME *tiːm* > *taɪm* reads as one change.
+
+LingPy's SCA alignment was the plan; Panini's own feature distance was used instead, so alignment and simulation judge sounds the same way.
+
+**Context of a sound** (`ctxOf` in `src/tablechange.js`, shared with the simulator): the class of the segment before and after it, each one of # (word edge), C (consonant), F (front vowel or j), V (other vowel), written `before_after`; a stressed vowel is marked `'`. So `C_F` is "after a consonant, before a front vowel". *Chosen*: the classes that condition the commonest changes (palatalization before front vowels, lenition between vowels, loss at word edges, reduction in unstressed syllables). A first version used only position (initial, final, between vowels …) and blended Latin k before a/o/u, which stays, with k before e/i, which palatalizes.
+
+**Correspondences.** For every ancestor sound in every context: how many times it occurs (its *opportunities*) and how often it becomes each outcome (another sound, a diphthong, or ∅). These are the raw counts the table is built from.
+
+**Regular change events** (used for the rule counts and the method checks, not for the table): per ancestor sound and coarse environment, an outcome other than the sound itself shown by at least half its words and by at least 5 words is one event; unconditioned only if it holds in every environment with at least 5 words. Events of the same Panini change type in the same environment count as one rule, as Panini cuts its rules (f > v, s > z, θ > ð between vowels is one intervocalic voicing). Each event is classified with the classifier Index Diachronica uses (`tools/classify-change.js`), except that a vowel becoming ə where unstressed is reduction.
+
+**Method check.** The same measurement run on Panini's own output, where the true rules are known: it over-counts rules by about 1.4× on short spans and under-counts on long ones (saturation), and reports 5–17% irregularity where the truth is 3%.
+
+## 4. The change table (`tools/build-change-table.js` → `src/changetable.js`)
+
+A **family** here is the ancestor of a set of edges: Latin (6 Romance daughters), Old Norse (4), English (two steps), Proto-Finnic (2), Proto-Turkic (7), Proto-Malayo-Polynesian (3). **all** pools them.
+
+For each family and each cell (sound, context):
+- **Hazard h**, the chance per century that the sound changes in that context. Each daughter gives `−ln(share unchanged) / centuries`, a constant hazard; the share unchanged is floored at 0.03 (*chosen*) so a cell where everything changed doesn't give an infinite rate. The family's hazard is the plain mean over its daughters: each daughter is one witness, so Italian's 6,700 pairs don't outvote Romanian's 3,000.
+- **Outcomes o**, what the sound becomes when it changes: each daughter's shares among its changed words, averaged with weight √(changed words) (*chosen*: between one-vote-per-daughter and one-vote-per-word).
+- **Pooling.** Both are shrunk toward the all-families value of the same cell, with the cell's opportunities against a prior weight of 10 (*chosen*): a cell with 10 opportunities is half its own data, half the pool. "all" is the plain mean over the families that have the cell, shrunk toward the mean hazard of its kind of sound (consonant or vowel).
+- **Pruning.** Cells with fewer than 3 opportunities are dropped, and outcomes under 3% of a cell's changes (*chosen*, to keep the file small and drop alignment noise).
+
+Saturation: on long edges (Latin's 19 centuries) a sound that changed twice counts once, so long-edge hazards are underestimates. No correction is applied yet.
+
+## 5. Drawing changes in the simulator (`src/tablechange.js`, `soundChangeStep` in `engine.js`)
+
+**Which table.** "Sound changes like" picks a family table. Auto: a Romance or Italic starting language uses Latin; Icelandic, Swedish, Danish, Norwegian, Old Norse and Old Swedish use Old Norse; other Germanic languages use English; Uralic uses Proto-Finnic; Turkic, Proto-Turkic; Austronesian, Proto-Malayo-Polynesian; everything else "all measured families". "Hand-written changes only" turns the table off and gives the old catalog back. The engine's default without the page is "all".
+
+**Each century, in each living language:**
+1. **Opportunities.** Every (sound, context) the lexicon has. A two-sound input (a diphthong: vowel + vowel or glide) counts only if the table has it as an input.
+2. **Firing.** Each cell fires with probability `1 − e^(−h · s)`, where h is its hazard and `s = tableScale × e^(x_sound) × (1 + burst)`: the fitted pace (below), the lineage's sound clock (MODELS.md section 7), and the extra changes of a burst after a split. A sound fires at most once per century; its first cell in lexicon order that fires seeds the rule.
+3. **Outcome.** Drawn from the cell's outcome shares.
+4. **Reach.** The rule also covers each of the sound's other contexts with probability `min(1, p′ / p)`, where p and p′ are the chance of that same outcome in the seed context and the other one (`share × (1 − e^(−h))`). So k > t͡ʃ spreads to every context before a front vowel, where it is as likely, and almost never to contexts before back vowels. *Chosen*: real rules cover a natural set of contexts; this lets the data say which.
+5. **Voicing partner.** For an obstruent, its voicing partner (k ~ g) joins the rule, in the same contexts, with the outcome's voicing flipped (t͡ʃ ~ d͡ʒ), if the partner's own cell gives that outcome at least 0.25 times as often as the seed's (*chosen*). Real changes usually hit a natural class; this extends a rule only where the table shows the partner doing the same.
+6. **Applying.** Left to right through each word, all matches at once; a vowel's stress passes to the first vowel of its outcome; then stress is reassigned by the language's stress rule, as for every change. Irregularity (3% of words escape, MODELS.md section 3.2) applies; a word never loses its last vowel.
+7. **No acceptance filter.** Table rules skip the homophone brake and the PHOIBLE pull of MODELS.md sections 3.4 and 3.6 (*chosen*): the measured outcomes already include whatever real languages do about mergers and rare sounds, and filtering again would count it twice.
+
+**Back-off** for a sound or context the family's table lacks: the all-families cell; else the nearest measured sound in the same context within feature distance 2.5, with its outcomes carried over by their feature difference (k > t͡ʃ becomes g > d͡ʒ) and its hazard × 0.7 (*chosen*: borrowed evidence counts for less); outcomes that don't make a plain IPA symbol are dropped. Invented languages lean on this most.
+
+**The hand-written catalog, for what the table can't express.** The table sees one sound at a time in a one-sound context, so it can't express two sounds fusing (vowel + nasal > nasal vowel, r + t > ʈ, nasal + stop > ᵐb), changes conditioned two sounds away (umlaut, height harmony), stress, metathesis, chain shifts, insertions, or the PIE-specific laryngeal changes. These 18 catalog types stay: stress shift, metathesis, umlaut, the long-vowel chain shift, height harmony, prothesis, an added final vowel, final epenthesis, cluster assimilation, nasal assimilation, compensatory lengthening, syllabic resonants, guttural coloring, guttural vocalization, retroflexion, prenasalization, vowel nasalization, satem. They make up 6.5% of the classified Index Diachronica rules (505 of 7,758), so each century their number is Poisson with mean `expected table firings × 0.065 / 0.935`, keeping that share. Among themselves they are weighted as before (the starting language's Index Diachronica profile, with the strictness setting). The leftover-sound clean-up (MODELS.md section 3.5) still runs.
+
+## 6. Fitting the pace (`tools/fit-table.js`)
+
+**The one fitted number: `tableScale` = 0.09.** The hazards say how fast each cell changes relative to the others, but a rule's reach and voicing partner make each firing cover more than its own cell, so the overall pace has to be fitted.
+- **Data.** The two families with an attested ancestor: Latin (19 centuries, 6 daughters, both sides read by eSpeak) and Old Norse (8 centuries, 4 daughters). Proto-languages are excluded (section 2, circularity).
+- **Simulation.** From the ancestor's own words (the first 1,500 that have a daughter), for the real span: one lineage, no splits, no word replacement (the real pairs are inherited words only), no contact, the family's own table.
+- **Score.** Measured exactly as the real pairs (section 3): distance per ancestor consonant, per ancestor vowel, and share of sounds unchanged, against the mean of the real daughters; the sum of squared relative errors.
+- **Search.** A grid (0.05–0.45, then 0.07–0.13), 5 seeds per value. Latin's best is 0.085–0.1, Old Norse's 0.085–0.115; the joint minimum is between 0.085 and 0.1, and seed noise is about ±0.02. 0.09 gives about 4–5 table rules per century.
+
+## 7. Validation
+
+**A correction first.** An earlier comparison (the "words changed" and consonant/vowel figures in the roadmap's pilot notes) let simulated languages replace words, while the real pairs contain only inherited ones. Replaced words count as wholly changed, which inflated Panini's distances, especially for vowels. With word replacement off, the old hand-written catalog matches Latin > Romance well on the overall measures, and the claim that Panini changed vowels twice as much as real languages does not hold.
+
+**Latin > Romance, 19 centuries** (`tools/fit-table.js --family Latin`, 4 seeds, scale 0.09). Overall error is the fit score above. The cell measures compare, for each Latin sound in each context with at least 20 opportunities per daughter, the share unchanged (mean absolute gap) and, where it changes, how much of the simulated outcome goes where the real daughters' outcomes went (overlap):
+
+| model | overall error | cell gap in share unchanged | outcome overlap |
+|---|---|---|---|
+| ceiling: one real daughter against the other five | — | 0.15 | 53% |
+| table, Latin included (in sample) | 0.063 | 0.29 | 41% |
+| table without Latin (held out: `build-change-table.js --without Latin`) | 0.110 | 0.35 | 32% |
+| hand-written catalog | 0.020 | 0.39 | 31% |
+
+- In sample, the family table gets clearly closer to how real Romance changed, sound by sound.
+- Held out, the pooled table of the other five families is barely better than the catalog cell by cell and worse overall (too little consonant change, too much vowel change). Five families are not yet a good prior for a sixth.
+- Every model is far from the ceiling; that gap is what the model still misses.
+
+**Long runs** (`tools/degeneracy.js`): the living languages after 14,000 years from English (26 languages, 3 seeds), on the core list of about 150 meanings, against the real languages Panini ships (115 with at least 80 core meanings):
+
+| | real: mean (5–95% range) | catalog | table |
+|---|---|---|---|
+| words sounding exactly like another core word | 3.3% (0–11.6%) | 54% | 37.5% |
+| mean word length (sounds) | 4.6 (3.6–6.0) | 3.4 | 2.9 |
+| share of the commonest sound | 14% (9–22%) | 30% | 19% |
+| vowel qualities over 2% of vowels | 6.7 (4–10) | 4.5 | 10.8 |
+| words with a run of three identical sounds | 0% | 0.7% | 1.0% |
+
+Both models erode words into homophones far beyond any real language. The cause is not in the sound changes: real languages renew words that have become too short or ambiguous, and Panini's word replacement is blind to both. That is a separate, lexical fix (docs/ROADMAP.md).

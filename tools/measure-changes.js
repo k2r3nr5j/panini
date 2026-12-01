@@ -23,11 +23,12 @@ const DIR = path.join(__dirname, '..', 'raw', 'pairs');
 const MIN = 5;
 // edges: file, ancestor and descendant fields, and dates (years CE) of the two stages
 const EDGES = [
-  { name: 'Old English > Middle English', file: 'ang-enm.json', a: 'ancIpa', b: 'descIpa', from: 900, to: 1400 },
-  { name: 'Middle English > English', file: 'enm-en.json', a: 'ancIpa', b: 'descIpa', from: 1400, to: 2000 },
+  { name: 'Old English > Middle English', family: 'English', file: 'ang-enm.json', a: 'ancIpa', b: 'descIpa', from: 900, to: 1400 },
+  { name: 'Middle English > English', family: 'English', file: 'enm-en.json', a: 'ancIpa', b: 'descIpa', from: 1400, to: 2000 },
 ];
 // and one edge per ancestor and daughter from tools/edges.js (tools/extract-pairs.js writes raw/pairs/<id>.json)
 const MIN_PAIRS = 150;
+const NOISE = [];
 const ALIAS = { Norwegian: 'Norwegian Bokmål' }; // Wiktionary uses both for the same descendants
 const fixIpa = s => (s || '').replace(/ε/g, 'ɛ'); // eSpeak's Danish writes a Greek epsilon
 {
@@ -41,7 +42,13 @@ const fixIpa = s => (s || '').replace(/ε/g, 'ɛ'); // eSpeak's Danish writes a 
       if (!by.has(lang)) by.set(lang, new Map());
       if (!by.get(lang).has(r.anc)) by.get(lang).set(r.anc, Object.assign({}, r, { descIpa: fixIpa(r.descIpa) }));
     }
-    for (const [lang, m] of by) if (m.size >= MIN_PAIRS) EDGES.push({ name: `${E.name} > ${lang}`, rows: [...m.values()], a: 'ancIpa', b: 'descIpa', from: E.date, to: MODERN });
+    for (const [lang, m] of by) if (m.size >= MIN_PAIRS) {
+      EDGES.push({ name: `${E.name} > ${lang}`, family: E.name, rows: [...m.values()], a: 'ancIpa', b: 'descIpa', from: E.date, to: MODERN });
+      // the same pairs with the ancestor read by eSpeak too: both sides in one transcription system
+      if (E.ancVoice) EDGES.push({ name: `${E.name} (eSpeak) > ${lang}`, family: E.name, variant: 'espeak', rows: [...m.values()], a: 'ancIpaEs', b: 'descIpa', from: E.date, to: MODERN });
+    }
+    // notation alone: the same ancestor words in Wiktionary's IPA and in eSpeak's
+    if (E.ancVoice) NOISE.push({ name: E.name, rows: [...new Map([...by.values()].flatMap(m => [...m.values()]).map(r => [r.anc, r])).values()] });
   }
 }
 
@@ -91,6 +98,8 @@ function envOf(w, i) {
   if (Ph.isC(n)) return 'preC';
   return 'postC';
 }
+// the finer context for the correspondence table, shared with the engine (src/tablechange.js)
+const { ctxOf } = require('../src/tablechange.js');
 const ENV_NOTATION = { initial: '#_', final: '_#', VV: 'V_V', preC: '_C', postC: 'C_', stressed: '[+stress]', unstressed: '[-stress]', '': '' };
 const outKey = segs => segs.length ? segs.map(key).join('') : '∅';
 const asSound = k => k === '∅' ? null : sound(k);
@@ -114,9 +123,17 @@ function measure(edge, list, given) {
         const k = outKey(bs), env = ai >= a.length ? '_#' : ai === 0 ? '#_' : (Ph.isC(a[ai - 1]) && Ph.isC(a[ai]) ? 'C_C' : 'V_');
         const id = k + ' / ' + env; ins.set(id, (ins.get(id) || 0) + 1); continue;
       }
-      tokens.push({ a: as.map(key).join(''), env: envOf(a, ai), out: outKey(bs), word: r.anc });
+      tokens.push({ a: as.map(key).join(''), env: envOf(a, ai), ctx: ctxOf(a, ai, as.length), out: outKey(bs), word: r.anc });
       ai += as.length;
     }
+  }
+  // the full correspondence table: for each ancestor sound and environment, how often it occurs
+  // (its opportunities) and every outcome with its count
+  const corr = new Map();
+  for (const t of tokens) {
+    const k = t.a + '|' + t.ctx;
+    if (!corr.has(k)) corr.set(k, { a: t.a, env: t.ctx, opp: 0, outs: {} });
+    const c = corr.get(k); c.opp++; c.outs[t.out] = (c.outs[t.out] || 0) + 1;
   }
   // per ancestor sound: overall and per-environment outcomes
   const by = new Map();
@@ -158,7 +175,7 @@ function measure(edge, list, given) {
   console.log(`  ${events.length} regular change events (${(events.length / span).toFixed(0)} per millennium); grouped as Panini cuts its rules, ${rules.size} (${(rules.size / span / 10).toFixed(1)} per century; Panini's default is 1.5)`);
   console.log('  by type:', Object.entries(types).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ${v}`).join(', '));
   if (list) for (const e of events.sort((x, y) => y.n - x.n)) console.log(`    ${e.notation.padEnd(24)} ${String(e.n).padStart(4)}/${String(e.of).padEnd(5)} ${e.type}`);
-  return { edge: edge.name, from: edge.from, to: edge.to, pairs, changedWords, dist: dist / pairs, distC: cv.C / cv.nC, distV: cv.V / cv.nV, irregular: irregular / regularTokens, events, rules: rules.size, rows };
+  return { edge: edge.name, from: edge.from, to: edge.to, pairs, changedWords, dist: dist / pairs, distC: cv.C / cv.nC, distV: cv.V / cv.nV, irregular: irregular / regularTokens, events, rules: rules.size, rows, corr: [...corr.values()] };
 }
 
 // How much do words change in Panini over the same span, scored the same way? Simulates from the
@@ -195,12 +212,30 @@ function simulated(edge, rows, seeds) {
   return Object.assign(res, { changed: changed / n, dist: dist / n, distC: cv.C / cv.nC, distV: cv.V / cv.nV });
 }
 
+module.exports = { align, split, measure, EDGES };
+if (require.main === module) main();
+function main() {
 const list = process.argv.includes('--list');
 const only = process.argv.slice(2).filter(a => !a.startsWith('--'));
 const out = EDGES.filter(e => !only.length || only.some(o => e.name.includes(o))).map(e => {
   const r = measure(e, list); r.sim = simulated(e, r.rows, 2); delete r.rows; return r;
 });
-fs.writeFileSync(path.join(DIR, 'events.json'), JSON.stringify(out.map(r => Object.assign({}, r, { events: r.events })), null, 1));
+const meta = r => { const e = EDGES.find(x => x.name === r.edge); return { family: e.family, variant: e.variant || 'wiktionary' }; };
+// a run limited to some edges must not overwrite the shared outputs the table is built from
+if (!only.length) fs.writeFileSync(path.join(DIR, 'correspondences.json'), JSON.stringify(out.map(r => Object.assign({ edge: r.edge, from: r.from, to: r.to, pairs: r.pairs }, meta(r), { cells: r.corr }))));
+if (!only.length) fs.writeFileSync(path.join(DIR, 'events.json'), JSON.stringify(out.map(r => Object.assign({}, r, { corr: undefined })), null, 1));
+// the transcription noise floor: one language read by two systems, aligned the same way
+for (const N of NOISE) {
+  const acc = {}; let d = 0, n = 0, same = 0;
+  for (const r of N.rows) {
+    if (!r.ancIpa || !r.ancIpaEs) continue;
+    const A = Ph.parse(r.ancIpa), B = Ph.parse(r.ancIpaEs);
+    if (A.unknown.length || B.unknown.length || !A.segs.length || !B.segs.length) continue;
+    const al = align(A.segs, B.segs); d += al.cost / Math.max(A.segs.length, B.segs.length); n++; addSplit(acc, split(A.segs, al.steps));
+    if (Ph.render(A.segs, { noStress: true }) === Ph.render(B.segs, { noStress: true })) same++;
+  }
+  console.log(`\nnoise floor, ${N.name} in Wiktionary's IPA against eSpeak's (${n} words): identical ${(100 * same / n).toFixed(0)}%, distance per sound ${(d / n).toFixed(2)} (consonants ${(acc.C / acc.nC).toFixed(2)}, vowels ${(acc.V / acc.nV).toFixed(2)})`);
+}
 // summary: real against Panini; rules corrected by the method's over-count on Panini's own output
 const pad = (x, n) => String(x).padStart(n);
 console.log('\nedge                                         cent  pairs  changed real/Panini  dist real/Panini  rules  per cent. (corrected)  irregular real/method');
@@ -210,4 +245,5 @@ for (const r of out) console.log(`${r.edge.padEnd(44)} consonants ${r.distC.toFi
 for (const r of out) {
   const c = (r.to - r.from) / 100, f = r.sim.truth ? r.sim.measuredRules / r.sim.truth : 1;
   console.log(`${r.edge.padEnd(44)} ${pad(c, 4)} ${pad(r.pairs, 6)}   ${pad((100 * r.changedWords / r.pairs).toFixed(0), 3)}% / ${pad((100 * r.sim.changed).toFixed(0), 3)}%        ${r.dist.toFixed(2)} / ${r.sim.dist.toFixed(2)}     ${pad(r.rules, 4)}   ${pad((r.rules / c).toFixed(1), 4)} (${(r.rules / f / c).toFixed(1)})            ${(100 * r.irregular).toFixed(0)}% / ${(100 * r.sim.methodIrr).toFixed(0)}%`);
+}
 }

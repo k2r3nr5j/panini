@@ -66,6 +66,11 @@ Converted by `tools/import-ancient.js`, with the same simplifications as NorthEu
 - **License:** the derived counts in `src/changedata.js` are shared under the same CC BY-NC-SA 3.0 license, so that file is **non-commercial**. The rest of Panini stays GPL-3.0-or-later.
 - **Panini's own work:** the classification, and how counts become profiles and follow-on boosts. Index Diachronica itself says its lists, mostly gathered from published sources and Wikipedia, are not guaranteed complete or correct.
 
+### 2.4e Wiktionary descendant trees (CC BY-SA 4.0)
+English Wiktionary via kaikki.org (https://kaikki.org/dictionary/): Old English, Middle English, Latin, Old Norse, Proto-Finnic, Proto-Turkic and Proto-Malayo-Polynesian entries, their pronunciations and their descendants.
+- **Taken:** counts of how sounds changed between inherited ancestor and descendant words, as the measured change table `src/changetable.js` (CC BY-SA 4.0 as a result). No entries or word lists are copied into Panini.
+- **Panini's own work:** the pair extraction, IPA conversion, alignment, the table's rates and pooling, and how the simulator draws from it ([MEASURED.md](MEASURED.md)).
+
 ### 2.4d PHOIBLE (CC BY 4.0)
 Moran, S., & McCloy, D. (eds.) (2019). *PHOIBLE 2.0*. https://phoible.org. Data: https://github.com/phoible/dev (`data/phoible.csv`).
 - **Taken:** for each sound Panini can represent, the share of the world's languages whose inventory has it (`tools/import-phoible.js` → `src/typology.js`, CC BY 4.0).

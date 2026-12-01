@@ -4,6 +4,12 @@ All notable changes to Panini, newest first. Dates are when the change was pushe
 
 ## 2026-11-30
 
+### Sound changes measured from real histories
+- **Sound changes come from a measured table.** About 55,000 inherited word pairs from Wiktionary (Latin > six Romance languages, Old Norse > four Scandinavian languages, Old > Middle > Modern English, Proto-Finnic, Proto-Turkic, Proto-Malayo-Polynesian) were aligned sound by sound, giving for each sound in each context how fast it changes and what it becomes. Each century, every sound a language has can change by those numbers.
+- **"Sound changes like" picks a family's table**: Auto uses the starting language's family where one is measured, else all families. "Hand-written changes only" keeps the old catalog.
+- **The overall pace is fitted** so that simulating Latin and Old Norse for their real spans reproduces how much their daughters changed.
+- The whole model, every constant, and how it was tested are in docs/MEASURED.md.
+
 ### Sound inventories drift like real ones
 - **Whole sounds shift.** A new change type moves one sound a step, usually in every word: s > ʃ, u > y, w > v, a > æ. It's the largest group of Index Diachronica rules the catalog had lacked (1,028 rules), so it's now the commonest type in the data-driven profiles.
 - **Leftover sounds merge away.** A sound that survives in only a handful of words (under 0.5% of all sounds) merges into its nearest common neighbour, with a 10% chance per century. Before, these leftovers piled up and inventories kept growing.
