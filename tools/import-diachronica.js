@@ -140,6 +140,9 @@ function classify(a, b, env) {
   return null;
 }
 
+// one sound moving one feature step, which the catalog's sound-shift covers (added 2026-11-30)
+const SHIFT = new Set(['consonant-other', 'voicing', 'fronting', 'depalatalization', 'affrication']);
+
 // ---------- walk the document ----------
 const lines = TEX.split('\n');
 let family = null, history = null;
@@ -166,7 +169,8 @@ for (const raw of lines) {
       if (A.length !== B.length && A.length !== 1 && B.length !== 1) break; // can't pair the sounds up
       const a = A.length === n ? A[j] : A[0], b = B.length === n ? B[j] : B[0];
       if ((a && a.junk) || (b && b.junk)) continue;
-      const t = classify(a === undefined ? null : a, b === undefined ? null : b, env);
+      const t0 = classify(a === undefined ? null : a, b === undefined ? null : b, env);
+      const t = SHIFT.has(t0) ? 'sound-shift' : t0;
       if (process.env.DEBUG && t === process.env.DEBUG && Math.random() < 0.02) console.log('  ', a && (a.ipa || a.cls), '>', b && (b.ipa || b.cls), '/', env.slice(0, 40));
       if (t) types.add(t);
     }

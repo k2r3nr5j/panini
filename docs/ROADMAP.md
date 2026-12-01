@@ -19,9 +19,9 @@ Also done: PIE grown to 346 words from Wiktionary, keep evolving a finished fami
 
 ### Follow-ups to the steps above
 
-- **Why languages still sound like their ancestor.** Words change a lot (under 1% unchanged after 5,000 years), but the *sound inventory* carries forward, because every change is built from sounds the language already has. Candidates:
-  - more changes that create or remove whole sounds
-  - a slow pull of inventories toward typical systems, using PHOIBLE (CC-BY) frequencies
+- **Why languages still sound like their ancestor.** Measured against eight real ancestor–descendant pairs (`tools/inventory-drift.js`), how alike the languages sound already matched, but the inventory kept the ancestor's sounds as rare leftovers and grew.
+  - *Done (2026-11-30):* whole-sound shifts, leftovers merging away, and a PHOIBLE pull away from rare sounds; kept sounds, inventory size and typicality now match the real pairs (MODELS.md sections 3.5–3.6).
+  - *Left:* simulated languages gain somewhat fewer new sounds than real ones (0.28 against 0.34). Recheck this against the measured change model below, whose pairs are transcribed consistently.
 - **Finer vowel classification** in the Index Diachronica counts. Raising and lowering are both common and coarse, so a vowel can drift up and back down.
 - **Real grammatical marker forms.** No dataset gives them in IPA. Candidates:
   - plural and past endings from UniMorph inflection tables (orthographic, CC-BY-SA), converted with eSpeak

@@ -66,6 +66,11 @@ Converted by `tools/import-ancient.js`, with the same simplifications as NorthEu
 - **License:** the derived counts in `src/changedata.js` are shared under the same CC BY-NC-SA 3.0 license, so that file is **non-commercial**. The rest of Panini stays GPL-3.0-or-later.
 - **Panini's own work:** the classification, and how counts become profiles and follow-on boosts. Index Diachronica itself says its lists, mostly gathered from published sources and Wikipedia, are not guaranteed complete or correct.
 
+### 2.4d PHOIBLE (CC BY 4.0)
+Moran, S., & McCloy, D. (eds.) (2019). *PHOIBLE 2.0*. https://phoible.org. Data: https://github.com/phoible/dev (`data/phoible.csv`).
+- **Taken:** for each sound Panini can represent, the share of the world's languages whose inventory has it (`tools/import-phoible.js` → `src/typology.js`, CC BY 4.0).
+- **Panini's own work:** reading PHOIBLE's symbols into Panini's sounds, and how the shares steer sound change (section 3.6 of [MODELS.md](MODELS.md)).
+
 ### 2.4c Wiktionary (CC BY-SA 4.0)
 Proto-Indo-European reconstructions from English Wiktionary, in kaikki.org's machine-readable extract (https://kaikki.org/dictionary/Proto-Indo-European/).
 - **Taken:** about 220 reconstructed words, for meanings the hand-made PIE list lacks (`data/langs/pie.js`, which is CC BY-SA 4.0 as a result).

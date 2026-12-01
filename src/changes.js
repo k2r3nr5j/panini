@@ -52,6 +52,33 @@ function customRule({ id, family, name, desc, notation, applyWord }) {
 }
 
 const pick = (rng, arr) => arr[Math.floor(rng() * arr.length)];
+function weightedPick(rng, items) { const tot = items.reduce((s, x) => s + x.w, 0); let r = rng() * tot; for (const x of items) { r -= x.w; if (r <= 0) return x; } return items[items.length - 1]; }
+
+// Sounds one feature step away from `s`, that render as a plain IPA symbol (see sound-shift)
+const C_PLACE_STEPS = { lab: ['labdent'], labdent: ['lab'], dent: ['alv'], alv: ['dent', 'post', 'retro'], post: ['alv', 'retro', 'pal'], retro: ['alv', 'post'], pal: ['post', 'vel'], vel: ['pal', 'uvu'], uvu: ['vel'] };
+const C_MANNER_STEPS = { stop: ['affr', 'fric'], affr: ['stop', 'fric'], fric: ['stop', 'affr'], trill: ['tap', 'approx'], tap: ['trill', 'approx'], approx: [], lat: [], nasal: [], latfric: ['lat'] };
+function plainSymbol(seg) {
+  const r = Ph.renderSeg(seg, false);
+  if (/[?̠̟̬̊]/.test(r)) return false; // a nearest-place or voicing hack: not a real sound in our table
+  const back = Ph.parse(r).segs;
+  return back.length === 1 && Ph.phonemeKey(back[0]) === r;
+}
+function neighbours(s) {
+  const out = [];
+  const add = (f) => { const n = Object.assign(clone(s), f, { stress: false }); delete n._n; if (plainSymbol(n) && Ph.phonemeKey(n) !== Ph.phonemeKey(s)) out.push(n); };
+  if (s.t === 'C') {
+    if (isObs(s) && s.place !== 'glot') add({ voice: !s.voice });
+    for (const m of C_MANNER_STEPS[s.manner] || []) if (s.place !== 'glot') add({ manner: m, asp: m === 'fric' ? false : s.asp });
+    for (const p of C_PLACE_STEPS[s.place] || []) add({ place: p });
+    if (s.palz) add({ palz: false }); if (s.labz) add({ labz: false }); if (s.asp) add({ asp: false });
+  } else {
+    if (s.h > 0) add({ h: s.h - 1 }); if (s.h < 3) add({ h: s.h + 1 });
+    for (const b of ['f', 'c', 'b']) if (b !== s.b) add({ b, r: b === 'b' && s.h < 3 ? true : b === 'f' ? false : s.r });
+    add({ r: !s.r });
+    if (s.nas) add({ nas: false }); if (s.long) add({ long: false });
+  }
+  return out;
+}
 const has = (inv, pred) => inv.some(pred);
 
 // v = vowel spec helpers
@@ -991,6 +1018,62 @@ const CATALOG = [
       id: 'devoicing', family: 'erosion', name: 'Voiced stops lose voicing next to voiceless sounds', desc: 'A voiced obstruent becomes voiceless before a voiceless consonant (regressive assimilation, as in Russian and Dutch).',
       target: s => isObs(s) && s.voice, change: s => { s.voice = false; return s; }, env: (w, i) => isObs(w[i + 1]) && !w[i + 1].voice, envText: '_[−voice]',
     }),
+  },
+
+  // ===== Changes that replace or remove whole sounds (added 2026-11-30) =====
+  // Most changes above are conditioned, so a language's commonest sounds survive in most words
+  // and the inventory carries forward. These two move or remove whole phonemes.
+  {
+    // the "consonant-other", voicing, fronting and depalatalization rules of Index Diachronica:
+    // one sound moves one feature step, usually everywhere (Hungarian s > ʃ, French u > y, Latin w > v ...)
+    id: 'sound-shift', family: 'shift', weight: 4,
+    build: (L, rng) => {
+      const src = L.inv.filter(x => !x.syl && !x.prenas && x._n >= 3);
+      if (!src.length) return null;
+      const typ = L.typ || (() => 1);
+      const have = new Set(L.inv.map(Ph.phonemeKey));
+      for (let tries = 0; tries < 6; tries++) {
+        const a = weightedPick(rng, src.map(x => ({ x, w: Math.sqrt(x._n) }))).x;
+        const opts = neighbours(a).map(b => { const k = Ph.phonemeKey(b); return { b, k, w: (have.has(k) ? 0.25 : 1) * typ(k) }; }).filter(o => o.w > 0);
+        if (!opts.length) continue;
+        const { b, k } = weightedPick(rng, opts);
+        const ak = Ph.phonemeKey(a);
+        const envs = [['any', E.any, '', 6], ['initial', E.initial, '#_', 1], ['VV', E.VV, 'V_V', 1], ['final', E.final, '_#', 1], ['beforeC', E.beforeC, '_C', 1]];
+        const [envId, env, envText] = weightedPick(rng, envs.map(e => ({ e, w: e[3] }))).e;
+        const where = { any: '', initial: ' at the start of a word', VV: ' between vowels', final: ' at the end of a word', beforeC: ' before a consonant' }[envId];
+        const into = b.t === 'V' ? Object.assign(clone(b), { long: !!b.long, nas: !!b.nas }) : b;
+        return segRule({
+          id: 'sound-shift', family: 'shift', name: `${ak} becomes ${k}${where}`,
+          desc: `${ak} shifts to ${k}${where}${have.has(k) ? `, merging with the ${k} the language already has` : envId === 'any' ? ', so the language loses ' + ak + ' and gains a new sound' : ''} (like Hungarian s > ʃ, French u > y, Latin w > v).`,
+          target: s => Ph.phonemeKey(Object.assign(clone(s), { stress: false })) === ak,
+          change: s => { const n = clone(into); delete n._n; n.stress = s.stress; return n; }, env, envText,
+        });
+      }
+      return null;
+    },
+  },
+  {
+    // a sound that has become a rare leftover is absorbed by its nearest common neighbour, so
+    // remnants of earlier conditioned changes (and loans) do not pile up into a huge inventory
+    id: 'marginal-merger', family: 'merger', weight: 1.5, structural: true,
+    build: (L, rng, which) => {
+      if (!L.marginal || !L.marginal.length) return null;
+      const a = which || pick(rng, L.marginal);
+      let best = null, bd = 99;
+      for (const b of L.inv) {
+        if (b === a || b.t !== a.t || b._n < 4 * a._n || !!b.syl !== !!a.syl) continue;
+        const d = Ph.distance(a, b) - 0.3 * Math.log((L.typ || (() => 1))(Ph.phonemeKey(b)) + 0.01);
+        if (d < bd) { bd = d; best = b; }
+      }
+      if (!best || bd > 4) return null;
+      const ak = Ph.phonemeKey(a), bk = Ph.phonemeKey(best);
+      return segRule({
+        id: 'marginal-merger', family: 'merger', name: `Rare ${ak} merges with ${bk}`,
+        desc: `${ak} has become rare in the language, and the words that still have it switch to the similar, common ${bk}.`,
+        target: s => Ph.phonemeKey(Object.assign(clone(s), { stress: false })) === ak,
+        change: s => { const n = clone(best); delete n._n; n.stress = s.stress; return n; }, env: E.any,
+      });
+    },
   },
 
   // ===== Prosody =====

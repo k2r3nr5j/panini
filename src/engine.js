@@ -12,6 +12,8 @@ const { CATALOG } = _req ? require('./changes.js') : window.PaniniChanges;
 const D = _req ? require('./data.js') : window.PaniniData;
 const Gr = _req ? require('./grammar.js') : window.PaniniGrammar;
 const CD = _req ? (() => { try { return require('./changedata.js').CHANGE_DATA; } catch (_) { return null; } })() : (window.PaniniChangeData || {}).CHANGE_DATA;
+// how common each sound is across the world's languages (PHOIBLE), if built; see tools/import-phoible.js
+const Typ = _req ? (() => { try { return require('./typology.js'); } catch (_) { return null; } })() : (window.PaniniTypology || null);
 const { isV, isC, isNuc, isObs, clone } = Ph;
 
 // ---------- randomness ----------
@@ -80,8 +82,9 @@ function makeLanguage({ name, short, text, stress }, rng) {
 // so a type a family's histories never show keeps a small chance. Each run then draws its own
 // shares from a Dirichlet distribution around the profile; `strictness` is its concentration:
 // high keeps every run close to the profile, low lets runs differ a lot.
-const CAT_IDS = [...new Set(CATALOG.map(c => c.id))];
-const HAND = (() => { const w = {}; for (const c of CATALOG) w[c.id] = Math.max(w[c.id] || 0, c.weight); return w; })();
+// structural changes (clean-ups the language's own state calls for) stay outside the profiles
+const CAT_IDS = [...new Set(CATALOG.filter(c => !c.structural).map(c => c.id))];
+const HAND = (() => { const w = {}; for (const c of CATALOG.filter(c => !c.structural)) w[c.id] = Math.max(w[c.id] || 0, c.weight); return w; })();
 const HAND_TOTAL = Object.values(HAND).reduce((a, b) => a + b, 0);
 const PROFILES = ['hand', ...(CD ? ['all', ...Object.keys(CD.FAMILIES).filter(f => CD.FAMILIES[f].n >= 50)] : [])];
 function shareOf(counts, prior, k) {
@@ -234,6 +237,9 @@ function romanize(s) { return s.normalize('NFD').replace(/t͡ʃ/g, 'ch').replace
 
 // ---------- state summary used by the catalog ----------
 // Cached per language; touch(L) clears it whenever a word changes or is added.
+// a sound under this share of all segments is marginal: a leftover that tends to merge away.
+// Real lexicons have few (Spanish: 5 of 32 sounds under 0.5%).
+const MARGINAL = 0.005;
 function summary(L) { return L._S || (L._S = summarize(L)); }
 function touch(L) { L._S = null; }
 function summarize(L) {
@@ -274,8 +280,10 @@ function summarize(L) {
   let common = null, cm = -1;
   for (const [k, n] of vowelCount) { const s = invMap.get(k).seg; if (!s.long && !s.nas && n > cm) { cm = n; common = s; } }
   common = common ? Object.assign(clone(common), { stress: false }) : { t: 'V', h: 3, b: 'c', r: false };
+  const inv = [...invMap.values()].map(x => Object.assign(clone(x.seg), { stress: false, _n: x.n }));
+  const segTotal = inv.reduce((a, x) => a + x._n, 0);
   return {
-    inv: [...invMap.values()].map(x => Object.assign(clone(x.seg), { stress: false, _n: x.n })),
+    inv, marginal: inv.filter(x => x._n < MARGINAL * segTotal && !x.syl), typ: Typ ? Typ.freq : null,
     invMap, finals, hasGeminates: gem, clusterNasalStop: nasStop, clusterStopStop: stopStop, maxCluster: maxCl,
     initialClusters: initCl, initialSC: initSC, finalClusters: finCl, commonVowel: common, diphthongs: diph,
     unstressedFull: unstFull, finalVowels: finV, longWords: longW, hasBackVowels: back, vowelNasalCoda: vnc, hiatus,
@@ -297,18 +305,37 @@ function ruleNotation(rule, S) {
 }
 
 // ---------- applying one regular sound change ----------
+// how far below TYP_REF (the share of the world's languages that have a sound) a sound is, in log
+// units; 0 for sounds at least that common. Adding a common sound costs nothing, adding a rare one
+// costs its rarity, and losing a rare one gains it. Set against real pairs and long runs (MODELS.md 3.6).
+const TYP_REF = 0.03;
+const rarity = k => Math.min(0, Math.log(Typ.freq(k) / TYP_REF));
 function previewRule(L, rule) {
   let affected = 0; const before = new Map(); const after = new Map();
+  const segDelta = Typ ? new Map() : null; // change in each sound's count, over the changed words
+  const bump = (segs, d) => { for (const s of segs) { const k = Ph.phonemeKey(s); segDelta.set(k, (segDelta.get(k) || 0) + d); } };
   for (const e of L.entries.values()) {
     const k0 = key(e.form); before.set(k0, (before.get(k0) || 0) + 1);
     const out = rule.applyWord(e.form);
     const k1 = key(out);
-    if (k1 !== k0) affected++;
+    if (k1 !== k0) { affected++; if (segDelta) { bump(e.form, -1); bump(out, 1); } }
     after.set(k1, (after.get(k1) || 0) + 1);
   }
   const homBefore = [...before.values()].reduce((s, n) => s + n - 1, 0);
   const homAfter = [...after.values()].reduce((s, n) => s + n - 1, 0);
-  return { affected, newHomophones: Math.max(0, homAfter - homBefore) };
+  // how much more (or less) typical the inventory becomes: PHOIBLE log-odds of each sound
+  // the change brings in, minus those of each sound it removes completely
+  let typDelta = 0;
+  if (segDelta) {
+    const S = summary(L);
+    for (const [k, d] of segDelta) {
+      if (!d) continue;
+      const n0 = S.invMap.has(k) ? S.invMap.get(k).n : 0;
+      if (n0 === 0 && d > 0) typDelta += rarity(k);
+      else if (n0 > 0 && n0 + d <= 0) typDelta -= rarity(k);
+    }
+  }
+  return { affected, newHomophones: Math.max(0, homAfter - homBefore), typDelta };
 }
 
 function applyRule(L, rule, gen, rng, irregularity) {
@@ -350,13 +377,14 @@ function soundChangeStep(L, gen, rng, opts, recent, tend, n) {
     let pool = [];
     for (const c of CATALOG) {
       if (c.id === 'stress-shift' && L.stressRule === 'free' && rng() < 0.5) continue;
-      let w = (opts.weights ? opts.weights[c.id] : c.weight) * Math.exp((tend && tend[c.family]) || 0);
+      let w = (opts.weights && !c.structural ? opts.weights[c.id] : c.weight) * Math.exp((tend && tend[c.family]) || 0);
+      if (c.structural) continue; // see regularize()
       // changes that tend to follow one that just happened (counted in Index Diachronica)
       if (opts.weights && LIFT) for (const [a, ago] of recent) if (ago < 3 && LIFT[a] && LIFT[a][c.id]) w *= LIFT[a][c.id];
       if (c.family === 'erosion') w *= erosionF;
       if (c.family === 'epenthesis') w *= epenF;
       const ago = recent.get(c.id);
-      if (ago != null) w *= ago < 1 ? 0.1 : ago < 5 ? 0.35 : 1; // the same change rarely recurs soon
+      if (ago != null && !c.structural) w *= ago < 1 ? 0.1 : ago < 5 ? 0.35 : 1; // the same change rarely recurs soon
       pool.push({ w, c });
     }
     let chosen = null;
@@ -367,7 +395,9 @@ function soundChangeStep(L, gen, rng, opts, recent, tend, n) {
       if (!rule) continue;
       const pv = previewRule(L, rule);
       if (!pv.affected) continue;
-      const accept = Math.exp(-8 * pv.newHomophones / N) * Math.min(1, 0.25 + pv.affected / (N * 0.15));
+      // a change that leaves a less typical inventory is less likely to take hold (see MODELS.md 3.6)
+      const typF = Math.min(1, Math.exp((opts.typicality ?? DEFAULTS.typicality) * pv.typDelta));
+      const accept = Math.exp(-8 * pv.newHomophones / N) * Math.min(1, 0.25 + pv.affected / (N * 0.15)) * typF;
       if (rng() > accept) continue;
       chosen = { rule, family: cand.c.family };
     }
@@ -379,6 +409,31 @@ function soundChangeStep(L, gen, rng, opts, recent, tend, n) {
     events.push({ gen, lin: L.id, kind: 'sound', id: chosen.rule.id, family: chosen.family, name: chosen.rule.name, desc: chosen.rule.desc, notation, ...res });
   }
   for (const [k, v] of recent) recent.set(k, v + 1);
+  events.push(...regularize(L, gen, rng, opts.regularize ?? DEFAULTS.regularize));
+  return events;
+}
+
+// Leftovers are regularized away. Irregular exceptions, conditioned changes and loans leave
+// sounds that survive in a handful of words; real lexicons have few of them, because speakers
+// replace a sound that has become marginal with its nearest common neighbour. Each century,
+// each marginal sound merges away with probability `rate`. This runs outside the budget of
+// regular changes, and without exceptions.
+const MERGER = CATALOG.find(c => c.id === 'marginal-merger');
+function regularize(L, gen, rng, rate) {
+  const events = [];
+  if (!rate || !MERGER) return events;
+  const keys = summary(L).marginal.map(Ph.phonemeKey);
+  for (const k of keys) {
+    if (rng() >= rate) continue;
+    const S = summary(L);
+    const a = S.marginal.find(x => Ph.phonemeKey(x) === k);
+    if (!a) continue;
+    const rule = MERGER.build(S, rng, a);
+    if (!rule) continue;
+    const notation = ruleNotation(rule, S);
+    const res = applyRule(L, rule, gen, rng, 0);
+    if (res.affected) events.push({ gen, lin: L.id, kind: 'sound', id: rule.id, family: MERGER.family, name: rule.name, desc: rule.desc, notation, ...res });
+  }
   return events;
 }
 
@@ -609,6 +664,8 @@ const DEFAULTS = {
   rho: 0,                                           // how much a daughter's rates inherit from its parent (0 = uncorrelated)
   splitSpread: 0.5,                                 // spread of fresh rate draws when theta = 0 (pure Brownian motion)
   soundRate: 1.5, lexRate: 0.01, irregularity: 0.03, // rates for a lineage whose clock sits at the mean
+  typicality: 0.5,                                  // pull away from sounds rare in the world's languages (PHOIBLE; 0 = off, see previewRule)
+  regularize: 0.1,                                  // chance per century that each marginal sound merges away (see regularize)
   profile: 'hand', strictness: 300,                // change profile (see drawProfile) and how closely a run follows it
   sigma: 0.1, theta: 0,                             // clock diffusion and pull, in log units per century (0 = pure Brownian motion, the default)
   tendSigma: 0.15,                                   // diffusion of per-family tendencies
@@ -811,9 +868,9 @@ function centuryStep(ctx, gen, alive, withDonor) {
   for (const lin of alive) {
     const rng = lin.rng;
     if (!cfg.fixedRates) for (const k of CLOCKS) lin.clocks[k] = ouStep(lin.clocks[k], rng, cfg.sigma, cfg.theta);
-    for (const f of FAMILIES) lin.tend[f] = ouStep(lin.tend[f], rng, cfg.tendSigma, cfg.theta);
+    for (const f of FAMILIES) lin.tend[f] = ouStep(lin.tend[f] || 0, rng, cfg.tendSigma, cfg.theta);
     const r = ratesOf(lin);
-    const opts = { rate: cfg.soundRate * r.sound, lexRate: cfg.lexRate * r.lex, irregularity: Math.min(0.3, cfg.irregularity * r.irr), weights: ctx.weights };
+    const opts = { rate: cfg.soundRate * r.sound, lexRate: cfg.lexRate * r.lex, irregularity: Math.min(0.3, cfg.irregularity * r.irr), weights: ctx.weights, regularize: cfg.regularize, typicality: cfg.typicality };
     let extra = 0;
     if (lin.burstPending) { extra = poisson(rng, cfg.burstChanges); opts.lexRate *= cfg.burstLex; lin.burstPending = false; }
     let contact = null;

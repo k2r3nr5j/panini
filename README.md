@@ -4,7 +4,7 @@ A language family simulator, named after Panini, the Sanskrit grammarian who des
 
 Give it a starting vocabulary: any of 151 real languages. That means 106 living ones from English to Japanese to Tamil (from [NorthEuraLex](https://northeuralex.org), about 1,000 words each) and 45 ancient or reconstructed ones, from Latin, Hittite, Vedic Sanskrit and Gothic to Old Chinese and Proto-Austronesian. You can also start from an invented language or your own words. Panini then simulates a whole language family century by century:
 
-- **Regular sound change.** Each century, every living branch draws changes from a catalog of about 50 change types that are common in recorded language histories. Each change is built from the branch's *current* sounds and applied to **every word at once**.
+- **Regular sound change.** Each century, every living branch draws changes from a catalog of about 70 change types that are common in recorded language histories. Each change is built from the branch's *current* sounds and applied to **every word at once**.
 - **Splitting and extinction.** Branches split and die out as a birth–death process (λ splits and μ extinctions per lineage per century, defaults 0.11 and 0.03). A cap limits how many branches are alive at once.
 - **Relaxed-clock rates.** Each branch's rates (sound changes, word replacement, irregularity, receptiveness to borrowing) are log-normal and follow an Ornstein–Uhlenbeck process: Brownian motion with a weak pull to the mean. Daughters inherit their parent's current rates, so sisters start alike and drift apart, and distant branches can differ a lot. Set θ = 0 for pure Brownian motion, or switch to fixed rates.
 - **Inherited tendencies.** Each family of changes (lenition, palatalization, vowel shifts …) also has a drifting, inherited weight, so related languages lean the same way (Sapir's "drift").
@@ -29,7 +29,7 @@ src/data.js        meanings, stability and borrowability, semantic pathways, PIE
 src/lexdata.js     generated: NorthEuraLex meanings and the starting-language catalog
 data/langs/        generated: one word list per starting language, loaded on demand
 src/lexdata-ancient.js  generated: catalog of ancient and reconstructed languages
-tools/             import-northeuralex.js and import-ancient.js, which build the generated parts from raw/
+tools/             import-*.js build the generated parts from raw/; inventory-drift.js checks simulated sound inventories against real ancestor–descendant pairs
 src/engine.js      the simulation loop, word replacement, contact and loanword adaptation, keep evolving
 src/grammar.js     word order, grammatical markers, their change over time, and rendering a clause
 src/sentence.js    reading an English sentence (tagged by compromise) into a clause
@@ -40,7 +40,7 @@ vendor/espeak-ng/  eSpeak NG compiled to WebAssembly (GPL-3.0); the .wasm is spl
 src/ui.html        the page template (build.py inlines the scripts into index.html)
 ```
 
-To regenerate the language data, download the NorthEuraLex CLDF files (`forms.csv`, `languages.csv`, `parameters.csv` from https://github.com/lexibank/northeuralex/tree/master/cldf) into `raw/northeuralex/` (gitignored), then run `node tools/import-northeuralex.js`. For the ancient languages, put the same three files from lexibank's `iecor`, `sagartst` and `acd` repositories into `raw/iecor/`, `raw/sagartst/` and `raw/acd/`, then run `node tools/import-ancient.js`.
+To regenerate the language data, download the NorthEuraLex CLDF files (`forms.csv`, `languages.csv`, `parameters.csv` from https://github.com/lexibank/northeuralex/tree/master/cldf) into `raw/northeuralex/` (gitignored), then run `node tools/import-northeuralex.js`. For the ancient languages, put the same three files from lexibank's `iecor`, `sagartst` and `acd` repositories into `raw/iecor/`, `raw/sagartst/` and `raw/acd/`, then run `node tools/import-ancient.js`. For sound frequencies, put PHOIBLE's `data/phoible.csv` (https://github.com/phoible/dev) into `raw/phoible/` and run `node tools/import-phoible.js`.
 
 After editing, rebuild and run the smoke test:
 

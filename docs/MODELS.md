@@ -48,7 +48,7 @@ Every word is a sequence of **segments**, and each segment is a bundle of featur
 
 ### 3.1 The catalog
 
-The catalog has about 60 **change types** drawn from changes that recur across recorded language histories, grouped into families:
+The catalog has about 70 **change types** drawn from changes that recur across recorded language histories, grouped into families:
 
 | Family | Examples |
 |---|---|
@@ -69,11 +69,15 @@ The catalog has about 60 **change types** drawn from changes that recur across r
 | vowel (added from the data) | general raising of mid vowels, e o > ɛ ɔ lowering, a > ɑ backing |
 | lenition, fortition, erosion (added from the data) | loss of consonants between vowels, initial voiced fricatives > stops, devoicing before voiceless consonants |
 | metathesis | consonant clusters swap (sk > ks); a liquid or retroflex moves into the first onset, CVL- > CLV- (Telugu–Kui) |
+| shift | one sound moves one feature step, usually everywhere (Hungarian s > ʃ, French u > y, Latin w > v) |
 
 Added 2026-11-30, for patterns common outside Indo-European:
 - in existing families: a final vowel added to consonant-final words (Telugu, Kannada -u; Malagasy -a), height harmony (i u > e o before a), initial p > f > h (Kannada, Japanese), Polynesian k > ʔ and then t > k, retroflexion of r + coronal (Indo-Aryan, Swedish), prenasalized stops ᵐb ⁿd ᵑg (Oceanic, Bantu)
 - prenasalization is a new consonant feature, rendered with a superscript nasal and spoken as a nasal + stop
 
+Added later on 2026-11-30, so whole sounds can be replaced and not only reshaped in some contexts:
+- **sound shift.** A sound already in the language (picked with weight √count, so common sounds are eligible) moves one feature step: voicing, stop ↔ affricate ↔ fricative, trill ↔ tap ↔ approximant, a neighbouring place (alveolar ↔ postalveolar ↔ retroflex, velar ↔ uvular …), loss of aspiration, palatalization or labialization; for vowels, one step of height or backness, rounding, or loss of nasality or length. A result the language lacks is four times as likely as one it has (a merger). The shift applies everywhere 60% of the time, otherwise at the start or end of a word, between vowels or before a consonant. This is the largest group of Index Diachronica rules the catalog had lacked (section 3.4).
+- **marginal merger**: see section 3.5.
 Each entry **builds a concrete rule from the language's current state**, or declines if nothing fits. The rule's output can also be drawn at random: "velar palatalization" picks ʧ or ʦ as its result, and "syllabic resonants" picks which vowel develops and on which side. Each built rule gets notation in sound-change-applier style (`p t k > b d g / V_V`).
 
 ### 3.2 Regularity
@@ -112,13 +116,44 @@ For each change to draw:
 4. A rejected or empty candidate is removed and another is drawn, up to 25 tries.
 
 **Sound change profiles** (`drawProfile` in `engine.js`, `src/changedata.js`). The base weight above can come from data instead of Panini's guesses.
-- **The data.** `tools/import-diachronica.js` reads *Index Diachronica* (v10.2: about 8,750 attested sound changes in 402 language histories) and sorts each change into Panini's change types automatically. It decodes the input and output sounds, reads their features, and compares them, using the environment to tell close types apart. 85% of rules get a type, and 75% of those are types the catalog has. This is coarse: for example, any change in vowel height counts as raising or lowering.
+- **The data.** `tools/import-diachronica.js` reads *Index Diachronica* (v10.2: about 8,750 attested sound changes in 402 language histories) and sorts each change into Panini's change types automatically. It decodes the input and output sounds, reads their features, and compares them, using the environment to tell close types apart. 85% of rules get a type, and 87% of those are types the catalog has. Rules that move one sound one feature step and fit no narrower type (the classifier's "other consonant change", voicing, fronting, depalatalization, affrication; 1,028 rules) count as *sound shift*, the largest type. This is coarse: for example, any change in vowel height counts as raising or lowering.
 - **A profile** is the share of each change type, either across all families or within one family (31 families with at least 50 classified changes). Counts are smoothed toward the all-family shares, and those toward Panini's own weights (pseudo-counts 40 and 30), so a type a family never shows keeps a small chance.
 - **Each run** draws its own shares from a Dirichlet distribution centred on the profile. Its concentration is "How closely runs follow the sound profile" (default 300). High keeps every run near the profile; low lets runs differ a lot.
 - **"Auto"** uses, in order: the starting language's own history in Index Diachronica (matched by name), the histories of its branch (a hand-made list: Germanic → Common Germanic, West Germanic, Proto-Norse, Gothic …), and its family. A language needs at least 20 classified changes to get its own profile. It is smoothed toward its family's shares (pseudo-count 25). Then Auto falls back to the family (Tamil → Elamo-Dravidian, Turkish → Altaic as Index Diachronica groups it), and "All languages" otherwise. "Panini's original weights" is the old behaviour.
 - **What tends to follow what.** From the same histories, Panini counts how often type B comes within three rules after type A, relative to B's overall share. With a data profile, a change that fired in the last three centuries multiplies the weight of each follower by the square root of that ratio, capped between 0.6 and 2.
 
 This is rejection sampling. It costs a few previews per change instead of one preview per catalog entry, which is what keeps large trees fast.
+
+### 3.5 Leftovers merge away (`regularize` in `engine.js`)
+
+Irregular exceptions (section 3.2), conditioned changes and loans leave sounds that survive in only a handful of words. Without a clean-up they pile up: simulated Latin descendants had about 23 sounds under 0.5% of all segments after 2,000 years, where real Spanish has 5, and their inventories grew from 37 to about 50 sounds.
+
+- A sound is **marginal** when it makes up less than 0.5% of all segments in the lexicon.
+- Each century, each marginal sound merges with probability `regularize` (default 0.1) into its nearest common neighbour (feature distance, among sounds at least four times as common). This is a *structural* change: it isn't part of the profiles, isn't drawn from the budget of section 3.3, and has no exceptions.
+- The rate was set against real ancestor–descendant pairs (below).
+
+**Measured against real pairs** (`tools/inventory-drift.js`). For eight documented pairs (Latin > five Romance languages, Old English > English, Old Norse > four Scandinavian languages, Old High German > German, Ancient > Modern Greek, Old Church Slavonic > Russian and Bulgarian, Old Irish > Irish, Vedic Sanskrit > Hindi and Bengali), the tool compares ancestor and descendant on the meanings both lists have, then simulates from the same ancestor for the same span, averaged over the pairs:
+
+| | ancestor's sounds kept | descendant's sounds that are new | inventory size | sound-frequency overlap |
+|---|---|---|---|---|
+| real | 0.65 | 0.34 | 38.5 | 0.58 |
+| before (no sound shift, no clean-up) | 0.76 | 0.29 | 43.6 | 0.56 |
+| now, Panini's weights | 0.65 | 0.30 | 37.3 | 0.55 |
+| now, all-languages profile | 0.66 | 0.26 | 36.1 | 0.55 |
+
+Measured with the PHOIBLE pull of section 3.6 at its default; the pull changes these numbers little (with it off: kept 0.65, size 36.9).
+
+How alike the languages *sound* (the overlap of their sound frequencies) already matched before; what didn't was the inventory, which kept the ancestor's sounds as rare leftovers and grew. The real rows mix transcription sources (IE-CoR for the old languages, NorthEuraLex for the modern ones), so part of their drift is notation, and they are a rough target. Simulated descendants still gain somewhat fewer new sounds than real ones.
+
+### 3.6 A pull away from rare sounds (`previewRule` in `engine.js`, `src/typology.js`)
+
+Over long runs inventories drift toward systems the world's languages rarely have. After 5,000 years from five starting languages, the mean PHOIBLE share of an inventory's sounds fell to 0.39, and nasal vowels such as ə̃ and ɑ̃ were the commonest rare sounds.
+
+- **The data.** `tools/import-phoible.js` reads PHOIBLE 2.0 (2,176 languages, one inventory each) and records, for each sound Panini can represent, the share of languages that have it: i 99%, m 96%, k 93%, t͡ʃ 39%, ə̃ 2.6%. Tones, ejectives, implosives, clicks and diphthongs are skipped.
+- **The pull.** When a rule is previewed, Panini works out which sounds it brings into the inventory and which it removes completely. Each sound's *rarity* is `min(0, ln(share / 0.03))`: zero for a sound at least 3% of languages have, negative below. The rule's score is the rarity of what it adds minus the rarity of what it removes, and its acceptance (section 3.4) is multiplied by `min(1, e^(0.5 · score))`. So a change that brings in a sound 1% of languages have is accepted about 58% as often; one that removes such a sound is unaffected.
+- `sound-shift` also weights its possible results by their share, and `marginal-merger` prefers common targets.
+- **Why a reference point.** Scoring by plain log-odds penalized every sound under 50%, which is most sounds. Inventories shrank to about 29 sounds and almost stopped gaining new ones. With the reference point only genuinely rare sounds pay.
+- **Setting the strength.** On the real pairs of section 3.5, the pull at 0.5 is about neutral (typicality 0.43, real 0.44). The real descendants actually have *more* rare sounds (5.4 per language) than the simulated ones (3.8; 4.4 with the pull off), partly from transcription. Over 5,000 years it keeps typicality at 0.41 instead of 0.39, and halves rare nasal vowels. A stronger pull (0.7) would cut rare sounds further than the real pairs support. This is a *regularizer*, like the clock pull of section 7.1, not a measured force.
 
 ---
 
@@ -407,7 +442,7 @@ The emergent result: as endings erode and fall away, languages lean on word orde
 - **Discrete sound changes.** Real sound change spreads gradually through communities. Panini treats it as discrete, instant, mostly regular events, and the count of "changes per century" depends on how changes are individuated.
 - **Shallow grammar.** Word order and markers change, but there are no paradigms, agreement or analogy, and affixes don't fuse with the words they attach to (section 10).
 - **Bias toward Indo-European.** Change types and weights lean toward the well-documented Indo-European family.
-- **Uncalibrated numbers.** Parameters are heuristic. Use Panini for intuition and generating examples, not for inferring anything about real languages.
+- **Uncalibrated numbers.** Most parameters are heuristic; the leftover-merger rate (section 3.5) is the first set against real ancestor–descendant pairs. Use Panini for intuition and generating examples, not for inferring anything about real languages.
 
 ---
 
@@ -418,6 +453,7 @@ The emergent result: as endings erode and fall away, languages lean on word orde
 - Bromham, L., Hua, X., Fitzpatrick, T. G., & Greenhill, S. J. (2015). Rate of language evolution is affected by population size. *PNAS* 112, 2097–2102.
 - Drummond, A. J., Ho, S. Y. W., Phillips, M. J., & Rambaut, A. (2006). Relaxed phylogenetics and dating with confidence. *PLoS Biology* 4, e88.
 - Greenhill, S. J., et al. (2017). Evolutionary dynamics of language systems. *PNAS* 114, E8822–E8829.
+- Moran, S., & McCloy, D. (eds.) (2019). *PHOIBLE 2.0*. Jena: Max Planck Institute for the Science of Human History. https://phoible.org
 - Haspelmath, M., & Tadmor, U. (eds.) (2009). *Loanwords in the World's Languages*. De Gruyter.
 - Lepage, T., Bryant, D., Philippe, H., & Lartillot, N. (2007). A general comparison of relaxed molecular clock models. *Molecular Biology and Evolution* 24, 2669–2680.
 - Pagel, M., Atkinson, Q. D., & Meade, A. (2007). Frequency of word-use predicts rates of lexical evolution throughout Indo-European history. *Nature* 449, 717–720.

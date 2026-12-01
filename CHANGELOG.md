@@ -4,6 +4,12 @@ All notable changes to Panini, newest first. Dates are when the change was pushe
 
 ## 2026-11-30
 
+### Sound inventories drift like real ones
+- **Whole sounds shift.** A new change type moves one sound a step, usually in every word: s > ʃ, u > y, w > v, a > æ. It's the largest group of Index Diachronica rules the catalog had lacked (1,028 rules), so it's now the commonest type in the data-driven profiles.
+- **Leftover sounds merge away.** A sound that survives in only a handful of words (under 0.5% of all sounds) merges into its nearest common neighbour, with a 10% chance per century. Before, these leftovers piled up and inventories kept growing.
+- **A pull away from rare sounds.** Sound changes that bring in a sound few of the world's languages have (under 3% in PHOIBLE, CC BY 4.0) are less likely to take hold. Over 5,000 years this keeps inventories from drifting into rare systems, such as a row of nasal vowels.
+- **Checked against real histories.** `tools/inventory-drift.js` compares eight real ancestor–descendant pairs (Latin > Romance, Old English > English …) with simulations over the same spans. The share of the ancestor's sounds kept went from 0.76 to 0.65 (real: 0.65), and the average inventory from 43.6 to 37.3 sounds (real: 38.5).
+
 ### Starting languages
 - **Pick any of 151 starting languages** from a searchable list with fuzzy matching (Fuse.js), so you can ask how English, Japanese or Tamil might sound 2,000 years from now.
   - "An invented language" makes one up.
