@@ -713,7 +713,7 @@ const DEFAULTS = {
   spread: 1,                                        // 'about' mode: 1 = the natural birth-death spread; smaller = tighter around N
   rho: 0,                                           // how much a daughter's rates inherit from its parent (0 = uncorrelated)
   splitSpread: 0.5,                                 // spread of fresh rate draws when theta = 0 (pure Brownian motion)
-  soundRate: 1.5, lexRate: 0.01, irregularity: 0.03, // rates for a lineage whose clock sits at the mean
+  soundRate: 1.5, lexRate: 0.01, irregularity: 0.03, // rates for a lineage whose clock sits at the mean (soundRate: hand-written changes per century, used only with the table off)
   typicality: 0.5,                                  // pull away from sounds rare in the world's languages (PHOIBLE; 0 = off, see previewRule)
   statePull: 4,                                     // strength β of the pull toward real languages' profile (0 = off; fitted, MEASURED.md section 10)
   table: 'synthetic', tableScale: 0.13,               // measured change table: a family, 'synthetic[:base]' (an invented family pattern, MEASURED.md section 12) or 'off' (the hand-written catalog only); fitted pace (docs/MEASURED.md)

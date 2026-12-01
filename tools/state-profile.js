@@ -1,5 +1,5 @@
 // What does a human language look like as a state? A profile of real languages' word forms and
-// sounds, and a test of whether it tells real languages from Panini's degenerate long runs.
+// sounds, and a test of whether it tells real languages from the degenerate long runs Panini produced before the pull (docs/MEASURED.md section 9).
 //
 // Features, on the core vocabulary (D.BASE_MEANINGS, about 150 meanings), the same for real and
 // simulated languages (FEATURES below). Each is transformed to a roughly symmetric scale (log for

@@ -337,7 +337,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
         <label>Extinctions per century μ <input type="number" id="mu" min="0" max="1" step="0.01" value="0.03"></label>
         <label>Chance of a burst after a split <input type="number" id="burstProb" min="0" max="1" step="0.01" value="0.03"></label>
         <h4>Rates</h4>
-        <label>Sound changes per century <input type="number" id="soundRate" min="0" max="8" step="0.1" value="1.5"></label>
+        <label id="soundRateRow" hidden>Sound changes per century <input type="number" id="soundRate" min="0" max="8" step="0.1" value="1.5"></label>
         <label>Word replacement per century <input type="number" id="lexRate" min="0" max="0.1" step="0.002" value="0.01"></label>
         <label>Words that escape a change <input type="number" id="irregularity" min="0" max="0.3" step="0.01" value="0.03"></label>
         <label>Rate drift σ <input type="number" id="sigma" min="0" max="1" step="0.01" value="0.1"></label>
@@ -754,7 +754,11 @@ details.more summary { cursor: pointer; font-weight: 600; }
     const extra = ['synthetic', ...(Sim.TABLE_FAMILIES.includes('Indo-European') ? ['synthetic:Indo-European', 'Indo-European'] : []), 'all', 'off'];
     $('profile').innerHTML = `<option value="auto">Auto (${esc(TABLE_NAMES[autoTable()] || autoTable())})</option>` + fams.map(f => `<option value="${esc(f)}">${esc(TABLE_NAMES[f] || f)}</option>`).join('') + extra.map(f => `<option value="${esc(f)}">${esc(TABLE_NAMES[f])}</option>`).join('');
     $('profile').value = [...$('profile').options].some(o => o.value === keep) ? keep : 'auto';
+    rateRowUI();
   }
+  // the hand-written changes' own rate only counts when the measured table is off (MODELS.md section 3.3)
+  const rateRowUI = () => { $('soundRateRow').hidden = $('profile').value !== 'off'; };
+  $('profile').addEventListener('change', rateRowUI);
   const strictVal = () => Math.round(Math.pow(10, +$('strict').value));
   const strictUI = () => { const v = +$('strict').value; $('strictOut').textContent = v >= 3.2 ? 'very closely' : v >= 2.4 ? 'closely' : v >= 1.7 ? 'loosely' : 'very loosely'; };
   $('strict').addEventListener('input', strictUI); strictUI();

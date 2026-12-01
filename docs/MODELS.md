@@ -29,6 +29,7 @@ Every word is a sequence of **segments**, and each segment is a bundle of featur
 - **Consonants:** place (11 values, bilabial to glottal), manner (stop, affricate, fricative, lateral fricative, nasal, trill, tap, lateral, approximant), voicing, and secondary features: aspiration, labialization ʷ, palatalization ʲ, and syllabicity (r̩ l̩ m̩ n̩).
 - **Vowels:** height (4 levels), backness (front, central, back), rounding, length, nasality.
 - **Stress:** a flag on one syllable nucleus.
+- **Not represented:** tone, airstream mechanisms (ejectives, implosives, clicks), phonation types (breathy, creaky voice), pharyngealization and velarization. This is a simplification of the feature system, not a claim that they don't matter: starting languages lose them on import (section 9), the measured pairs are read without them, and changes involving them, such as tonogenesis, can't happen. Adding them is on the roadmap.
 
 **Rendering.** After any change, segments are written back out as IPA from their features. If no single IPA letter matches a feature combination, the renderer adds diacritics, or falls back to the nearest place of articulation.
 
@@ -156,7 +157,7 @@ How alike the languages *sound* (the overlap of their sound frequencies) already
 
 Over long runs inventories drift toward systems the world's languages rarely have. After 5,000 years from five starting languages, the mean PHOIBLE share of an inventory's sounds fell to 0.39, and nasal vowels such as ə̃ and ɑ̃ were the commonest rare sounds.
 
-- **The data.** `tools/import-phoible.js` reads PHOIBLE 2.0 (2,176 languages, one inventory each) and records, for each sound Panini can represent, the share of languages that have it: i 99%, m 96%, k 93%, t͡ʃ 39%, ə̃ 2.6%. Tones, ejectives, implosives, clicks and diphthongs are skipped.
+- **The data.** `tools/import-phoible.js` reads PHOIBLE 2.0 (2,176 languages, one inventory each) and records, for each sound Panini can represent, the share of languages that have it: i 99%, m 96%, k 93%, t͡ʃ 39%, ə̃ 2.6%. Tones, ejectives, implosives, clicks and diphthongs are skipped, since Panini has no features for them (section 2).
 - **The pull.** When a rule is previewed, Panini works out which sounds it brings into the inventory and which it removes completely. Each sound's *rarity* is `min(0, ln(share / 0.03))`: zero for a sound at least 3% of languages have, negative below. The rule's score is the rarity of what it adds minus the rarity of what it removes, and its acceptance (section 3.4) is multiplied by `min(1, e^(0.5 · score))`. So a change that brings in a sound 1% of languages have is accepted about 58% as often; one that removes such a sound is unaffected.
 - `sound-shift` also weights its possible results by their share, and `marginal-merger` prefers common targets.
 - **Why a reference point.** Scoring by plain log-odds penalized every sound under 50%, which is most sounds. Inventories shrank to about 29 sounds and almost stopped gaining new ones. With the reference point only genuinely rare sounds pay.
@@ -172,7 +173,7 @@ There are about 1,030 meanings:
 - **The hand-made core list** of about 150. Word-by-word input walks through these.
 - **About 885 more** from the NorthEuraLex concept list (section 9).
 
-About 150 meanings are grouped into fields. Each has a **stability** `s` between 0 and 1 and a **borrowability** `b`. These are rough approximations of the stability ordering in Swadesh-list studies (Pagel et al. 2007) and of World Loanword Database borrowability by field (Haspelmath & Tadmor 2009). They are *approximations*, not the published numbers.
+Every meaning belongs to a **field**, and each field has a **stability** `s` between 0 and 1 and a **borrowability** `b`. These are rough approximations of the stability ordering in Swadesh-list studies (Pagel et al. 2007) and of World Loanword Database borrowability by field (Haspelmath & Tadmor 2009). They are *approximations*, not the published numbers.
 
 | Field | Stability | Borrowability |
 |---|---|---|
@@ -188,7 +189,7 @@ About 150 meanings are grouped into fields. Each has a **stability** `s` between
 | society, belief | 0.45 | 0.40 |
 | trade, technology, institutions | 0.30 | 0.75 |
 
-Some individual meanings override their field's value.
+The table shows the original eleven fields; section 9 adds four more (mind, abstract, time, function). Some individual meanings override their field's stability (never its borrowability).
 
 ### 4.2 Replacement probability
 
@@ -196,7 +197,7 @@ Per word, per century:
 
 `p = lexRate × e^(x_lex) × (1.7 − 1.6 s)`
 
-- `lexRate` defaults to 0.01.
+- `lexRate` defaults to 0.01 (*heuristic*). The factor `1.7 − 1.6 s` makes the least stable field (0.30) about 7 times as likely to be replaced as the most stable (0.95). Pagel et al. (2007) report a much wider spread across meanings, about a hundredfold, so this compresses it.
 - `p` is ×2.5 if the word has become identical to another word. The boost value comes from `conlang`. The idea is that homophony creates pressure to replace one of the words.
 - During contact, `I × b × 0.22` is added (×0.35 during language shift), where `I` is the contact intensity.
 - A word replaced in the last 3 centuries is not replaced again.
@@ -213,7 +214,7 @@ One source is chosen by weight:
 | Derivation | 1.1, for body, animal, nature, kin, material and quality words | the old word plus the language's diminutive suffix, like Latin *auris* → *auricula*, which became French *oreille* |
 | New coinage | 0.2 | a new word fitting the language's word shapes |
 
-The diminutive suffix is made the first time a language needs one, from common consonants and vowels in its inventory. It is kept in the lexicon ("~DIM"), so sound change wears it down like any word. With probability 0.003 per century a new one replaces it, as Latin -ulus gave way to -ittus (*heuristic*). A shift or a re-borrowing that would leave the word unchanged is skipped.
+The diminutive suffix is made the first time a language needs one, from common consonants and vowels in its inventory. It is kept in the lexicon ("~DIM"), so sound change wears it down like any word. With probability 0.003 per century a new one replaces it, as Latin -ulus gave way to -ittus (*heuristic*). A meaning shift that would leave the word unchanged is skipped, and so is re-borrowing a word from the same contact language within 6 centuries of the last loan.
 
 ### 4.4 Your own meanings
 
@@ -299,7 +300,7 @@ Each lineage has four log-rate multipliers:
 
 | Clock | What it scales |
 |---|---|
-| `x_sound` | sound changes per century |
+| `x_sound` | the pace of sound change (with the table, it scales every cell's hazard) |
 | `x_lex` | word replacement |
 | `x_irr` | irregularity |
 | `x_borrow` | receptiveness to contact |
@@ -446,7 +447,7 @@ The emergent result: as endings erode and fall away, languages lean on word orde
 
 - **Constant λ and μ.** Real diversification comes in pulses tied to geography and expansions, as in Bantu and Austronesian. Languages die out through speakers switching to another language, not at random. A planned map simulator could drive splits and contact instead.
 - **Instant splits.** Real languages separate gradually through dialect continua and keep influencing each other afterwards (the wave model). Panini's families are perfectly tree-like, which real families never are.
-- **Discrete sound changes.** Real sound change spreads gradually through communities. Panini treats it as discrete, instant, mostly regular events, and the count of "changes per century" depends on how changes are individuated.
+- **Discrete sound changes.** Real sound change spreads gradually through communities. Panini treats it as discrete, instant, mostly regular events. With the table, how often each sound changes is measured, but how cells group into one rule (reach, voicing partner) is chosen, and partial spread through the vocabulary (penetrance) isn't modelled yet.
 - **Shallow grammar.** Word order and markers change, but there are no paradigms, agreement or analogy, and affixes don't fuse with the words they attach to (section 10).
 - **Bias toward Indo-European.** Of the 35 measured families, 21 are Indo-European and most of the rest are from northern Eurasia; the hand-written change types and Index Diachronica's counts lean the same way.
 - **Partly calibrated numbers.** Sound change is measured and fitted (MEASURED.md), and the leftover-merger rate (section 3.5) was set against real pairs. Splitting, word replacement, contact and grammar change are still heuristic. Use Panini for intuition and generating examples, not for inferring anything about real languages.

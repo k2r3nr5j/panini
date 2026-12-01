@@ -88,7 +88,7 @@ For each family and each cell (sound, context):
 - **Macro-families.** Indo-European, the one macro-family with several measured branches, gets a table of its own: the plain mean over its 21 families, shrunk toward all families like a family. It is the base for invented Indo-European patterns (section 12).
 - **Pruning.** Cells with fewer than 5 opportunities are dropped, outcomes under 5% of a cell's changes, and all but a cell's 6 likeliest outcomes (*chosen*, to keep the file small and drop alignment noise).
 
-Saturation: on long edges (Latin's 19 centuries) a sound that changed twice counts once, so long-edge hazards are underestimates. No correction is applied yet.
+**Saturation** (no correction yet). The hazard −ln(share unchanged)/t is right for "changed at least once", even if a sound changed several times. What long edges get wrong is different: a sound that changed and changed back (A > B > A) counts as unchanged, so the hazard is too low; a chain (A > B > C) is recorded as one direct change, so the outcomes are wrong; the 3% floor caps the fastest cells; and a sound's context can itself change over the span. The accurate treatment is a continuous-time Markov chain fitted on all edges at once, as in phylogenetic substitution models (ROADMAP, "Also noted"). The pace fit (section 6) absorbs part of the bias on average, not cell by cell.
 
 ## 5. Drawing changes in the simulator (`src/tablechange.js`, `soundChangeStep` in `engine.js`)
 
@@ -222,7 +222,7 @@ Third round, the new families: Proto-Ryukyuan 4.0 (2.9–6.0, 11 sisters), Proto
 
 ## 9. What a human language looks like (`tools/state-profile.js`)
 
-The target for the Metropolis–Hastings step (ROADMAP, long forecasts): a profile of real languages as *states*, and a test that it tells real languages from degenerate ones.
+The target for the Metropolis-style step (section 10): a profile of real languages as *states*, and a test that it tells real languages from the degenerate long runs Panini produced before that step existed.
 
 **Features**, on the core vocabulary (about 150 meanings), computed the same way for real and simulated languages: word length (mean, log) and its spread; share of words sounding exactly like another; share of words with three identical sounds in a row; share of the commonest sound; evenness of sound use (normalized entropy); share of vowels among sounds; vowel qualities over 2% of vowels; consonants over 1% of consonants; share of vowel-final words; mean consonant-cluster length; PHOIBLE typicality of the sounds used. Shares on a logit scale, counts and lengths on a log scale.
 
@@ -238,7 +238,7 @@ The target for the Metropolis–Hastings step (ROADMAP, long forecasts): a profi
 | 140 centuries from English, table | 4 | 5.7 | 100% | 100% |
 | 140 centuries from Japanese and Finnish, table | 29 | 6.7 | 100% | 100% |
 
-- The profile separates degenerate long runs from real languages: every one is outside the real 95th percentile.
+- The profile separates the degenerate long runs of the time (before the pull) from real languages: every one is outside the real 95th percentile. With the pull, long runs stay inside the real range except for homophony (section 10).
 - But simulated languages leave the human range already within 10–20 centuries, mostly through homophones and the share of vowel-final words. In table mode, table rules skip the homophone brake (section 5), so measured mergers pile up homophones.
 - This is the profile's evidence, not proof: 12 features, separately transformed and treated as jointly normal, and real languages that are mostly Eurasian (NorthEuraLex). Combinations typology knows (implicational universals) are captured only as correlations.
 - In the same round, degemination returned to the hand-written leftovers (section 5): the table's contexts are classes, so it can't see the same sound twice in a row, and runs like *ttt* appeared within a few centuries. The leftover share becomes 7.2% (558 of 7,758 Index Diachronica rules). After this, 10-century runs beyond the 99th percentile fell from 28% to 14%.
