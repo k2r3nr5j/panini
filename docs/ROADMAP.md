@@ -72,6 +72,13 @@ Also done: PIE grown to 346 words from Wiktionary, keep evolving a finished fami
 
    This also tests the "still sounds like its ancestor" problem directly.
 
+**Pilot (2026-11-30): Old English > Middle English > English.** `tools/extract-pairs.js`, `tools/pairs-ipa.mjs` and `tools/measure-changes.js`, with Panini's own feature-distance aligner instead of LingPy. 2,526 and 6,402 pairs with IPA on both sides.
+- It recovers the known history unaided: unstressed vowels reducing to ə, x > h, voicing of f s θ between vowels, the Great Vowel Shift, the FOOT–STRUT split, loss of r before consonants.
+- **Rate:** 26 and 32 rules (grouped the way Panini cuts its rules) over 5 and 6 centuries. Run on Panini's own output, where the true rules are known, the method counts about 1.4 rules per true one, so the corrected rate is roughly 3.5–4 rules per century, against Panini's default of 1.5. English in this period was fast, and real transcription noise inflates the count further, so this is an upper bound until other families are measured.
+- **Words changed per step:** 95% and 97% in the real pairs, against 71% and 83% in Panini over the same spans. That fits the observation that Panini's descendants stay recognizable too long.
+- **Irregularity:** 21–26% of sounds don't follow their environment's main outcome. On Panini's output the method reports 8–11% where the truth is 3%, so most of the real figure is noise from transcription and alignment, not irregularity.
+- *Next:* more edges (Latin > Romance, Old Norse > Scandinavian), Middle English spelling rules for entries without IPA, then fitting rates and profiles.
+
 *Licenses:* Wiktionary-derived pairs and counts are CC BY-SA 4.0, and ACD/ABVD are CC-BY. Keep them in separate data files, as with `changedata.js`.
 *Tools:* LingPy and LingRex (MIT) for alignment and correspondence patterns, run offline in `tools/`.
 *Effort:* large. Steps 1–2 (extraction and IPA) are most of the work; steps 3–7 are a pipeline of a few hundred lines; step 8 reuses the simulator.
