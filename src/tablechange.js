@@ -81,15 +81,17 @@ function cell(fam, a, ctx) {
 // ---------- synthetic family templates (docs/MEASURED.md section 12) ----------
 // An invented or unmeasured language gets a family pattern of its own, drawn around a base (the
 // Indo-European table for an Indo-European language, else all families) with the spread measured
-// between real families (tools/synthetic.js): in each cell, hazard h_base · e^(μ + σz), z normal,
+// between real families (tools/synthetic.js): in each cell, hazard h_base · e^(μ + σz), z normal (times the
+// family's pace e^p, p ~ N(0, τ), which the engine applies through the root's sound clock),
 // and outcomes Dirichlet(α · mean), the mean being the base's outcome shares (1 − ν) plus, with share
 // ν, what the same sound becomes in its other contexts (outcomes a family takes that the base
 // doesn't have in that cell). Name: 'synthetic' or 'synthetic:<base>', then '#<seed>'; a cell is
 // drawn from the seed and the cell's key, so it is the same wherever and whenever it is asked for:
 // every language of a run shares one pattern (a family flavour), and a continued run keeps it.
+// tau: the spread of a family's overall pace, drawn once per run as the root's sound clock (engine.js)
 const SYNTH = {
-  all: { mu: -0.82, sigma: 1.2, alpha: 1.25, novelty: 0.17 },              // families around all families (fitted)
-  'Indo-European': { mu: -0.44, sigma: 1.22, alpha: 1.05, novelty: 0.198 }, // Indo-European families around Indo-European
+  all: { mu: -0.6, sigma: 1.2, tau: 0.57, alpha: 1.25, novelty: 0.17 },              // families around all families (σ, τ fitted; μ calibrated, MEASURED.md section 12)
+  'Indo-European': { mu: -0.61, sigma: 1.2, tau: 0.57, alpha: 1.05, novelty: 0.198 }, // Indo-European families around Indo-European (fitted)
 };
 const SYNTH_MIN_SHARE = 0.01; // outcomes drawn below this share are dropped (chosen: keeps cells small)
 function hash32(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }

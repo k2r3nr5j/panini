@@ -185,6 +185,8 @@ function sisterAlpha() {
 }
 if (args.includes('--gh')) { const E = f => GH.x.reduce((s, x, i) => s + GH.w[i] * f(x), 0); console.log('GH check: E[z²]', E(z => z * z).toFixed(6), 'E[z⁴]', E(z => z ** 4).toFixed(6), 'E[e^z]', E(Math.exp).toFixed(6), 'vs', Math.exp(0.5).toFixed(6)); process.exit(0); }
 const S = { all: spreads('all'), ie: spreads('Indo-European'), sisters: sisterAlpha() };
+// --params '{"all":{"mu":-0.98,"tau":0.57},...}' overrides fitted values for the plausibility test (to compare choices)
+if (args.includes('--params')) { const P = JSON.parse(args[args.indexOf('--params') + 1]); for (const [k, v] of Object.entries(P)) Object.assign(S[k === 'Indo-European' ? 'ie' : k], v); console.log('plausibility with overrides:', JSON.stringify(P)); }
 console.log('spread of families around a base built without their branch');
 for (const [n, s] of [['all families', S.all], ['Indo-European around Indo-European', S.ie]])
   console.log(`  ${n.padEnd(36)} hazard e^(μ+p+σz): μ ${s.mu}, σ ${s.sigma}, family pace τ ${s.tau} (marginal likelihood; by moments on per-family estimates ${s.tauMoments}, raw ${s.paceSdRaw}, noise ${s.paceNoise}; without a pace term μ ${s.withoutPace.mu.toFixed(2)}, σ ${s.withoutPace.sigma.toFixed(2)}; ${s.families} families, ${s.cells} cells; moments: κ ${s.kappa.toFixed(2)}, sd of log ratio ${s.sdLogRatio.toFixed(2)}, median ${s.medianLogRatio.toFixed(2)}, ${s.cellsH} cells)  outcomes α ${s.alpha.toFixed(2)}  novel outcomes ${(100 * s.novelty).toFixed(1)}% of changes`);

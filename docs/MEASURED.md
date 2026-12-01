@@ -301,42 +301,50 @@ Four templates, none containing the scored daughter: **own** (its sisters), **re
 **Why.** A language with no measured family (an invented one, or Albanian, Basque, Swahili …) used the averaged "all families" table. But section 11 showed that families have a flavour, and section 8 that an averaged table is no better than the hand-written rules on an unmeasured branch. An average is not a family: it gives every sound every family's outcomes at once. A synthetic template gives such a language a family pattern of its own, drawn around a base with the spread real families show around it. The base is the Indo-European table (section 4) for an Indo-European language, else all families.
 
 **The model.** In each cell (sound, context), a synthetic family has
-- **hazard** h = h_base · e^(μ + σz), z standard normal;
+- **hazard** h = h_base · e^(μ + p + σz), z standard normal, one per cell, and p the family's **pace**, one per family, p ~ N(0, τ²). The engine draws p once per run as the root's sound clock, which every language of the family inherits (section 13);
 - **outcomes** drawn from a Dirichlet distribution with concentration α around a mean that is the base's outcome shares × (1 − ν), plus **novel outcomes** × ν: what the same sound becomes in its *other* contexts in the base, shared by their mean share. Outcomes drawn below 1% are dropped (*chosen*).
 
 A cell is drawn from the run's seed and the cell's key, so it is the same wherever and whenever it is asked for: every language in a run shares one pattern (the family flavour), and a continued run keeps it. Sisters then differ through the simulator's own randomness: which cells fire, when, and how far they reach.
 
 **Fitting the spreads** (`node tools/synthetic.js`). Each measured family (an ancestor's table) is compared with a base built from every family outside its *branch*, which is exactly the position of a family nobody measured.
 
-| | μ | σ | α | ν |
-|---|---|---|---|---|
-| families around all families | −0.82 | 1.20 | 1.25 | 0.17 |
-| Indo-European families around Indo-European | −0.44 | 1.22 | 1.05 | 0.20 |
+| | μ | σ | τ | α | ν |
+|---|---|---|---|---|---|
+| families around all families | −0.60 (calibrated) | 1.20 | 0.57 | 1.25 | 0.17 |
+| Indo-European families around Indo-European | −0.61 | 1.20 | 0.57 | 1.05 | 0.20 |
 
-- **μ, σ (fitted, maximum likelihood).** One z per family and cell. The family's pooled count of unchanged words is binomial with P = e^(−h·t) at the family's mean span, and the likelihood is integrated over z (24-node Gauss–Hermite quadrature, checked: E[z²] = 1, E[z⁴] = 3, E[e^z] = e^0.5). μ and σ come from a grid search (5,515 cells; 3,862 for Indo-European). A typical family runs at e^−0.82 ≈ 0.44 of the base's hazard, scattered by a factor of about e^1.2 ≈ 3.3. The base is a mean of hazards, pulled up by the fast families. *First tried and rejected:* a Gamma(κ) multiplier with mean 1, κ by moments (0.24). The moments are dominated by cells where a slow base meets a fast family, so κ came out tiny: most synthetic cells almost never changed, and synthetic daughters kept 19% (Indo-European 36%) more sounds unchanged than real ones.
+- **μ, σ, τ (fitted, maximum likelihood), with the family pace added on 2026-12-01.** Pace and flavour are separated here: τ is the spread of a family's overall pace once each cell's own scatter (σ) is allowed for, so it doesn't suffer from the flavour leak of section 13. The family pace is integrated out (Gauss–Hermite over p, outside the per-cell integral), and μ, σ and τ are fitted jointly by marginal likelihood. Estimating each family's pace first and taking their variance gave τ = 0.91 (0.73 for Indo-European), which is too large because those estimates are noisy; the marginal likelihood gives 0.57 at both levels.
+- **μ for all families is calibrated, not fitted.** With the pace in, the jointly fitted μ (−1.37) leaves synthetic daughters keeping 15.5% (9–20%) more sounds unchanged than real ones in the plausibility test below. μ = −0.98, which keeps the average log-hazard of the fit without a pace term, still leaves 9%. So μ is set to −0.60, where the shares match (+1%, −6 to +6). The likeliest cause is weighting: the fit counts each family once, but the plausibility test counts daughters, and families with many daughters (Sanskrit, Proto-Japonic, Proto-Slavic) are among the faster ones. For Indo-European the fitted μ (−0.61) already passes (+6%, −2 to +9). Not yet resolved.
+- *Before the pace term:* one z per family and cell, The family's pooled count of unchanged words is binomial with P = e^(−h·t) at the family's mean span, and the likelihood is integrated over z (24-node Gauss–Hermite quadrature, checked: E[z²] = 1, E[z⁴] = 3, E[e^z] = e^0.5). μ and σ came from a grid search (5,515 cells; 3,862 for Indo-European): μ −0.82, σ 1.20 (Indo-European −0.44, 1.22). The cell scatter σ is unchanged with the pace term. The base is a mean of hazards, pulled up by the fast families. *First tried and rejected:* a Gamma(κ) multiplier with mean 1, κ by moments (0.24). The moments are dominated by cells where a slow base meets a fast family, so κ came out tiny: most synthetic cells almost never changed, and synthetic daughters kept 19% (Indo-European 36%) more sounds unchanged than real ones.
 - **α (fitted, method of moments).** The scatter of a family's outcome shares among changes around the base's, after subtracting the multinomial sampling variance (as in section 8). It is loose: a family usually favours one or two outcomes per cell, and which ones varies.
 - **ν (measured).** The share of a family's changes going to outcomes the base never shows in that cell. 61% of these are outcomes the same sound takes in its other contexts (hence the pool), 34% appear elsewhere in the base, and the rest nowhere. They carry 26% of real daughters' log-likelihood under the base, so leaving them out made synthetic families far too close to the base.
 
 **Plausibility test** (likelihood). Is a synthetic family as different from the base as a real family, and no more? Each real daughter (140 in 15 branches) is scored by the base: mean log-likelihood per opportunity, as in section 11. Then daughters with the same cells, opportunities and span are generated (a family drawn around the base, a daughter drawn around its family with Dirichlet α_sis = 1.21, the pooled spread of sisters around their family, then multinomial counts) and scored the same way, 20 draws each. Means with 95% intervals by a bootstrap over branches:
 
+With the family pace (2026-12-01; all families at μ = −0.60, Indo-European at the fitted values):
+
 | | all families | Indo-European |
 |---|---|---|
 | real daughters | −2.39 (−2.50 to −2.20) | −2.37 (−2.52 to −2.10) |
-| no family layer (daughters straight around the base) − real | +0.58 (0.37 to 0.75) | +0.77 (0.40 to 1.00) |
-| **synthetic − real** | **+0.22 (−0.01 to 0.41)** | **+0.16 (−0.23 to 0.43)** |
-| … from unchanged counts | −0.10 (−0.19 to 0.05) | −0.05 (−0.09 to 0.08) |
-| … from changed counts, per change | +0.22 (−0.06 to 0.47) | +0.23 (−0.20 to 0.57) |
-| share unchanged, synthetic − real | +0.06 (−0.01 to 0.11) | +0.03 (−0.05 to 0.06) |
-| novel share of changes, synthetic − real | +0.00 (−0.03 to 0.03) | +0.01 (−0.04 to 0.06) |
-| calibration: real sisters' template as the family − real | −0.09 (−0.11 to −0.05) | −0.08 (−0.12 to −0.03) |
+| no family layer (daughters straight around the base) − real | +0.58 (0.37 to 0.76) | +0.76 (0.37 to 0.99) |
+| **synthetic − real** | **+0.14 (−0.08 to 0.33)** | **+0.22 (−0.17 to 0.48)** |
+| … from unchanged counts | −0.03 (−0.12 to 0.12) | −0.12 (−0.17 to 0.02) |
+| … from changed counts, per change | +0.20 (−0.08 to 0.46) | +0.26 (−0.21 to 0.61) |
+| share unchanged, synthetic − real | +0.01 (−0.06 to 0.06) | +0.06 (−0.02 to 0.09) |
+| novel share of changes, synthetic − real | +0.00 (−0.03 to 0.03) | +0.00 (−0.04 to 0.06) |
+| calibration: real sisters' template as the family − real | −0.08 (−0.11 to −0.05) | −0.09 (−0.12 to −0.05) |
+
+Before the pace term (2026-11-30), synthetic − real was +0.22 (−0.01 to 0.41) for all families and +0.16 (−0.23 to 0.43) for Indo-European, with synthetic daughters keeping 6% and 3% more sounds unchanged than real ones.
 
 - The **calibration** row checks the daughter layer: with a daughter's real sisters as its family, generated daughters sit as far from the base as the real one (slightly further). So the synthetic − real row tests the family layer alone.
 - Without a family layer, generated languages are much too close to the base. Synthetic families close about two thirds of that gap, and what is left is not distinguishable from zero at 95%. They are still a little too close, mostly in which outcomes they take (+0.22 per change). The likeliest cause is the 34% of novel outcomes from outside the same sound's other contexts, which a synthetic family draws from the wrong pool, so they are less spread out than real ones.
-- *Caveat:* μ and σ are fitted to the same families' unchanged counts that the plausibility test scores. The unchanged-count rows are therefore a fit check, not an independent test. The changed-count rows are not fitted.
+- *Caveat:* μ, σ and τ are fitted to the same families' unchanged counts that the plausibility test scores, and the all-families μ is calibrated on this very test. The unchanged-count rows are therefore a fit check, not an independent test. The changed-count rows are not fitted.
 
-**In the simulator.** Long runs (`tools/degeneracy.js`, 140 centuries from English, 26 languages) are more human-like with a synthetic pattern than with the averaged table: homophony 16% against 28% (real languages 0–12%), the commonest sound's share 15% against 18% (real 14%), mean word length 4.0 against 3.8 (real 4.6), vowel qualities 9.4 against 8.0 (real 4–10). Hand-written catalog: 54%, 30%, 3.4, 4.5.
+**In the simulator** (before the pace term; rerun below). Long runs (`tools/degeneracy.js`, 140 centuries from English, 26 languages) are more human-like with a synthetic pattern than with the averaged table: homophony 16% against 28% (real languages 0–12%), the commonest sound's share 15% against 18% (real 14%), mean word length 4.0 against 3.8 (real 4.6), vowel qualities 9.4 against 8.0 (real 4–10). Hand-written catalog: 54%, 30%, 3.4, 4.5.
 
-**Held out** (`tools/heldout.js --scale 0.13 --seeds 3`, then `tools/bootstrap-tests.js`; 25 groups in 13 branches, branch bootstrap). This is the current engine (pace 0.13, the pull of section 10 on), so all four models were rerun. The synthetic pattern is drawn around a table built without the group's branch, one pattern per seed:
+**Long runs with the family pace and the new clocks** (2026-12-01, same test): invented pattern homophony 11.6%, commonest sound 13%, word length 4.3, vowel qualities 9.3, triple runs 0%: all inside the real range. Averaged table 27.4%, 17%, 3.8, 7.1; hand-written catalog 33.0%, 35%, 5.0, 3.8 (runs of three identical sounds 3.4%).
+
+**Held out** (before the pace term and the clock change; `tools/heldout.js --scale 0.13 --seeds 3`, then `tools/bootstrap-tests.js`; 25 groups in 13 branches, branch bootstrap). This is the current engine (pace 0.13, the pull of section 10 on), so all four models were rerun. The synthetic pattern is drawn around a table built without the group's branch, one pattern per seed:
 
 | | overall error | gap in share unchanged | outcome overlap |
 |---|---|---|---|
