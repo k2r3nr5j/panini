@@ -6,8 +6,7 @@
 // 2009): basic vocabulary is rarely borrowed; cultural, religious and trade words often are.
 // The numbers are rough approximations chosen for plausible behaviour, not measurements.
 //
-// The pathway idea and the homophony boost come from the MIT-licensed `conlang` package
-// (https://pypi.org/project/conlang/); the pathway list here is longer.
+// Meaning-shift pathways come from the Database of Semantic Shifts (src/semshiftdata.js).
 
 const FIELDS = {
   grammar:   { stab: 0.95, borrow: 0.04, label: 'Pronouns and function words' },

@@ -543,6 +543,10 @@ function adaptLoan(donorForm, L, rng, keepForeign) {
   return { form: out, foreign };
 }
 
+// A word that sounds exactly like another is replaced this many times as fast: measured on 23 attested
+// ancestors in IE-CoR and their descendants, 1.75 (95% 0.48–5.63; tools/homophone-replacement.js,
+// docs/MEASURED.md section 14). Few homophones, so a wide interval.
+const HOMOPHONE_FACTOR = 1.75;
 function lexicalStep(L, gen, rng, opts, contact) {
   const events = [];
   const homo = new Map();
@@ -606,7 +610,7 @@ function lexicalStep(L, gen, rng, opts, contact) {
     let r = opts.lexRate * (1.7 - 1.6 * e.stab);
     const k = key(e.form);
     const others = (homo.get(k) || []).filter(g => g !== e.gloss);
-    if (others.length) r *= 2.5;
+    if (others.length) r *= HOMOPHONE_FACTOR;
     if (donor && donor.entries.has(e.gloss)) r += I * e.borrow * 0.22 * loanScale;
     const last = e.history[e.history.length - 1];
     if (last.replaced && gen - last.gen < 3) continue; // a fresh word is not replaced again right away

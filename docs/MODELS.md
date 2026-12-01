@@ -198,7 +198,7 @@ Per word, per century:
 `p = lexRate × e^(x_lex) × (1.7 − 1.6 s)`
 
 - `lexRate` defaults to 0.01 (*heuristic*). The factor `1.7 − 1.6 s` makes the least stable field (0.30) about 7 times as likely to be replaced as the most stable (0.95). Pagel et al. (2007) report a much wider spread across meanings, about a hundredfold, so this compresses it.
-- `p` is ×2.5 if the word has become identical to another word. The boost value comes from `conlang`. The idea is that homophony creates pressure to replace one of the words.
+- `p` is ×1.75 if the word has become identical to another word: homophony creates pressure to replace one of the words. Measured on IE-CoR: accidental homophones in 23 attested ancestors were replaced 1.75 times as fast as other words in their descendants (95% 0.48–5.63, so the evidence is weak; MEASURED.md section 14). Until 2026-12-01 it was 2.5, taken from the `conlang` package.
 - During contact, `I × b × 0.22` is added (×0.35 during language shift), where `I` is the contact intensity.
 - A word replaced in the last 3 centuries is not replaced again.
 
@@ -209,7 +209,7 @@ One source is chosen by weight:
 | Source | Weight | What happens |
 |---|---|---|
 | Borrowing | `I × b × 8` (×0.35 during language shift) | the contact language's word, adapted (section 5) |
-| Meaning shift | 1.2, if a pathway exists | another word extends to this meaning, along about 40 attested pathways (see → know, head → king, sleep → die …) |
+| Meaning shift | 1.2, if a pathway exists | another word extends to this meaning, along a pathway from the Database of Semantic Shifts (Zalizniak et al. 2024): 289 directed polysemies seen in at least two language families (moon → month, silver → money, see → know, fall → die …). A meaning's pathways are picked in proportion to their families. |
 | Compound | 0.7, if a recipe exists | two existing words joined (eye + water → tear, big + man → king …) |
 | Derivation | 1.1, for body, animal, nature, kin, material and quality words | the old word plus the language's diminutive suffix, like Latin *auris* → *auricula*, which became French *oreille* |
 | New coinage | 0.2 | a new word fitting the language's word shapes |
@@ -327,7 +327,7 @@ Each lineage also has a log weight for each **family of changes** (lenition, pal
 
 ---
 
-## 8. Pronunciation and spelling input (`speech.js`, `synth.js`)
+## 8. Pronunciation and spelling input (`speech.js`)
 
 **Speaking.** Words are spoken by **eSpeak NG** (GPL-3.0), compiled to WebAssembly.
 - eSpeak can't read IPA, so `toEspeak()` converts Panini's sounds into eSpeak's codes for its **French voice**.
@@ -335,7 +335,7 @@ Each lineage also has a log weight for each **family of changes** (lenition, pal
 - The German voice was rejected. It devoices final consonants, and it silently drops the rest of a word at the first code it doesn't know.
 - Labialization, palatalization and aspiration are sent as a following w, j and h.
 - A readback check of 12,219 distinct simulated words found no lost sounds.
-- If eSpeak can't load (for example when the page is opened from disk), a small formant synthesizer in `synth.js` is used instead. It sounds rough.
+- If eSpeak can't load (for example when the page is opened from disk), there is no sound, and the page says how to get it. A rough formant synthesizer used to stand in; it was removed on 2026-12-01.
 
 **Spelling to IPA.** eSpeak reads ordinary spelling in about 15 languages and prints what it would say as IPA, which Panini cleans up:
 - separators and language-switch markers are dropped
@@ -454,4 +454,4 @@ The emergent result: as endings erode and fall away, languages lean on word orde
 - Thorne, J. L., Kishino, H., & Painter, I. S. (1998). Estimating the rate of evolution of the rate of molecular evolution. *Molecular Biology and Evolution* 15, 1647–1657.
 - Metropolis, N., Rosenbluth, A. W., Rosenbluth, M. N., Teller, A. H., & Teller, E. (1953). Equation of state calculations by fast computing machines. *Journal of Chemical Physics* 21, 1087–1092.
 - Wedel, A., Kaplan, A., & Jackson, S. (2013). High functional load inhibits phonological contrast loss. *Cognition* 128, 179–186.
-- `conlang` (MIT), https://pypi.org/project/conlang/: semantic pathways, the homophony boost, and the synthesizer's formant values.
+- Zalizniak, A. A., et al. (2024). *Database of Semantic Shifts*. Moscow: Institute of Linguistics, Russian Academy of Sciences. https://datsemshift.ru. CLDF edition: https://github.com/lexibank/datsemshift (CC BY 4.0).

@@ -19,19 +19,11 @@ This matters for attribution in two ways:
 
 ## 2. Code and data taken from other projects
 
-### 2.1 `conlang` (Python package, v0.1.0, by lordcheetah, MIT license)
-Source: https://pypi.org/project/conlang/. The full license is in [`licenses/conlang-MIT.txt`](../licenses/conlang-MIT.txt), included as MIT requires for substantial portions.
-
-Panini read conlang's source. **No code was copied:** Panini is JavaScript and was written independently. What was taken:
-
-| What | Where in Panini | Taken how |
-|---|---|---|
-| **Formant synthesizer values:** vowel F1 by height and F2 by backness, the rounding adjustment, the F2 "locus" of each place of articulation, stop burst frequencies, aspiration (VOT) length by place, the multi-peak noise spectra for fricatives | `src/synth.js` (only the fallback voice) | **Copied nearly verbatim** from `conlang/speech/phones.py`, translated to Panini's feature names. Identical: the place loci, burst frequencies, aspiration lengths and fricative spectra. Changed: F1 by height (Panini uses 300/420/600/760 Hz on its 4-level scale), F2 of central vowels (1500 instead of 1550 Hz) and the rounding shift. This is the most substantial borrowing in the project. |
-| **"Velar pinch"** (a velar's locus moves toward the neighboring vowel, factor 0.6) and **vowel-colored h** | `src/synth.js` | Idea and factor copied; reimplemented. |
-| **Semantic shift pathways** | `src/data.js`, `PATHWAYS` | conlang lists 9. Panini uses **4 verbatim** (see → know, hear → know, hand → five, mouth → door), **1 adapted** (head → chief became head → king, because Panini has no "chief"), and **1 reversed** (conlang's die → sleep became sleep → die: in Panini, when the word for "die" is replaced, the word for "sleep" can take over, the euphemism direction). conlang's child → fruit, spirit → god and eye → seed were *not* used. **The other ~33 pathways are Panini's own** (section 4). |
-| **Homophony boost of 2.5** | `src/engine.js`, word replacement | The number is copied. **The use differs:** conlang multiplies the chance of a *meaning shift* by it when a sound change has made a word homophonous; Panini multiplies the chance of *replacing* a word by it whenever it is homophonous. |
-| **Core versus borrowable vocabulary** | `src/data.js`, fields | conlang's comments mark its society and artifact fields as the most readily borrowed. Panini took that idea; its own fields and borrowability numbers are its own approximations (section 3). |
-| **Sound-change rule notation** `A > B / env` | `src/changes.js`, logs | Standard notation in sound-change appliers, conlang included. Not specific to conlang (see 5.1). |
+### 2.1 Database of Semantic Shifts (CC BY 4.0)
+Zalizniak, A. A., et al. (2024). *Database of Semantic Shifts*. Moscow: Institute of Linguistics, Russian Academy of Sciences. https://datsemshift.ru. Used in its CLDF edition by J.-M. List: https://github.com/lexibank/datsemshift.
+- **Taken:** directed polysemies (a word for X also meaning Y) with the number of language families that show them, for concepts that match Panini's meanings (`tools/import-datsemshift.js` → `src/semshiftdata.js`, CC BY 4.0 as a result).
+- **Panini's own work:** matching concepts to Panini's meanings (by Concepticon ID, else by name, verbs only to verbs), keeping pathways seen in at least two families, and using them as the meaning-shift route of word replacement, picked in proportion to their families.
+- **Replaced:** the earlier list of 39 pathways, 6 of them from the `conlang` package and 33 Panini's own, unsourced (until 2026-12-01).
 
 ### 2.2 eSpeak NG (GPL-3.0-or-later), via the npm package `espeak-ng` 1.0.2
 Sources: https://github.com/espeak-ng/espeak-ng and https://www.npmjs.com/package/espeak-ng (an Emscripten build by Ian Armour). License: [`licenses/espeak-ng-GPL-3.0.txt`](../licenses/espeak-ng-GPL-3.0.txt). **Because Panini bundles it, Panini as a whole is GPL-3.0.**
@@ -126,7 +118,6 @@ These are **approximations**, not reproductions. None of the values below were c
 ## 4. Panini's own compilations that may look sourced
 
 - **The hand-written sound change catalog** (`src/changes.js`, about 70 types). With the measured table on (the default), it only supplies the 19 types the table can't express, about 7% of changes. The change *types* are textbook historical linguistics: lenition, palatalization, umlaut, laryngeal coloring, rhotacism, Grimm-style spirantization, the satem/centum split and so on, as in standard introductions such as Campbell's *Historical Linguistics*. The examples in the descriptions are well-known textbook cases (Latin *octo* → Italian *otto*, *petra* → Spanish *piedra*). **The catalog was compiled from general knowledge**, not drawn from a database; a few types were added later because Index Diachronica's counts showed them to be common (MODELS.md section 3.1). Its **base weights** ("Panini's original weights") are guesses, not counts; the Index Diachronica profiles (section 2.4b) can replace them.
-- **About 33 of the semantic pathways** (sun → day, cattle/wealth → money, white → silver, path → law …) are Panini's. Several are well attested: Latin *pecus* → *pecunia*, and English *fee* from a word for cattle. Others are only plausible. None were checked against the catalog of semantic shifts (DatSemShift; Zalizniak et al.); **they should be**.
 - **The compound recipes** (eye + water → tear, big + man → king …) are Panini's. Some echo real patterns: Sumerian *lugal*, "king", is literally "big man", and "eye-water" for tear is widespread. They aren't sourced.
 - **The Proto-Indo-European word list** (`src/data.js`) is written in the conventions of standard handbooks (Fortson, Ringe, Beekes, Mallory & Adams). **It was written from general knowledge and not checked entry by entry.**
   - Some entries are disputed or uncertain reconstructions: *head* ḱŕ̥h₂sn̥, *person* dʰǵʰémō, *white* h₂r̥ǵrós, and *wine* wójh₁nom, which may itself be a loanword.
@@ -141,6 +132,7 @@ These are **approximations**, not reproductions. None of the values below were c
 ## 5. Ideas and inspiration (no code or data taken)
 
 ### 5.1 Tools
+- **conlang** (Python package by lordcheetah, MIT; https://pypi.org/project/conlang/). Its comments suggested the split between core and readily borrowed vocabulary behind Panini's fields; Panini's numbers are its own. Until 2026-12-01 Panini also took the fallback voice's formant values, 6 meaning-shift pathways and the ×2.5 homophone factor from it; all three have since been removed or replaced by data (section 2.1, MEASURED.md section 14), so no part of conlang is reproduced and its license notice was removed.
 - **Sound-change appliers:** Mark Rosenfelder's *SCA²* (zompist.com) and **Lexurgy** (Graham Hill). Inspired applying ordered rules to a whole word list, and the rule notation. Panini differs by *drawing* rules at random instead of having the user write them.
 - **alteruphono** (Tiago Tresoldi). The idea of drawing a random sound change from a catalog to simulate language evolution.
 - **Index Diachronica.** Its rules are not copied, but their counts are used (section 2.4b).

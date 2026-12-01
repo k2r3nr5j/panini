@@ -29,7 +29,7 @@ Also done: PIE grown to 346 words from Wiktionary, keep evolving a finished fami
 - **Grammar, layer 2:** affixes that fuse with their words through sound change (morpheme boundaries tracked through every rule), paradigms and agreement, pronoun case forms, analogy.
 - **Grammar, layer 3:** more English, such as relative clauses, several clauses in one sentence, and copulas that some languages keep.
 - **Grammar change rates from data** instead of heuristics: word order from Dunn et al. 2011 and Maurits & Griffiths 2014, marker cycles from the *World Lexicon of Grammaticalization*.
-- **Meaning-shift pathways with real frequencies** (CLICS³, DatSemShift), replacing the hand-made list of about 40.
+- ~~**Meaning-shift pathways with real frequencies**~~ (done 2026-12-01: DatSemShift).
 - **More languages:**
   - living languages outside Eurasia (ABVD for Austronesian, Lexibank datasets for Africa and the Americas)
   - ancient Semitic (the only dataset, kitchensemitic, is non-commercial), Egyptian, Sumerian, Middle Chinese
@@ -187,7 +187,7 @@ Branch `measured-changes` (not pushed, not merged). The full model, every consta
 - **Pasted lists: an optional third field**, the meaning's field (`meaning = form = field`), so pasted words of your own get the right stability and borrowability instead of defaulting to "farming and household".
 - **Index Diachronica branch list.** The hand-made list matching a language to its branch's Index Diachronica histories (for the Auto change profile) could come from Glottolog instead. It only weights the hand-written leftovers now.
 - **Grammar measured like sound** (expands step 7): transition rates of word-order and marking features fitted on family trees (Grambank, WALS on Glottolog trees, as continuous-time Markov chains), families' flavours, a typological profile with the pull toward it, and grammaticalization paths with rates (World Lexicon of Grammaticalization, Universal Dependencies).
-- **conlang's remaining contributions** (checked 2026-12-01: there is no installed package, only borrowed values and a license notice in `licenses/`). The fallback voice's formant values in `src/synth.js` could be replaced by values from the acoustic-phonetics literature (not our data), or the fallback dropped, leaving no sound when `index.html` is opened from disk. Meaning shifts: replace all 39 paths (conlang's 6 and Panini's own 33) with DatSemShift, so they come from one data source (agreed 2026-12-01; check its license and how it can be downloaded first). The ×2.5 homophone boost should be measured with word renewal (step 3). None of this is replaceable from Panini's own data yet.
+- ~~**conlang's remaining contributions**~~ (done 2026-12-01: the fallback voice was removed, meaning shifts come from DatSemShift, and the homophone factor is measured on IE-CoR, 1.75 with a wide interval, MEASURED.md section 14; conlang's license notice is removed).
 - **Word replacement measured**: retention rates by meaning from cognate data (IE-CoR, Lexibank) in place of the field values, `lexRate` and the `1.7 − 1.6 s` mapping.
 
 **Known data caveats**: Old Javanese (6% of sounds changing in 1,100 years, likely literary spelling); Old Galician-Portuguese's sisters read by two transcription systems; Ancient Greek > Greek keeps learned words; single-daughter families can't be bootstrapped inside.

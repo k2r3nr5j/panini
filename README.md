@@ -10,7 +10,7 @@ Give it a starting vocabulary: any of 151 real languages. That means 106 living 
 - **Relaxed-clock rates, measured.** Each branch's rates (sound changes, word replacement, irregularity, receptiveness to borrowing) are log-normal and drift by Brownian motion along the branch. Daughters start at their parent's rates, so sisters start alike and drift apart, and close relatives stay closer in pace than distant ones, as measured in real families. The drift (σ = 0.1 per century) is fitted to how much real sister languages differ. An invented family also draws its own overall pace. Rates can be fixed in More settings.
 - **Shared leanings.** Related languages lean the same way (Sapir's "drift"): all languages of a family draw from the same measured table or invented pattern. The hand-written changes also carry an inherited weight per kind of change (lenition, palatalization …).
 - **Rare bursts.** A daughter may get a burst of extra change right after splitting (punctuational change, after Atkinson et al. 2008). By default this is rare (3% of splits).
-- **Word replacement.** Words are replaced through meaning shifts along attested pathways (*see → know*), diminutives (Latin *auris → auricula*, which became French *oreille*), compounds, or new coinages. Homophones are replaced more often.
+- **Word replacement.** Words are replaced through meaning shifts attested across language families (*see → know*, from the Database of Semantic Shifts), diminutives (Latin *auris → auricula*, which became French *oreille*), compounds, or new coinages. Homophones are replaced more often.
 - **Grammar.** Each language has a word order and grammatical markers (plural, articles, tense, negation, cases …). Real starting languages take theirs from WALS. Markers fuse, erode, get lost and are renewed from ordinary words over time. Type an English sentence and see it in every language of the family.
 - **Optional contact.** An outside language can lend words to every living branch (borrowing), or reshape their sound systems (language shift).
 - **Pronunciation.** Every form has a ▶ button. It uses [eSpeak NG](https://github.com/espeak-ng/espeak-ng) with its French voice, chosen after probing which voice accepts the most phoneme codes. Panini forms are converted to eSpeak's codes, and the few sounds eSpeak lacks map to their nearest neighbors. When the engine cannot load (for example when `index.html` is opened straight from disk), a rough built-in synthesizer is used instead.
@@ -19,7 +19,7 @@ Give it a starting vocabulary: any of 151 real languages. That means 106 living 
 
 Use it at **https://k2r3nr5j.github.io/panini/** (GitHub Pages, built from `main`).
 
-To run it locally, serve the folder (for example `python3 -m http.server`, then http://localhost:8000/). Opening `index.html` straight from disk also works, but pronunciation then falls back to the rough built-in synthesizer, because browsers won't load the speech engine from a local file.
+To run it locally, serve the folder (for example `python3 -m http.server`, then http://localhost:8000/). Opening `index.html` straight from disk also works, but without sound: browsers won't load the speech engine from a local file.
 
 ## Developing
 
@@ -31,7 +31,8 @@ src/changetable.js generated: the measured change table (CC BY-SA 4.0), loaded o
 src/stateprofile.js the pull toward real languages; stateprofiledata.js is its generated profile
 src/typology.js    generated: how common each sound is in the world's languages (PHOIBLE)
 src/changedata.js  generated: change counts from Index Diachronica (CC BY-NC-SA 3.0)
-src/data.js        meanings, stability and borrowability, semantic pathways, PIE and Latin word lists, language loader
+src/data.js        meanings, stability and borrowability, PIE and Latin word lists, language loader
+src/semshiftdata.js generated: meaning-shift pathways from the Database of Semantic Shifts (CC BY 4.0)
 src/lexdata.js     generated: NorthEuraLex meanings and the starting-language catalog
 data/langs/        generated: one word list per starting language, loaded on demand
 src/lexdata-ancient.js  generated: catalog of ancient and reconstructed languages
@@ -40,7 +41,6 @@ src/engine.js      the simulation loop, word replacement, contact and loanword a
 src/grammar.js     word order, grammatical markers, their change over time, and rendering a clause
 src/sentence.js    reading an English sentence (tagged by compromise) into a clause
 src/grammardata.js generated: starting grammars from WALS and hand sketches
-src/synth.js       fallback formant synthesizer
 src/speech.js      IPA to eSpeak conversion and playback
 vendor/espeak-ng/  eSpeak NG compiled to WebAssembly (GPL-3.0); the .wasm is split in two parts
 src/ui.html        the page template (build.py inlines the scripts into index.html)
@@ -71,12 +71,13 @@ This is a toy model. Its grammar is shallow: word order and grammatical markers 
 
 ## License
 
-GPL-3.0-or-later (see `LICENSE`), because Panini bundles eSpeak NG. The exceptions: `src/changedata.js` (counts derived from Index Diachronica) is CC BY-NC-SA 3.0 (non-commercial); `src/changetable.js` (measured from Wiktionary) and `data/langs/pie.js` (part Wiktionary) are CC BY-SA 4.0; `src/typology.js` (from PHOIBLE) is CC BY 4.0. Parts adapted from conlang are MIT-licensed, which is compatible.
+GPL-3.0-or-later (see `LICENSE`), because Panini bundles eSpeak NG. The exceptions: `src/changedata.js` (counts derived from Index Diachronica) is CC BY-NC-SA 3.0 (non-commercial); `src/changetable.js` (measured from Wiktionary) and `data/langs/pie.js` (part Wiktionary) are CC BY-SA 4.0; `src/typology.js` (from PHOIBLE) and `src/semshiftdata.js` (from the Database of Semantic Shifts) are CC BY 4.0.
 
 ## Credits
 
 What Panini takes from other projects and from the literature, and exactly how, is in [docs/ATTRIBUTION.md](docs/ATTRIBUTION.md). In short:
-- the fallback synthesizer's formant tables and 6 semantic pathways come from [conlang](https://pypi.org/project/conlang/) (MIT; notice in `licenses/`)
+- meaning-shift pathways come from the Database of Semantic Shifts (Zalizniak et al. 2024; CLDF edition, CC BY 4.0)
+- how much faster homophones are replaced is measured on IE-CoR's cognate judgements
 - word lists come from NorthEuraLex (Dellert et al. 2020), IE-CoR (Heggarty et al. 2023), Sagart et al. (2019) and the Austronesian Comparative Dictionary, all CC-BY 4.0, converted to Panini's IPA
 - the measured change table comes from ancestor–descendant word pairs in English Wiktionary (via kaikki.org, CC BY-SA 4.0)
 - sound change frequencies by family are counted from Index Diachronica (CC BY-NC-SA 3.0)

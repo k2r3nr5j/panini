@@ -398,3 +398,17 @@ Sisters ÷ unrelated: 0.17 (0–0.37). **Pace is inherited**: an uncorrelated cl
 - Data problems sit at the slow end: Proto-Malayo-Polynesian (45 centuries, saturation), Ancient Greek (learned words), Old Georgian.
 - Sisters share history after their ancestor (Spanish and Portuguese through Ibero-Romance), so they look more alike than independent lineages, more so at greater depth. That would hide some growth with depth.
 - Only the sound clock is measured. Word replacement, irregularity and borrowing use the same scheme by analogy.
+
+## 14. Are homophones replaced faster? (`tools/homophone-replacement.js`)
+
+**Question.** When sound change makes a word identical to another, the engine raises its chance of being replaced (MODELS.md section 4.2). The factor was 2.5, copied from the `conlang` package. What do real histories say?
+
+**Data.** IE-CoR (Heggarty et al. 2023, CC BY 4.0): 170 meanings with expert cognate judgements. 23 attested ancestors are paired with their modern descendants: Latin, Old Spanish, Old French and Old Catalan with Romance; Ancient Greek with the Greek varieties; Old English, Old Icelandic, Old Swedish, Old and Middle High German, Middle Dutch and Old Frisian with Germanic; Vedic with core Indo-Aryan (Nuristani left out); Old Irish, Old and Middle Welsh, and Old and Middle Breton with Celtic; Classical Armenian with Armenian; Old Polish, Old Czech and Old Church Slavonic with Slavic; Middle Persian with Persian. That gives 11,037 ancestor–descendant rows. A row is *kept* if the descendant's word for the meaning is in one of the ancestor word's cognate sets, else *replaced*.
+
+**Homophones.** A meaning is an accidental homophone in the ancestor if one of its forms is identical, ignoring stress, length and separators, to a form of another meaning with a *different etymon*. Same form and same etymon (a cognate superset, else root form and language) is polysemy, one word with two senses, and those rows are left out. IE-CoR's cognate sets are per meaning, so without the etymon test polysemy counts as homophony. A first run without it gave 1.59 (1.02–2.84) on 386 rows. With the test, 72 polysemies are left out and **20 accidental homophones** remain (78 rows).
+
+**Model.** P(kept) = e^(−s_m · k_p · β^H): s_m is each meaning's own rate, k_p each pair's own (span and pace together), H = 1 for a homophone. Fitted by maximum likelihood (alternating one-dimensional searches); 95% interval by a bootstrap over branches (200).
+
+**Result.** Homophones kept: 35 of 78, against 42.6 expected if homophony made no difference. **β = 1.75 (95% 0.48–5.63).** The best estimate is that a homophone is replaced 1.75 times as fast, but the interval is consistent with no effect and with the old 2.5 alike. The engine uses 1.75 (`HOMOPHONE_FACTOR`).
+
+**Caveats.** Homophony is seen only at the ancestor's date. It may have been resolved by sound change soon after, which pulls β toward 1, while the engine applies its factor only while two words are identical. Lists of 170 meanings have few homophones, and most of these are Romance (34 rows) and Indo-Aryan (22). More data, such as larger lexicons with dated cognates, would narrow it.
