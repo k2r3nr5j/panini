@@ -28,9 +28,9 @@ const cases = [
 ];
 // clocks: daughters inherit their parent's rates; with no drift every language keeps the family pace
 {
-  const R = E.simulate({ seed: 'clock-check', start: D.PRESETS.latin, table: 'synthetic', sigma: 0, nLanguages: 4, centuries: 10 });
+  const R = E.simulate({ seed: 'clock-check', start: D.PRESETS.latin, table: 'synthetic', sigma: 0, theta: 0, nLanguages: 4, centuries: 10 });
   const rates = R.lineages.map(l => l.snaps[l.snaps.length - 1].rates.sound);
-  check(rates.every(r => Math.abs(r - rates[0]) < 1e-9), 'clocks: without drift, every language should keep the root pace');
+  check(rates.every(r => Math.abs(r - rates[0]) < 1e-9), 'clocks: without drift or pull, every language should keep the root pace');
   const R2 = E.simulate({ seed: 'clock-check', start: D.PRESETS.latin, table: 'Latin', sigma: 0, nLanguages: 2, centuries: 5 });
   check(R2.lineages.every(l => Math.abs(l.snaps[l.snaps.length - 1].rates.sound - 1) < 1e-9), 'clocks: a measured family has no extra pace');
 }

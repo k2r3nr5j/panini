@@ -294,7 +294,7 @@ Each daughter gets a **burst** with probability `burstProb` (default 0.03). In i
 
 ## 7. Rate clocks and tendencies
 
-### 7.1 Clocks along a branch: Brownian motion in log space
+### 7.1 Clocks along a branch: Ornstein–Uhlenbeck in log space, fitted
 
 Each lineage has four log-rate multipliers:
 
@@ -307,11 +307,13 @@ Each lineage has four log-rate multipliers:
 
 The effective rate is `base × e^x`, so rates are **log-normal**. Each century, each clock takes one step:
 
-`x(t+1) = x(t) + σ Z`, where `Z ~ N(0, 1)`
+`x(t+1) = x(t) − θ x(t) + σ Z`, where `Z ~ N(0, 1)`
 
-- **σ = 0.1 per century, fitted** (MEASURED.md section 13). Sister languages differ in pace by a standard deviation that fits σ√(T/3) over their span T: 0.098 (95% 0.068–0.120). After 18 centuries, typical sisters run within about ×0.75 to ×1.35 of each other.
-- **Fixed rates** turn the drift off (x stays where it starts).
-- *Until 2026-12-01:* an Ornstein–Uhlenbeck pull θ back to the average was available (default 0), and daughters drew fresh rates at each split. The data showed both were unneeded: the spread among sisters doesn't level off with depth, and rates are inherited (7.2).
+an Ornstein–Uhlenbeck process: drift with a weak pull back to the average.
+- **σ = 0.094 and θ = 0.0055 per century, both fitted** by maximum likelihood to the paces of 83 real languages (MEASURED.md section 13). The correlation between two lineages fades with a half-life of about 126 centuries (95% about 50–230), and the long-run spread levels off at an sd of about 0.9 (probably less, since part of it is flavour leaking into pace). Within a few thousand years this is close to plain Brownian drift; it matters only for very long runs.
+- σ also agrees with a separate fit to sister languages alone, 0.098 (0.068–0.120): sisters differ in pace by σ√(T/3) over their span T.
+- **Fixed rates** turn the drift off (x stays where it starts). σ is in More settings; θ is not, since it is fitted.
+- *History:* until 2026-11-30, θ was a setting with default 0, and daughters drew fresh rates at each split. On 2026-12-01 the fresh draw was removed (rates are inherited, 7.2), then θ came back with its fitted value.
 
 ### 7.2 Clocks at a split, and a family's pace
 

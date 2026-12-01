@@ -391,7 +391,13 @@ Before the pace term (2026-11-30), synthetic − real was +0.22 (−0.01 to 0.41
 
 Sisters ÷ unrelated: 0.17 (0–0.37). **Pace is inherited**: an uncorrelated clock (fresh rates at every split, the engine's old default) would make sisters differ as much as unrelated languages.
 
-**What the engine does with it** (since 2026-12-01). Daughters start at their parent's rates, and clocks drift by Brownian motion with σ = 0.1. The Ornstein–Uhlenbeck pull and the fresh draw at splits are gone. The difference between families is a family's pace: a measured family's table carries its own, and an invented family pattern draws one at the root, with the spread τ fitted in section 12.
+**3. The clock fitted** (`clock-fit.js`). An Ornstein–Uhlenbeck process on the log rate, inherited at splits: the correlation between two lineages decays as e^(−θ·t) along each side from their split, and the spread levels off at a long-run variance v. Each of 83 daughters (one edge per language, from its oldest ancestor) contributes its mean log pace over its span. The covariance of two daughters follows from their split date: the ancestor's for sisters; the branch's proto-language for the same branch (Proto-Germanic −500, Proto-Celtic −800, Proto-Uralic about −2500, Proto-Malayo-Polynesian −2500 …, rough midpoints); about −3500 for Indo-European cousins; none for unrelated families. Each daughter also has its sampling noise and a residual η. μ comes from generalized least squares; θ, v and η from a grid search on the likelihood.
+
+- **θ = 0.0055 per century**, a correlation half-life of about 126 centuries (profile 95%: θ about 0.003–0.014). **Long-run sd √v = 0.89**, probably inflated: the residual η came out at 0, so flavour leaking into pace is absorbed by v. **σ = √(2θv) = 0.094 per century**, agreeing with the sister-only fit of 0.098.
+- **Inheritance is strongly supported:** against "all lineages independent", the likelihood ratio is 63.8 (p = 0.001 is 10.8).
+- **Within a few thousand years it is close to Brownian drift.** Over 80 centuries the spread of one lineage is about 0.68, against 0.84 for pure Brownian drift.
+
+**What the engine does with it** (since 2026-12-01). Daughters start at their parent's rates; clocks follow the fitted process (σ = 0.094, θ = 0.0055). The fresh draw at splits is gone. The difference between families is a family's pace: a measured family's table carries its own, and an invented family pattern draws one at the root, with the spread τ fitted in section 12.
 
 **Caveats.**
 - On a common base, a family's flavour leaks into its pace: a family whose changes fall in cells the base rates as slow looks fast. That inflates the levels above sisters, "unrelated" most. τ (section 12) is fitted with flavour modelled separately, so it doesn't have this problem.

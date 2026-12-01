@@ -149,7 +149,7 @@ These are **approximations**, not reproductions. None of the values below were c
   - model comparisons, including the CIR process: Lepage et al. (2007)
   - their use for languages: Bouckaert et al. (2012), *Science* 337
 
-  Panini's clocks are autocorrelated lognormal (daughters inherit, then drift by Brownian motion on log rates), with an extra family-level pace for invented families; the drift and the inheritance were checked against real sister languages ([MEASURED.md](MEASURED.md) section 13). Until 2026-12-01 Panini also offered an Ornstein–Uhlenbeck pull and an uncorrelated split, its own combination; the data didn't support them.
+  Panini's clocks are an Ornstein–Uhlenbeck process on log rates, inherited at splits (autocorrelated, with the correlation decaying over time), plus a family-level pace for invented families; the drift, the pull and the inheritance are fitted to the paces of real languages ([MEASURED.md](MEASURED.md) section 13). Until 2026-12-01 daughters drew fresh rates at each split, which the data rejected.
 - **Metropolis-style acceptance:** the pull toward human languages accepts a change with the ratio of two densities, after Metropolis et al. (1953). Changes aren't reversible, so it is only Metropolis-*style* ([MEASURED.md](MEASURED.md) section 10).
 - **Rate correlates in languages:** Bromham et al. (2015), *PNAS* 112 (population size); Greenhill et al. (2017), *PNAS* 114 (lexical and structural rates independent). These motivated keeping the four clocks independent of each other.
 

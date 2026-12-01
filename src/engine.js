@@ -702,9 +702,11 @@ function inventoryOf(words) {
 }
 
 // ---------- relaxed clocks ----------
-// Every lineage carries log-rate multipliers that drift along the branch by Brownian motion,
-// x' = x + sigma*Z per century, and daughters start at their parent's values (an autocorrelated
-// clock): sisters start alike and drift apart, as measured (docs/MEASURED.md section 13). The root
+// Every lineage carries log-rate multipliers that drift along the branch as an Ornstein–Uhlenbeck
+// process, x' = x − theta·x + sigma·Z per century, and daughters start at their parent's values (an
+// autocorrelated clock whose correlation decays as e^(−theta·t)): sisters start alike and drift apart,
+// and the spread levels off. sigma and theta are fitted to real languages' paces (docs/MEASURED.md
+// section 13: tools/clock-fit.js). The root
 // starts at 0, except that an invented family pattern draws its family pace for the sound clock
 // (tau, src/tablechange.js SYNTH); a measured family's table carries its own pace. Each change family
 // also has an inherited "tendency" process, so related languages lean the same way in the
@@ -722,13 +724,13 @@ const DEFAULTS = {
   table: 'synthetic', tableScale: 0.13,               // measured change table: a family, 'synthetic[:base]' (an invented family pattern, MEASURED.md section 12) or 'off' (the hand-written catalog only); fitted pace (docs/MEASURED.md)
   regularize: 0.1,                                  // chance per century that each marginal sound merges away (see regularize)
   profile: 'hand', strictness: 300,                // change profile (see drawProfile) and how closely a run follows it
-  sigma: 0.1,                                       // clock drift, in log units per century (fitted to sister languages: 0.098, MEASURED.md section 13)
+  sigma: 0.094, theta: 0.0055,                      // clock drift and pull back to the average, per century (fitted, MEASURED.md section 13)
   tendSigma: 0.15,                                   // diffusion of per-family tendencies
   burstProb: 0.03, burstChanges: 3, burstLex: 4,    // rare bursts of change right after a split
   fixedRates: false,
 };
 function gauss(rng) { let u = 0, v = 0; while (!u) u = rng(); while (!v) v = rng(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
-const drift = (x, rng, sigma) => x + sigma * gauss(rng);
+const drift = (x, rng, sigma, theta = 0) => x - theta * x + sigma * gauss(rng);
 
 function copyLanguage(L) {
   const C = { name: L.name, short: L.short, stressRule: L.stressRule, grammar: L.grammar ? Gr.copy(L.grammar) : null, entries: new Map(), problems: [] };
@@ -924,7 +926,7 @@ function centuryStep(ctx, gen, alive, withDonor) {
   }
   for (const lin of alive) {
     const rng = lin.rng;
-    if (!cfg.fixedRates) for (const k of CLOCKS) lin.clocks[k] = drift(lin.clocks[k], rng, cfg.sigma);
+    if (!cfg.fixedRates) for (const k of CLOCKS) lin.clocks[k] = drift(lin.clocks[k], rng, cfg.sigma, cfg.theta);
     for (const f of FAMILIES) lin.tend[f] = drift(lin.tend[f] || 0, rng, cfg.tendSigma);
     const r = ratesOf(lin);
     const opts = { rate: cfg.soundRate * r.sound, lexRate: cfg.lexRate * r.lex, irregularity: Math.min(0.3, cfg.irregularity * r.irr), weights: ctx.weights, regularize: cfg.regularize, typicality: cfg.typicality, table: cfg.table, tableScale: cfg.tableScale, statePull: cfg.statePull, clock: r.sound };
