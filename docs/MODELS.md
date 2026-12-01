@@ -161,7 +161,7 @@ Over long runs inventories drift toward systems the world's languages rarely hav
 - **The pull.** When a rule is previewed, Panini works out which sounds it brings into the inventory and which it removes completely. Each sound's *rarity* is `min(0, ln(share / 0.03))`: zero for a sound at least 3% of languages have, negative below. The rule's score is the rarity of what it adds minus the rarity of what it removes, and its acceptance (section 3.4) is multiplied by `min(1, e^(0.5 · score))`. So a change that brings in a sound 1% of languages have is accepted about 58% as often; one that removes such a sound is unaffected.
 - `sound-shift` also weights its possible results by their share, and `marginal-merger` prefers common targets.
 - **Why a reference point.** Scoring by plain log-odds penalized every sound under 50%, which is most sounds. Inventories shrank to about 29 sounds and almost stopped gaining new ones. With the reference point only genuinely rare sounds pay.
-- **Setting the strength.** On the real pairs of section 3.5, the pull at 0.5 is about neutral (typicality 0.43, real 0.44). The real descendants actually have *more* rare sounds (5.4 per language) than the simulated ones (3.8; 4.4 with the pull off), partly from transcription. Over 5,000 years it keeps typicality at 0.41 instead of 0.39, and halves rare nasal vowels. A stronger pull (0.7) would cut rare sounds further than the real pairs support. This is a *regularizer*, like the clock pull of section 7.1, not a measured force.
+- **Setting the strength.** On the real pairs of section 3.5, the pull at 0.5 is about neutral (typicality 0.43, real 0.44). The real descendants actually have *more* rare sounds (5.4 per language) than the simulated ones (3.8; 4.4 with the pull off), partly from transcription. Over 5,000 years it keeps typicality at 0.41 instead of 0.39, and halves rare nasal vowels. A stronger pull (0.7) would cut rare sounds further than the real pairs support. This is a *regularizer*, not a measured force.
 
 ---
 
@@ -294,7 +294,7 @@ Each daughter gets a **burst** with probability `burstProb` (default 0.03). In i
 
 ## 7. Rate clocks and tendencies
 
-### 7.1 Clocks along a branch: Ornstein–Uhlenbeck in log space
+### 7.1 Clocks along a branch: Brownian motion in log space
 
 Each lineage has four log-rate multipliers:
 
@@ -305,40 +305,25 @@ Each lineage has four log-rate multipliers:
 | `x_irr` | irregularity |
 | `x_borrow` | receptiveness to contact |
 
-The effective rate is `base × e^x`, so rates are **log-normal**.
+The effective rate is `base × e^x`, so rates are **log-normal**. Each century, each clock takes one step:
 
-Each century, each clock takes one step:
+`x(t+1) = x(t) + σ Z`, where `Z ~ N(0, 1)`
 
-`x(t+1) = x(t) + θ (0 − x(t)) + σ Z`, where `Z ~ N(0, 1)`
+- **σ = 0.1 per century, fitted** (MEASURED.md section 13). Sister languages differ in pace by a standard deviation that fits σ√(T/3) over their span T: 0.098 (95% 0.068–0.120). After 18 centuries, typical sisters run within about ×0.75 to ×1.35 of each other.
+- **Fixed rates** turn the drift off (x stays where it starts).
+- *Until 2026-12-01:* an Ornstein–Uhlenbeck pull θ back to the average was available (default 0), and daughters drew fresh rates at each split. The data showed both were unneeded: the spread among sisters doesn't level off with depth, and rates are inherited (7.2).
 
-This is a discretized **Ornstein–Uhlenbeck** process: Brownian motion with a pull of strength θ back toward the long-term average (x = 0, a multiplier of 1).
+### 7.2 Clocks at a split, and a family's pace
 
-- Defaults: σ = 0.1 per century and **θ = 0, pure Brownian motion** (since 2026-11-30). θ is in More settings: a positive value adds a pull back to the average.
-- With θ > 0 the clock settles into a stationary normal distribution with standard deviation `σ / √(2θ)`. With θ = 0.02 that's 0.5, so 95% of lineages run between about ×0.37 and ×2.7 of the average.
-- With **θ = 0** (the default) this is pure Brownian motion, and the spread keeps growing without limit (variance `σ² t`). After 30 centuries the standard deviation is about 0.55, so 95% of lineages run between about ×0.34 and ×3 of the average. After 50 centuries it is about 0.7 (×0.25 to ×4).
-- **Fixed rates** turn all clocks off (x = 0 everywhere).
+**At a split, daughters start at their parent's rates** (an autocorrelated clock, Thorne et al. 1998), then drift apart. Measured on 123 daughters on a common scale, the difference in pace grows with how distantly two languages are related: sisters 0.12, the same branch 0.38, Indo-European cousins 0.45, unrelated families 0.67 (MEASURED.md section 13). An uncorrelated clock, in which every daughter draws fresh rates, would make sisters differ as much as unrelated languages.
 
-**Does the pull matter much?** A check starting from English (four runs per setting, 3 languages each) found it doesn't. After 50 centuries, with θ = 0.02 and with θ = 0 alike, fewer than 1% of words are unchanged and the mean normalized edit distance from the English form is 0.77. About a third to a half of the words have been replaced. The pull only bounds how far apart the *rates* drift; it never pulls *words* back.
+**A family's pace.** Families differ in overall pace much more than sisters do. A measured family's table already carries its own pace, so its root starts at x = 0. An **invented family pattern** draws one pace for the run, `x_sound(root) ~ N(0, τ)`, which every language in the family inherits. τ is fitted by marginal likelihood together with the pattern's other spreads (MEASURED.md section 12). The other three clocks start at 0: there are no data for them yet.
 
-**Why offer a pull?** Rates of language change have no known hard bounds, but observed rates fall in a fairly narrow range. Lexical retention rates in Indo-European vary by a few-fold, not by orders of magnitude, after millennia. Pure Brownian motion predicts a spread that keeps growing, which matters for very long runs. A weak pull keeps the spread bounded without picking arbitrary hard limits; reflecting barriers would need them (section 11). The pull is off by default because over a normal run's 3,000 years the spread stays within a few-fold anyway, and the check above found the pull barely changes the outcome. It is a **regularizer, not an established fact**.
-
-### 7.2 Clocks at a split: the inheritance parameter ρ
-
-At a split, each daughter's clock starts at
-
-`x_daughter = ρ · x_parent + √(1 − ρ²) · ε`, where `ε ~ N(0, s)`
-
-`s` is the stationary standard deviation `σ/√(2θ)`, or `splitSpread` (default 0.5) when θ = 0. The root's clocks are also drawn from `N(0, s)`.
-
-- **ρ = 0 (default): an uncorrelated clock.** Each daughter draws fresh rates, independent of its parent's. This matches the uncorrelated relaxed clocks used in most Bayesian language phylogenies (Drummond et al. 2006).
-- **ρ = 1: an autocorrelated clock.** Daughters start at their parent's current rates, so close relatives have similar rates (Thorne et al. 1998).
-- **Values in between** give a parent–daughter correlation of exactly ρ. The √(1 − ρ²) factor keeps the spread of rates the same across generations. A simulation check measured correlations of 0.01, 0.53 and 1.00 for ρ = 0, 0.5 and 1, with a spread of about 0.5 throughout.
-
-Either way, rates **keep drifting along each branch** (7.1). This differs from the standard uncorrelated model, which holds one rate per branch. That would be unrealistic here, because a branch can last 2,000 years.
+**Other clocks.** Word replacement, irregularity and borrowing use the same scheme (inherited, drifting with σ), by analogy; they haven't been measured.
 
 ### 7.3 Change tendencies
 
-Each lineage also has a log weight for each **family of changes** (lenition, palatalization …). These follow the same OU step with σ = 0.15 and θ, start at 0 at the root, and are **inherited unchanged** at splits. Related languages therefore lean toward the same kinds of change, which models Sapir's "drift", the parallel developments of related languages after they separate. They weight only the hand-written catalog. With the measured table on (the default), most of a family's shared leanings come from all its languages drawing from the same table or invented pattern (MEASURED.md section 12).
+Each lineage also has a log weight for each **family of changes** (lenition, palatalization …). These drift the same way with σ = 0.15 (*heuristic*), start at 0 at the root, and are **inherited unchanged** at splits. Related languages therefore lean toward the same kinds of change, which models Sapir's "drift", the parallel developments of related languages after they separate. They weight only the hand-written catalog. With the measured table on (the default), most of a family's shared leanings come from all its languages drawing from the same table or invented pattern (MEASURED.md section 12).
 
 ---
 

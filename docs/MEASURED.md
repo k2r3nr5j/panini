@@ -350,3 +350,43 @@ A cell is drawn from the run's seed and the cell's key, so it is the same wherev
 - On the **amount** of change, a synthetic pattern is as good as the averaged table (overall error) and slightly better on which sounds change at all (borderline).
 - On **where** changes go, it is worse than the average by 4 points of overlap. This is expected: a random family flavour almost never matches the real branch's, while an average is never far from anything. The average is the better *forecast* of an unknown branch. A synthetic pattern is the better *model of a language*: it looks like a real family (the plausibility test), and long runs stay more human. Panini simulates languages rather than forecasting a particular one, so the pattern is the default. The averaged tables stay in the menu.
 - The averaged table now beats the catalog on overall error (−0.185, −0.372 to −0.036), which was borderline in section 8 at pace 0.10 without the pull.
+
+## 13. Rate clocks from sister languages (`tools/clock-spread.js`, `tools/clock-relatedness.js`)
+
+**Question.** The engine gives each lineage a rate multiplier for sound change (its clock, MODELS.md section 7). How much do real languages differ in pace, and is pace inherited?
+
+**A daughter's pace.** For each daughter edge, the multiplier k that maximizes the likelihood of its unchanged counts, P(unchanged) = e^(−k·h·T), over its cells with 10 or more opportunities, where h is a template's hazard and T the span. log k is what the engine's sound clock sets. Its sampling noise comes from a bootstrap over the daughter's cells (100 draws) and is subtracted from every spread below.
+
+**1. Sisters against their own family** (`clock-spread.js`). 14 sets of 3 or more sisters (same ancestor, same span, 8 to 28 centuries), each daughter against its sisters' template (itself left out). The spread of log k among sisters, per language:
+
+| | span | sisters | sd | | span | sisters | sd |
+|---|---|---|---|---|---|---|---|
+| Old Norse | 8 | 4 | 0.49 | Proto-Sami | 20 | 8 | 0.15 |
+| Old East Slavic | 9 | 3 | 0.00 | Proto-Turkic | 25 | 6 | 0.44 |
+| Proto-Ryukyuan | 10 | 9 | 0.28 | Sanskrit | 25 | 10 | 0.18 |
+| Proto-Slavic | 14 | 9 | 0.43 | Proto-Germanic | 25 | 9 | 0.12 |
+| Proto-West Germanic | 16 | 5 | 0.20 | Proto-Samoyedic | 25 | 6 | 0.14 |
+| Prakrit | 17 | 8 | 0.00 | Proto-Japonic | 25 | 8 | 0.11 |
+| Latin | 19 | 6 | 0.27 | Proto-Celtic | 28 | 3 | 0.16 |
+
+- Weighted mean: sd 0.25 (95% 0.16–0.32, bootstrap over sets).
+- **No clear growth with depth.** A line var = a + b·T gives b = −0.0045 per century (95% −0.011 to 0.003). Brownian drift from a shared starting rate predicts var = σ²·T/3 per language. Fitting that through the origin (weights sisters − 1) gives **σ = 0.098 per century (95% 0.068–0.120)**; the engine uses 0.1. A larger σ would show as growth that isn't there; a smaller one would leave the spread at short spans unexplained.
+
+**2. Is pace inherited?** (`clock-relatedness.js`). Every daughter (123) on one common scale: k against a base built from all families outside its branch. Pairs of daughters are compared by how they're related; pairs sharing a daughter language (Latin > Spanish and Old Spanish > Spanish) are left out. 95% intervals by a bootstrap over branches:
+
+| how related | sd of log pace per language | pairs |
+|---|---|---|
+| sisters | 0.12 (0.00–0.22) | 304 |
+| same branch, different ancestor | 0.38 (0.26–0.50) | 552 |
+| Indo-European cousins | 0.45 (0.25–0.69) | 2,012 |
+| unrelated | 0.67 (0.45–1.24) | 4,592 |
+
+Sisters ÷ unrelated: 0.17 (0–0.37). **Pace is inherited**: an uncorrelated clock (fresh rates at every split, the engine's old default) would make sisters differ as much as unrelated languages.
+
+**What the engine does with it** (since 2026-12-01). Daughters start at their parent's rates, and clocks drift by Brownian motion with σ = 0.1. The Ornstein–Uhlenbeck pull and the fresh draw at splits are gone. The difference between families is a family's pace: a measured family's table carries its own, and an invented family pattern draws one at the root, with the spread τ fitted in section 12.
+
+**Caveats.**
+- On a common base, a family's flavour leaks into its pace: a family whose changes fall in cells the base rates as slow looks fast. That inflates the levels above sisters, "unrelated" most. τ (section 12) is fitted with flavour modelled separately, so it doesn't have this problem.
+- Data problems sit at the slow end: Proto-Malayo-Polynesian (45 centuries, saturation), Ancient Greek (learned words), Old Georgian.
+- Sisters share history after their ancestor (Spanish and Portuguese through Ibero-Romance), so they look more alike than independent lineages, more so at greater depth. That would hide some growth with depth.
+- Only the sound clock is measured. Word replacement, irregularity and borrowing use the same scheme by analogy.

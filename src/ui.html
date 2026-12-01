@@ -342,8 +342,6 @@ details.more summary { cursor: pointer; font-weight: 600; }
         <label>Words that escape a change <input type="number" id="irregularity" min="0" max="0.3" step="0.01" value="0.03"></label>
         <label>Rate drift σ <input type="number" id="sigma" min="0" max="1" step="0.01" value="0.1"></label>
         <label>How closely runs follow the sound profile <span class="inl" style="align-items:center"><input type="range" id="strict" min="1" max="3.5" step="0.1" value="2.5" style="flex:1"><output id="strictOut" style="min-width:5.5em;font-weight:400"></output></span></label>
-        <label>Pull to the average θ (0 = none) <input type="number" id="theta" min="0" max="1" step="0.005" value="0"></label>
-        <label>Rate inheritance at a split ρ <input type="number" id="rho" min="0" max="1" step="0.05" value="0"></label>
         <label class="chk"><input type="checkbox" id="fixedRates"> Fixed rates (no drift)</label>
         <h4>Contact</h4>
         <label class="chk"><input type="checkbox" id="contactOn"> An outside language lends words</label>
@@ -771,8 +769,8 @@ details.more summary { cursor: pointer; font-weight: 600; }
     const name = $('sName').value.trim() || 'My language';
     return {
       seed: $('seed').value.trim() || ('s' + Math.floor(Math.random() * 1e6)), centuries: Math.max(2, Math.min(80, num('centuries') || 30)),
-      lambda: num('lambda'), mu: num('mu'), nLanguages: Math.max(1, Math.min(40, num('nLanguages') || 10)), nMode: nModeVal(), spread: num('spread'), rho: num('rho'), customFields: S.custom,
-      burstProb: num('burstProb'), fixedRates: $('fixedRates').checked, sigma: num('sigma'), theta: num('theta'),
+      lambda: num('lambda'), mu: num('mu'), nLanguages: Math.max(1, Math.min(40, num('nLanguages') || 10)), nMode: nModeVal(), spread: num('spread'), customFields: S.custom,
+      burstProb: num('burstProb'), fixedRates: $('fixedRates').checked, sigma: num('sigma'),
       table: $('profile').value === 'auto' ? autoTable() : $('profile').value, profile: autoProfile(), strictness: strictVal(),
       soundRate: num('soundRate'), lexRate: num('lexRate'), irregularity: num('irregularity'),
       start: { name, short: name, text: Object.entries(S.words).map(([g, f]) => `${g} = ${f}`).join('\n'), stress: S.stress || undefined, grammar: S.origin && S.origin.startsWith('lang:') ? S.grammar : undefined },

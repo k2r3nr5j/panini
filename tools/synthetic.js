@@ -69,22 +69,59 @@ const GH = (() => { // nodes and weights for ∫ f(z) φ(z) dz, by Golub–Welsc
   for (const xi of x) { let p0 = 1, p1 = xi; for (let k = 1; k < n - 1; k++) { const p2 = xi * p1 - k * p0; p0 = p1; p1 = p2; } w.push(1 / (n * p1 * p1)); }
   const s = w.reduce((a, b) => a + b, 0); return { x, w: w.map(v => v / s) };
 })();
+// One z per family and cell, plus a family pace p (shared by all of a family's cells, p ~ N(0, τ²)):
+// h = h_base · e^(μ + p + σz). Fitted by alternating: p per family by maximum likelihood given μ and σ;
+// τ² = their variance minus their sampling variance (bootstrap over cells); μ and σ refitted with
+// each family's base shifted by its p. Three rounds. A measured family's table carries its own pace;
+// an invented family draws p at its root (the engine's root sound clock).
 function hazardFit(level) {
-  const obs = []; // { hb, t, keep, opp }
-  for (const [, es] of fams) {
+  const byFam = []; // [{ fam, obs: [{ hb, t, keep, opp }] }]
+  for (const [f, es] of fams) {
     const br = branchOf(es[0]);
     if (level !== 'all' && macroOf(br) !== level) continue;
     const B = baseFor(br, level === 'all' ? null : level); if (!B.size) continue;
     const tf = es.reduce((s, e) => s + (e.to - e.from) / 100, 0) / es.length;
     const pool = new Map(); for (const e of es) for (const c of e.cells) { const k = c.a + '|' + c.env; if (!pool.has(k)) pool.set(k, { keep: 0, opp: 0 }); const y = pool.get(k); y.keep += c.outs[c.a] || 0; y.opp += c.opp; }
-    for (const [k, y] of pool) { const b = B.get(k); if (b && b.h > 0 && y.opp >= MIN) obs.push({ hb: b.h, t: tf, keep: y.keep, opp: y.opp }); }
+    const obs = []; for (const [k, y] of pool) { const b = B.get(k); if (b && b.h > 0 && y.opp >= MIN) obs.push({ hb: b.h, t: tf, keep: y.keep, opp: y.opp }); }
+    if (obs.length) byFam.push({ fam: f, obs, p: 0 });
   }
-  const ll = (mu, sg) => { let L = 0; for (const o of obs) { let m = 0; for (let i = 0; i < GH.x.length; i++) { const lp = -o.hb * Math.exp(mu + sg * GH.x[i]) * o.t; m += GH.w[i] * Math.exp(o.keep * lp + (o.opp - o.keep) * Math.log(Math.max(1e-300, -Math.expm1(lp)))); } L += Math.log(Math.max(m, 1e-300)); } return L; };
-  let best = { L: -Infinity };
-  for (let mu = -3; mu <= 1.001; mu += 0.1) for (let sg = 0.1; sg <= 3.001; sg += 0.1) { const L = ll(mu, sg); if (L > best.L) best = { L, mu, sg }; }
-  // refine
-  for (let mu = best.mu - 0.1; mu <= best.mu + 0.1001; mu += 0.02) for (let sg = Math.max(0.02, best.sg - 0.1); sg <= best.sg + 0.1001; sg += 0.02) { const L = ll(mu, sg); if (L > best.L) best = { L, mu, sg }; }
-  return { mu: +best.mu.toFixed(2), sigma: +best.sg.toFixed(2), cells: obs.length };
+  const cellLL = (o, shift, sg) => { let m = 0; for (let i = 0; i < GH.x.length; i++) { const lp = -o.hb * Math.exp(shift + sg * GH.x[i]) * o.t; m += GH.w[i] * Math.exp(o.keep * lp + (o.opp - o.keep) * Math.log(Math.max(1e-300, -Math.expm1(lp)))); } return Math.log(Math.max(m, 1e-300)); };
+  const ll = (mu, sg) => { let L = 0; for (const F of byFam) for (const o of F.obs) L += cellLL(o, mu + F.p, sg); return L; };
+  const fitMuSg = () => {
+    let best = { L: -Infinity };
+    for (let mu = -3; mu <= 1.001; mu += 0.1) for (let sg = 0.1; sg <= 3.001; sg += 0.1) { const L = ll(mu, sg); if (L > best.L) best = { L, mu, sg }; }
+    for (let mu = best.mu - 0.1; mu <= best.mu + 0.1001; mu += 0.02) for (let sg = Math.max(0.02, best.sg - 0.1); sg <= best.sg + 0.1001; sg += 0.02) { const L = ll(mu, sg); if (L > best.L) best = { L, mu, sg }; }
+    return best;
+  };
+  const fitP = (obs, mu, sg) => { let bp = 0, bl = -Infinity; for (let p = -3; p <= 3.001; p += 0.05) { const L = obs.reduce((s, o) => s + cellLL(o, mu + p, sg), 0); if (L > bl) { bl = L; bp = p; } } return bp; };
+  let best = fitMuSg();
+  const first = { mu: best.mu, sigma: best.sg };
+  let tau = 0, noise = 0;
+  for (let round = 0; round < 3; round++) {
+    for (const F of byFam) F.p = fitP(F.obs, best.mu, best.sg);
+    const m = byFam.reduce((s, F) => s + F.p, 0) / byFam.length; for (const F of byFam) F.p -= m; // the mean goes into μ
+    best = fitMuSg();
+  }
+  // sampling variance of each family's p: bootstrap over its cells (20 draws)
+  for (const F of byFam) { const ps = []; for (let b = 0; b < 20; b++) ps.push(fitP(F.obs.map(() => F.obs[Math.floor(rnd() * F.obs.length)]), best.mu, best.sg)); const mm = ps.reduce((a, x) => a + x, 0) / ps.length; F.noise = ps.reduce((a, x) => a + (x - mm) ** 2, 0) / (ps.length - 1); }
+  const vp = byFam.reduce((s, F) => s + F.p * F.p, 0) / (byFam.length - 1);
+  noise = byFam.reduce((s, F) => s + F.noise, 0) / byFam.length;
+  const tauMoments = Math.sqrt(Math.max(0, vp - noise)), alternating = { mu: best.mu, sigma: best.sg };
+  // the fit used: μ, σ and τ jointly by marginal likelihood, the family pace integrated out (Gauss–Hermite
+  // over p, outside the per-cell integral over z), so noisy per-family estimates can't bias μ or τ
+  const marg = (mu, sg, tau) => {
+    let L = 0;
+    for (const F of byFam) {
+      const lj = GH.x.map(x => F.obs.reduce((s, o) => s + cellLL(o, mu + tau * x, sg), 0));
+      const mx = Math.max(...lj); L += mx + Math.log(lj.reduce((s, l, j) => s + GH.w[j] * Math.exp(l - mx), 0));
+    }
+    return L;
+  };
+  let mb = { L: -Infinity };
+  for (let sg = Math.max(0.3, best.sg - 0.3); sg <= best.sg + 0.101; sg += 0.1) for (let tau = 0; tau <= 1.201; tau += 0.1) for (let mu = best.mu - 0.4; mu <= best.mu + 0.601; mu += 0.1) { const L = marg(mu, sg, tau); if (L > mb.L) mb = { L, mu, sg, tau }; }
+  for (let sg = mb.sg - 0.05; sg <= mb.sg + 0.051; sg += 0.025) for (let tau = Math.max(0, mb.tau - 0.05); tau <= mb.tau + 0.051; tau += 0.025) for (let mu = mb.mu - 0.05; mu <= mb.mu + 0.051; mu += 0.025) { const L = marg(mu, sg, tau); if (L > mb.L) mb = { L, mu, sg, tau }; }
+  best = { mu: mb.mu, sg: mb.sg }; tau = mb.tau;
+  return { mu: +best.mu.toFixed(2), sigma: +best.sg.toFixed(2), tau: +tau.toFixed(2), tauMoments: +tauMoments.toFixed(2), alternating, paceSdRaw: +Math.sqrt(vp).toFixed(2), paceNoise: +Math.sqrt(noise).toFixed(2), withoutPace: first, cells: byFam.reduce((s, F) => s + F.obs.length, 0), families: byFam.length, paces: Object.fromEntries(byFam.map(F => [F.fam, +F.p.toFixed(2)])) };
 }
 function spreads(level) { // level: 'all' or 'Indo-European'
   let hNum = 0, hN = 0; const hDev = [];
@@ -150,7 +187,7 @@ if (args.includes('--gh')) { const E = f => GH.x.reduce((s, x, i) => s + GH.w[i]
 const S = { all: spreads('all'), ie: spreads('Indo-European'), sisters: sisterAlpha() };
 console.log('spread of families around a base built without their branch');
 for (const [n, s] of [['all families', S.all], ['Indo-European around Indo-European', S.ie]])
-  console.log(`  ${n.padEnd(36)} hazard e^(μ+σz): μ ${s.mu}, σ ${s.sigma} (${s.cells} cells; moments: κ ${s.kappa.toFixed(2)}, sd of log ratio ${s.sdLogRatio.toFixed(2)}, median ${s.medianLogRatio.toFixed(2)}, ${s.cellsH} cells)  outcomes α ${s.alpha.toFixed(2)}  novel outcomes ${(100 * s.novelty).toFixed(1)}% of changes`);
+  console.log(`  ${n.padEnd(36)} hazard e^(μ+p+σz): μ ${s.mu}, σ ${s.sigma}, family pace τ ${s.tau} (marginal likelihood; by moments on per-family estimates ${s.tauMoments}, raw ${s.paceSdRaw}, noise ${s.paceNoise}; without a pace term μ ${s.withoutPace.mu.toFixed(2)}, σ ${s.withoutPace.sigma.toFixed(2)}; ${s.families} families, ${s.cells} cells; moments: κ ${s.kappa.toFixed(2)}, sd of log ratio ${s.sdLogRatio.toFixed(2)}, median ${s.medianLogRatio.toFixed(2)}, ${s.cellsH} cells)  outcomes α ${s.alpha.toFixed(2)}  novel outcomes ${(100 * s.novelty).toFixed(1)}% of changes`);
 console.log(`  sisters around their family (full vector, pooled): α_sis ${S.sisters.toFixed(2)}`);
 
 // ---------- 2. plausibility ----------
@@ -173,14 +210,14 @@ function poolOf(B) {
 }
 // a synthetic family's cell: hazard scaled by Gamma(κ) (mean 1); outcomes Dirichlet(α · mean), the
 // mean being the base's shares (1 − ν) plus the sound's outcomes in its other contexts (ν)
-function drawFamilyCell(b, sp, a, B) {
+function drawFamilyCell(b, sp, a, B, pace = 0) {
   const y = poolOf(B).get(a), nov = new Map();
   if (y) { for (const [o, v] of y.o) if (!b.o.get(o) && o !== a) nov.set(o, v); }
   const nt = [...nov.values()].reduce((s, v) => s + v, 0), nu = nt > 0 ? sp.novelty : 0;
   const keys = [...b.o.keys(), ...nov.keys()];
   const mean = [...[...b.o.values()].map(v => (1 - nu) * v), ...[...nov.values()].map(v => nu * v / nt)];
   const o = keys.length > 1 ? dirichlet(mean.map(m => m * sp.alpha)) : keys.map(() => 1);
-  return { h: b.h * Math.exp(sp.mu + sp.sigma * normal()), o: new Map(keys.map((k, i) => [k, o[i]])) };
+  return { h: b.h * Math.exp(sp.mu + pace + sp.sigma * normal()), o: new Map(keys.map((k, i) => [k, o[i]])) };
 }
 function score(d, B, gen) { // mean log-likelihood per opportunity under base B; gen(cell, b) -> outs or null for the real counts
   // also its parts: the unchanged counts' share of the log-likelihood (keep), the changed counts' (chg),
@@ -212,9 +249,11 @@ for (const [f, es] of fams) {
       const real = score(d, B, null); if (real === null) continue;
       const realParts = PARTS;
       let avgParts = null;
-      const avg = g => { let s = 0; const p = { keep: 0, chg: 0, kept: 0, novel: 0 }; for (let i = 0; i < DRAWS; i++) { s += score(d, B, g); for (const k in p) p[k] += PARTS[k] / DRAWS; } avgParts = p; return s / DRAWS; };
+      // g(cell, b, t) generates a cell's counts; `each` runs before each draw (a synthetic family's pace)
+      const avg = (g, each) => { let s = 0; const p = { keep: 0, chg: 0, kept: 0, novel: 0 }; for (let i = 0; i < DRAWS; i++) { if (each) each(); s += score(d, B, g); for (const k in p) p[k] += PARTS[k] / DRAWS; } avgParts = p; return s / DRAWS; };
       // a synthetic family: one draw per family per replicate, cell by cell (cells are drawn independently)
-      const synthetic = avg((c, b, t) => generate(c.a, c.opp, drawFamilyCell(b, sp, c.a, B), t));
+      let pace = 0; // one pace per synthetic family, shared by all its cells
+      const synthetic = avg((c, b, t) => generate(c.a, c.opp, drawFamilyCell(b, sp, c.a, B, pace), t), () => { pace = sp.tau * normal(); });
       const synParts = avgParts;
       const base = avg((c, b, t) => generate(c.a, c.opp, b, t));
       const sis = bySpan.get(d.from + '|' + d.to).filter(e => e !== d);

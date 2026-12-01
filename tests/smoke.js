@@ -10,12 +10,12 @@ const check = (ok, msg) => { if (!ok) { failures++; console.error('FAIL', msg); 
 const cases = [
   ['pie', { start: D.PRESETS.pie }],
   ['latin-fixed-rates', { start: D.PRESETS.latin, fixedRates: true }],
-  ['random-bm', { start: { random: true }, theta: 0 }],
+  ['random-synthetic', { start: { random: true }, table: 'synthetic' }],
   ['pie+latin-contact', { start: D.PRESETS.pie, contact: { enabled: true, donor: D.PRESETS.latin, windows: [{ from: 6, to: 14, intensity: 0.7, kind: 'borrowing' }] } }],
   ['pie+random-shift', { start: D.PRESETS.pie, contact: { enabled: true, donor: { random: true }, windows: [{ from: 6, to: 14, intensity: 0.7, kind: 'shift' }] } }],
   ['bursty', { start: D.PRESETS.pie, burstProb: 1, lambda: 0.2 }],
   ['atmost', { start: D.PRESETS.pie, nMode: 'atmost', nLanguages: 6 }],
-  ['autocorrelated', { start: D.PRESETS.pie, rho: 1, nLanguages: 5 }],
+  ['pie-synthetic-ie', { start: D.PRESETS.pie, table: 'synthetic:Indo-European', nLanguages: 5 }],
   ['exactly-7', { start: D.PRESETS.pie, nMode: 'exactly', nLanguages: 7 }],
   ['about-tight', { start: D.PRESETS.pie, nMode: 'about', nLanguages: 8, spread: 0.2 }],
   ['random-count', { start: D.PRESETS.pie, nMode: 'random' }],
@@ -26,6 +26,14 @@ const cases = [
   ['table-off', { start: D.PRESETS.pie, table: 'off', profile: 'all' }],
   ['own-word', { start: { name: 'Mine', text: 'water = wada\nfire = pir\nsky-whale = ˈsuːmara\nstone = takra' }, customFields: { 'sky-whale': 'animal' }, nLanguages: 3 }],
 ];
+// clocks: daughters inherit their parent's rates; with no drift every language keeps the family pace
+{
+  const R = E.simulate({ seed: 'clock-check', start: D.PRESETS.latin, table: 'synthetic', sigma: 0, nLanguages: 4, centuries: 10 });
+  const rates = R.lineages.map(l => l.snaps[l.snaps.length - 1].rates.sound);
+  check(rates.every(r => Math.abs(r - rates[0]) < 1e-9), 'clocks: without drift, every language should keep the root pace');
+  const R2 = E.simulate({ seed: 'clock-check', start: D.PRESETS.latin, table: 'Latin', sigma: 0, nLanguages: 2, centuries: 5 });
+  check(R2.lineages.every(l => Math.abs(l.snaps[l.snaps.length - 1].rates.sound - 1) < 1e-9), 'clocks: a measured family has no extra pace');
+}
 for (const [name, extra] of cases) {
   const t0 = Date.now();
   const r = E.simulate(Object.assign({ seed: name, centuries: 25 }, extra));

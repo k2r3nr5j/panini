@@ -698,12 +698,13 @@ function inventoryOf(words) {
 }
 
 // ---------- relaxed clocks ----------
-// Every lineage carries log-rate multipliers that drift along the branch:
-// x' = x + theta*(0 - x) + sigma*Z per century. theta = 0 (the default) is pure Brownian motion;
-// theta > 0 adds a pull back to the mean (an Ornstein-Uhlenbeck process). At a split a daughter's
-// value is rho * parent + sqrt(1 - rho^2) * a fresh draw; rho = 0 (the default) gives each daughter
-// fresh rates. Each change family also has an inherited "tendency" process (copied at splits), so
-// related languages lean the same way in the hand-written catalog (Sapir's drift).
+// Every lineage carries log-rate multipliers that drift along the branch by Brownian motion,
+// x' = x + sigma*Z per century, and daughters start at their parent's values (an autocorrelated
+// clock): sisters start alike and drift apart, as measured (docs/MEASURED.md section 13). The root
+// starts at 0, except that an invented family pattern draws its family pace for the sound clock
+// (tau, src/tablechange.js SYNTH); a measured family's table carries its own pace. Each change family
+// also has an inherited "tendency" process, so related languages lean the same way in the
+// hand-written catalog (Sapir's drift).
 const FAMILIES = [...new Set(CATALOG.map(c => c.family))];
 const CLOCKS = ['sound', 'lex', 'irr', 'borrow'];
 const DEFAULTS = {
@@ -711,22 +712,19 @@ const DEFAULTS = {
   lambda: 0.11, mu: 0.03,                           // birth-death: splits and extinctions per lineage per century
   nLanguages: 10, nMode: 'random',                  // languages alive at the end: 'exactly' N (conditioned), 'about' N (expected value), 'atmost' N (cap) or 'random' (any)
   spread: 1,                                        // 'about' mode: 1 = the natural birth-death spread; smaller = tighter around N
-  rho: 0,                                           // how much a daughter's rates inherit from its parent (0 = uncorrelated)
-  splitSpread: 0.5,                                 // spread of fresh rate draws when theta = 0 (pure Brownian motion)
   soundRate: 1.5, lexRate: 0.01, irregularity: 0.03, // rates for a lineage whose clock sits at the mean (soundRate: hand-written changes per century, used only with the table off)
   typicality: 0.5,                                  // pull away from sounds rare in the world's languages (PHOIBLE; 0 = off, see previewRule)
   statePull: 4,                                     // strength β of the pull toward real languages' profile (0 = off; fitted, MEASURED.md section 10)
   table: 'synthetic', tableScale: 0.13,               // measured change table: a family, 'synthetic[:base]' (an invented family pattern, MEASURED.md section 12) or 'off' (the hand-written catalog only); fitted pace (docs/MEASURED.md)
   regularize: 0.1,                                  // chance per century that each marginal sound merges away (see regularize)
   profile: 'hand', strictness: 300,                // change profile (see drawProfile) and how closely a run follows it
-  sigma: 0.1, theta: 0,                             // clock diffusion and pull, in log units per century (0 = pure Brownian motion, the default)
+  sigma: 0.1,                                       // clock drift, in log units per century (fitted to sister languages: 0.098, MEASURED.md section 13)
   tendSigma: 0.15,                                   // diffusion of per-family tendencies
   burstProb: 0.03, burstChanges: 3, burstLex: 4,    // rare bursts of change right after a split
   fixedRates: false,
 };
 function gauss(rng) { let u = 0, v = 0; while (!u) u = rng(); while (!v) v = rng(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
-const ouStep = (x, rng, sigma, theta) => x + theta * (0 - x) + sigma * gauss(rng);
-const stationarySD = (sigma, theta) => theta > 0 ? sigma / Math.sqrt(2 * theta) : 0;
+const drift = (x, rng, sigma) => x + sigma * gauss(rng);
 
 function copyLanguage(L) {
   const C = { name: L.name, short: L.short, stressRule: L.stressRule, grammar: L.grammar ? Gr.copy(L.grammar) : null, entries: new Map(), problems: [] };
@@ -875,12 +873,14 @@ function* simulateSteps(userCfg) {
   const clockRng = makeRng(seed + '|clocks');
   const L0 = makeLanguage(startSpec, makeRng(seed + '|L0'));
   const taken = new Set();
-  const sd = cfg.theta > 0 ? stationarySD(cfg.sigma, cfg.theta) : cfg.splitSpread;
-  const fresh = () => cfg.fixedRates ? 0 : sd * gauss(clockRng);
+  // an invented family's pace: one draw per run, for the sound clock of the root (inherited by all)
+  const synthBase = typeof cfg.table === 'string' && cfg.table.startsWith('synthetic') && TC ? (/^synthetic:([^#]+)/.exec(cfg.table) || [])[1] || 'all' : null;
+  const tau = synthBase ? ((TC.SYNTH[synthBase] || TC.SYNTH.all).tau || 0) : 0;
+  const pace = tau * gauss(clockRng);
   const lineages = T.map(t => Object.assign({}, t, { name: null, snaps: [], events: [], recent: new Map(), rng: makeRng(seed + '|L' + t.id), burstPending: !!t.burst }));
   const root = lineages[0];
   root.L = L0; L0.id = 0; root.name = startSpec.name; taken.add(root.name);
-  root.clocks = Object.fromEntries(CLOCKS.map(k => [k, fresh()]));
+  root.clocks = Object.fromEntries(CLOCKS.map(k => [k, k === 'sound' ? pace : 0]));
   root.tend = Object.fromEntries(FAMILIES.map(f => [f, 0]));
   const ratesOf = lin => ({ sound: Math.exp(lin.clocks.sound), lex: Math.exp(lin.clocks.lex), irr: Math.exp(lin.clocks.irr), borrow: Math.exp(lin.clocks.borrow) });
   root.snaps.push(snapshot(L0, 0, ratesOf(root)));
@@ -894,10 +894,9 @@ function* simulateSteps(userCfg) {
     donorOut.snaps.push(snapshot(Dn, 0, null));
   }
   const drecent = new Map();
-  const rho = Math.max(0, Math.min(1, cfg.rho));
   // everything needed to run more centuries later (continueSteps) stays in ctx
   const weights = cfg.profile && cfg.profile !== 'hand' ? drawProfile(cfg.profile, cfg.strictness, makeRng(seed + '|profile')) : null;
-  const ctx = { cfg, lineages, taken, fresh, rho, ratesOf, Dn, drng, drecent, donorOut, weights };
+  const ctx = { cfg, lineages, taken, ratesOf, Dn, drng, drecent, donorOut, weights };
   for (let gen = 1; gen <= cfg.centuries; gen++) {
     const alive = lineages.filter(l => l.born < gen && l.end >= gen || (l.id === 0 && l.end >= gen));
     centuryStep(ctx, gen, alive, true);
@@ -921,8 +920,8 @@ function centuryStep(ctx, gen, alive, withDonor) {
   }
   for (const lin of alive) {
     const rng = lin.rng;
-    if (!cfg.fixedRates) for (const k of CLOCKS) lin.clocks[k] = ouStep(lin.clocks[k], rng, cfg.sigma, cfg.theta);
-    for (const f of FAMILIES) lin.tend[f] = ouStep(lin.tend[f] || 0, rng, cfg.tendSigma, cfg.theta);
+    if (!cfg.fixedRates) for (const k of CLOCKS) lin.clocks[k] = drift(lin.clocks[k], rng, cfg.sigma);
+    for (const f of FAMILIES) lin.tend[f] = drift(lin.tend[f] || 0, rng, cfg.tendSigma);
     const r = ratesOf(lin);
     const opts = { rate: cfg.soundRate * r.sound, lexRate: cfg.lexRate * r.lex, irregularity: Math.min(0.3, cfg.irregularity * r.irr), weights: ctx.weights, regularize: cfg.regularize, typicality: cfg.typicality, table: cfg.table, tableScale: cfg.tableScale, statePull: cfg.statePull, clock: r.sound };
     let extra = 0;
@@ -954,8 +953,8 @@ function centuryStep(ctx, gen, alive, withDonor) {
     for (const cid of lin.children) {
       const child = lineages[cid];
       child.L = copyLanguage(lin.L); child.L.id = cid;
-      // rate inheritance: x_child = rho * x_parent + sqrt(1 - rho^2) * fresh draw (keeps the spread stable)
-      child.clocks = Object.fromEntries(CLOCKS.map(k => [k, cfg.fixedRates ? 0 : ctx.rho * lin.clocks[k] + Math.sqrt(1 - ctx.rho * ctx.rho) * ctx.fresh()]));
+      // daughters start at their parent's rates (an autocorrelated clock)
+      child.clocks = Object.assign({}, lin.clocks);
       child.tend = Object.assign({}, lin.tend);
       child.name = nameFrom(child.L, child.rng, ctx.taken); child.L.name = child.name;
       child.snaps.push(Object.assign({}, lin.snaps[lin.snaps.length - 1], { rates: ratesOf(child) }));
