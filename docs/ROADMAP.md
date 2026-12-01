@@ -35,6 +35,47 @@ Also done: PIE grown to 346 words from Wiktionary, keep evolving a finished fami
   - ancient Semitic (the only dataset, kitchensemitic, is non-commercial), Egyptian, Sumerian, Middle Chinese
   - sound profiles for languages Index Diachronica lacks (Korean, Arabic, Proto-Austronesian fall back to their family or to all languages)
 
+### A change model measured from ancestor–descendant pairs
+
+**Goal:** measure each family's sound-change profile from real word pairs, one documented step at a time, and fit Panini's rates and strictness from the data instead of guessing them.
+
+**The core idea:** compare each language with its *most recent documented ancestor*, never with the deep proto-language. A long branch, like PIE straight to English, packs several ordered changes into one net correspondence. Later changes overwrite earlier ones and different paths end at the same result. That is the multiple-hits (saturation) problem behind long-branch attraction in phylogenetics. Short, dated steps such as Old English → Middle English → English avoid it.
+
+1. **Edges (ancestor → descendant pairs).** Wiktionary etymologies mark inheritance step by step: English *fish* ← Middle English *fisch* ← Old English *fisc* ← Proto-West Germanic \*fisk ← Proto-Germanic \*fiskaz.
+   - Extract every inherited word pair per edge from kaikki.org's per-language data (CC BY-SA), streaming the large files.
+   - Give each language a date range, so each edge has a time span.
+   - Start with Indo-European: Latin → Romance, Old to Modern Germanic, Sanskrit → Pali → Hindi, Old Church Slavonic and Old Russian → Russian, Ancient → Modern Greek.
+   - Then Uralic, Turkic, Dravidian, Old and Middle Chinese → Mandarin, and Austronesian (ACD proto-forms with ABVD daughters, both CC-BY).
+2. **Into IPA.**
+   - **Modern words:** Wiktionary's own IPA, else eSpeak.
+   - **Old languages:** per-language spelling-to-sound tables (Latin, Old English, Gothic …).
+   - **Proto-forms:** their phonemic notation mapped directly, as already done for PIE.
+3. **Alignment.** Align each pair sound by sound with LingPy (SCA alignment, open source), keeping each sound's environment (start or end of word, between vowels, next to a front vowel …).
+4. **From correspondences to changes.** Per edge, group alignments by ancestor sound and environment.
+   - A correspondence that holds in most of its words and is backed by several of them is one *regular change event*.
+   - Each event is sorted into Panini's change types with the existing classifier. Irregular leftovers are counted separately, which also measures irregularity.
+   - **The unit is the event per edge, never the word:** a change that hits 200 words is still one event.
+5. **Rates.** Events per type per millennium on each edge. Edges longer than about 1,500 years are down-weighted or dropped, to limit saturation.
+   - This also calibrates Panini's overall pace, today a guessed 1.5 changes per century.
+6. **Aggregation with a phylogenetic block bootstrap.**
+   - Resample whole branches (Germanic, Italic, Indo-Iranian …), not languages, so twelve Romance languages count as one witness.
+   - Weight languages by the independent history they add.
+   - Report each type's share with a confidence interval for each family.
+7. **Is there a family model? (the consistency test)**
+   - Compare branches. A small spread means a real family profile; a large one means branches go their own way.
+   - Fit the between-branch spread as the Dirichlet concentration, so each family gets its *measured* strictness.
+   - Result: a hierarchy of family mean → branch profile → language, replacing or blending with the Index Diachronica counts.
+8. **Validation on held-out branches.** Simulate from a documented ancestor (Latin, Old English) for the real time span with the profile fitted *without* that branch. Compare with the real descendant (Spanish, English) on:
+   - the share of words changed
+   - edit distance
+   - sound inventory
+
+   This also tests the "still sounds like its ancestor" problem directly.
+
+*Licenses:* Wiktionary-derived pairs and counts are CC BY-SA 4.0, and ACD/ABVD are CC-BY. Keep them in separate data files, as with `changedata.js`.
+*Tools:* LingPy and LingRex (MIT) for alignment and correspondence patterns, run offline in `tools/`.
+*Effort:* large. Steps 1–2 (extraction and IPA) are most of the work; steps 3–7 are a pipeline of a few hundred lines; step 8 reuses the simulator.
+
 ### Richer sound system: tone, stress, emphatics, ejectives
 
 Needed before Kra-Dai and Proto-Semitic templates, and so imported languages stop losing these on the way in (MODELS.md section 9).
