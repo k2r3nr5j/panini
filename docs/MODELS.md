@@ -2,7 +2,7 @@
 
 This document describes every model Panini uses, the equations behind them, their default values, and how well supported each one is. File and function names point to where each piece lives in `src/`.
 
-Panini is a **forward simulator**: it generates plausible language families from a starting vocabulary. It is not an inference tool and has not been fitted to real data. Numbers marked *heuristic* were chosen so the output behaves plausibly. They are not measurements.
+Panini is a **forward simulator**: it generates plausible language families from a starting vocabulary. It is not an inference tool. Sound change is measured from real ancestor–descendant word pairs, and its pace and the pull toward human languages are fitted ([MEASURED.md](MEASURED.md)); most of the rest is not fitted to data. Numbers marked *heuristic* were chosen so the output behaves plausibly. They are not measurements.
 
 ---
 
@@ -13,7 +13,7 @@ Time runs in steps of **one century**. A run has `C` centuries (default 30, so 3
 1. The **family tree** is generated first, with no language attached (section 6).
 2. Each century, every lineage alive in that century goes through these steps in order:
    1. its rate clocks and change tendencies take one random step (section 7)
-   2. it undergoes a random number of **regular sound changes** (section 3)
+   2. it undergoes **regular sound changes**, drawn from the measured table plus a share of hand-written ones, each checked against the profile of real languages (section 3; MEASURED.md sections 5 and 10)
    3. some of its words are **replaced** (section 4)
    4. if a contact period is active, the **contact language** acts on it (section 5)
 3. At the end of a century in which a lineage splits, each daughter starts as an exact copy of the parent's language.
@@ -46,7 +46,12 @@ Every word is a sequence of **segments**, and each segment is a bundle of featur
 
 ## 3. Regular sound change (`changes.js`, `soundChangeStep` in `engine.js`)
 
-**Since 2026-11-30 most sound changes are drawn from a table measured from real ancestor–descendant word pairs; [MEASURED.md](MEASURED.md) describes it completely.** The catalog below now supplies only what that table can't express (MEASURED.md section 5), or everything when "Hand-written changes only" is chosen.
+**Since 2026-11-30 most sound changes are drawn from a table measured from real ancestor–descendant word pairs; [MEASURED.md](MEASURED.md) describes it completely.** A language with no measured family gets an invented family pattern drawn around the table (MEASURED.md section 12). The catalog below now supplies only the 19 types the table can't express (MEASURED.md section 5), or everything when "Hand-written changes only" is chosen.
+
+With the table on (the default), three things below work differently:
+- **How many hand-written changes** (section 3.3): their number per century is Poisson with mean `expected table firings × 0.072 / 0.928`, keeping their 7.2% share of Index Diachronica's classified changes, instead of `soundRate`.
+- **Which ones** (section 3.4): only the 19 leftover types are in the pool. They still pass the homophone, size and PHOIBLE checks below, and then the pull toward real languages (MEASURED.md section 10), which table changes also pass.
+- **Tendencies** (section 7.3) weight only these hand-written changes. Table changes share a family's leanings through its table or invented pattern.
 
 ### 3.1 The catalog
 
@@ -91,7 +96,7 @@ A chosen rule is applied to **every word in the language at once**, as the Neogr
 
 ### 3.3 How many changes per century
 
-The number of changes a lineage undergoes in a century is drawn from a Poisson distribution with mean `soundRate × e^(x_sound)`, where `x_sound` is the lineage's sound clock (section 7). The default `soundRate` is 1.5 per century. *Heuristic:* Latin to Spanish involved very roughly 50–100 notable changes over about 1,500 years, depending on how changes are counted.
+With the table off, the number of changes a lineage undergoes in a century is drawn from a Poisson distribution with mean `soundRate × e^(x_sound)`, where `x_sound` is the lineage's sound clock (section 7). The default `soundRate` is 1.5 per century. *Heuristic:* Latin to Spanish involved very roughly 50–100 notable changes over about 1,500 years, depending on how changes are counted.
 
 ### 3.4 Which change: prior draw, then acceptance
 
@@ -205,7 +210,7 @@ One source is chosen by weight:
 | Borrowing | `I × b × 8` (×0.35 during language shift) | the contact language's word, adapted (section 5) |
 | Meaning shift | 1.2, if a pathway exists | another word extends to this meaning, along about 40 attested pathways (see → know, head → king, sleep → die …) |
 | Compound | 0.7, if a recipe exists | two existing words joined (eye + water → tear, big + man → king …) |
-| Derivation | 1.1, for nouns and qualities | the old word plus the language's diminutive suffix, like Latin *auris* → *auricula*, which became French *oreille* |
+| Derivation | 1.1, for body, animal, nature, kin, material and quality words | the old word plus the language's diminutive suffix, like Latin *auris* → *auricula*, which became French *oreille* |
 | New coinage | 0.2 | a new word fitting the language's word shapes |
 
 The diminutive suffix is made the first time a language needs one, from common consonants and vowels in its inventory. It is kept in the lexicon ("~DIM"), so sound change wears it down like any word. With probability 0.003 per century a new one replaces it, as Latin -ulus gave way to -ittus (*heuristic*). A shift or a re-borrowing that would leave the word unchanged is skipped.
@@ -225,7 +230,7 @@ Meanings missing from a language, mostly cultural vocabulary, can arrive:
 
 ## 5. Contact (`adaptLoan`, `lexicalStep`, `substrateStep` in `engine.js`)
 
-A single outside **contact language** can be active during user-defined periods. While a period is active, it acts on every living lineage, with effective intensity `I = min(1, intensity × e^(x_borrow))`. By default the contact language changes on its own, at the average rates.
+A single outside **contact language** can be active during user-defined periods. While a period is active, it acts on every living lineage, with effective intensity `I = min(1, intensity × e^(x_borrow))`. By default the contact language changes on its own, at the average rates, with the hand-written catalog only (not the measured table).
 
 **Borrowing, from a prestige language.**
 - **Adapting loans:** each sound the borrowing language lacks is replaced by its nearest sound by feature distance, unless it's kept as a foreign sound. That happens with probability `I² × 0.6`, so intense contact brings in new sounds, as French ʒ entered English.
@@ -314,7 +319,7 @@ This is a discretized **Ornstein–Uhlenbeck** process: Brownian motion with a p
 
 **Does the pull matter much?** A check starting from English (four runs per setting, 3 languages each) found it doesn't. After 50 centuries, with θ = 0.02 and with θ = 0 alike, fewer than 1% of words are unchanged and the mean normalized edit distance from the English form is 0.77. About a third to a half of the words have been replaced. The pull only bounds how far apart the *rates* drift; it never pulls *words* back.
 
-**Why a pull at all?** Rates of language change have no known hard bounds, but observed rates fall in a fairly narrow range. Lexical retention rates in Indo-European vary by a few-fold, not by orders of magnitude, after millennia. Pure Brownian motion would predict a spread that keeps growing. A weak pull keeps the spread bounded without picking arbitrary hard limits; reflecting barriers would need them (section 11). The pull is a **regularizer, not an established fact**.
+**Why offer a pull?** Rates of language change have no known hard bounds, but observed rates fall in a fairly narrow range. Lexical retention rates in Indo-European vary by a few-fold, not by orders of magnitude, after millennia. Pure Brownian motion predicts a spread that keeps growing, which matters for very long runs. A weak pull keeps the spread bounded without picking arbitrary hard limits; reflecting barriers would need them (section 11). The pull is off by default because over a normal run's 3,000 years the spread stays within a few-fold anyway, and the check above found the pull barely changes the outcome. It is a **regularizer, not an established fact**.
 
 ### 7.2 Clocks at a split: the inheritance parameter ρ
 
@@ -332,7 +337,7 @@ Either way, rates **keep drifting along each branch** (7.1). This differs from t
 
 ### 7.3 Change tendencies
 
-Each lineage also has a log weight for each **family of changes** (lenition, palatalization …). These follow the same OU step with σ = 0.15 and θ, start at 0 at the root, and are **inherited unchanged** at splits. Related languages therefore lean toward the same kinds of change, which models Sapir's "drift", the parallel developments of related languages after they separate.
+Each lineage also has a log weight for each **family of changes** (lenition, palatalization …). These follow the same OU step with σ = 0.15 and θ, start at 0 at the root, and are **inherited unchanged** at splits. Related languages therefore lean toward the same kinds of change, which models Sapir's "drift", the parallel developments of related languages after they separate. They weight only the hand-written catalog. With the measured table on (the default), most of a family's shared leanings come from all its languages drawing from the same table or invented pattern (MEASURED.md section 12).
 
 ---
 
@@ -443,8 +448,8 @@ The emergent result: as endings erode and fall away, languages lean on word orde
 - **Instant splits.** Real languages separate gradually through dialect continua and keep influencing each other afterwards (the wave model). Panini's families are perfectly tree-like, which real families never are.
 - **Discrete sound changes.** Real sound change spreads gradually through communities. Panini treats it as discrete, instant, mostly regular events, and the count of "changes per century" depends on how changes are individuated.
 - **Shallow grammar.** Word order and markers change, but there are no paradigms, agreement or analogy, and affixes don't fuse with the words they attach to (section 10).
-- **Bias toward Indo-European.** Change types and weights lean toward the well-documented Indo-European family.
-- **Uncalibrated numbers.** Most parameters are heuristic; the leftover-merger rate (section 3.5) is the first set against real ancestor–descendant pairs. Use Panini for intuition and generating examples, not for inferring anything about real languages.
+- **Bias toward Indo-European.** Of the 35 measured families, 21 are Indo-European and most of the rest are from northern Eurasia; the hand-written change types and Index Diachronica's counts lean the same way.
+- **Partly calibrated numbers.** Sound change is measured and fitted (MEASURED.md), and the leftover-merger rate (section 3.5) was set against real pairs. Splitting, word replacement, contact and grammar change are still heuristic. Use Panini for intuition and generating examples, not for inferring anything about real languages.
 
 ---
 
@@ -461,5 +466,6 @@ The emergent result: as endings erode and fall away, languages lean on word orde
 - Pagel, M., Atkinson, Q. D., & Meade, A. (2007). Frequency of word-use predicts rates of lexical evolution throughout Indo-European history. *Nature* 449, 717–720.
 - Thomason, S. G., & Kaufman, T. (1988). *Language Contact, Creolization, and Genetic Linguistics*. University of California Press.
 - Thorne, J. L., Kishino, H., & Painter, I. S. (1998). Estimating the rate of evolution of the rate of molecular evolution. *Molecular Biology and Evolution* 15, 1647–1657.
+- Metropolis, N., Rosenbluth, A. W., Rosenbluth, M. N., Teller, A. H., & Teller, E. (1953). Equation of state calculations by fast computing machines. *Journal of Chemical Physics* 21, 1087–1092.
 - Wedel, A., Kaplan, A., & Jackson, S. (2013). High functional load inhibits phonological contrast loss. *Cognition* 128, 179–186.
 - `conlang` (MIT), https://pypi.org/project/conlang/: semantic pathways, the homophony boost, and the synthesizer's formant values.

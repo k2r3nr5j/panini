@@ -1,5 +1,5 @@
 // Fit the pace of the measured change table (the engine's `tableScale`) to real ancestor–descendant
-// pairs. For each family with an attested ancestor (Latin, Old Norse; proto-languages are excluded
+// pairs. For each family with an attested ancestor (Latin, Old Norse, Sanskrit …; proto-languages are excluded
 // because they were reconstructed from their daughters), simulate from the ancestor's own words for
 // the real span and measure the simulated descendants exactly as the real ones are measured
 // (tools/measure-changes.js): distance per ancestor consonant, per ancestor vowel, and the share of

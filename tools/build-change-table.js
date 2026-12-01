@@ -1,8 +1,8 @@
 // Build src/changetable.js, the measured change table the engine draws sound changes from,
 // from the correspondence counts of tools/measure-changes.js (raw/pairs/correspondences.json).
 //
-// For each family (the ancestor of an edge set: Latin, Old Norse, English, Proto-Finnic,
-// Proto-Turkic, Proto-Malayo-Polynesian) and each cell (a sound in a context, see
+// For each family (the ancestor of an edge set: Latin, Sanskrit, Proto-Germanic … 35 in all,
+// docs/MEASURED.md section 1) and each cell (a sound in a context, see
 // src/tablechange.js):
 //  - hazard h, the chance per century that the sound changes there: each daughter gives
 //    -ln(share unchanged) / centuries (a constant hazard), and the family's is their mean;

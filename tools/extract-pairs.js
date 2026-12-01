@@ -8,8 +8,8 @@
 // IPA: Old English from Wiktionary (phonemic); Middle English from Wiktionary where the entry has it,
 // otherwise left empty for now; English is filled in later by eSpeak (tools/pairs-ipa.mjs).
 //
-// The other edges (tools/edges.js: Latin > Romance, Old Norse > Scandinavian, Proto-Finnic,
-// Proto-Turkic, Proto-Malayo-Polynesian) take every daughter word found anywhere below the
+// The other edges (tools/edges.js: Latin > Romance, Sanskrit > Indo-Aryan, Proto-Germanic … 35
+// ancestors in all) take every daughter word found anywhere below the
 // ancestor in its descendants tree (through subgroup labels and intermediate stages such as
 // Old French), unless something on the path is marked as borrowed, learned and so on. The
 // ancestor's IPA is Wiktionary's where the edge says so, else converted from its notation.

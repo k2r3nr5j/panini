@@ -2967,8 +2967,9 @@ if (typeof module !== 'undefined') module.exports = Sent; else window.PaniniSent
 (function () {
 // Panini — simulation engine.
 // One step is one century. Each century:
-//   1. a random number of regular sound changes is drawn from the catalog, weighted by
-//      the language's current state, and each is applied to the whole lexicon;
+//   1. regular sound changes are drawn from the measured change table (src/tablechange.js; an
+//      invented family pattern for unmeasured languages), plus a share of hand-written catalog
+//      changes, each checked against the profile of real languages, and applied to the whole lexicon;
 //   2. some words are replaced (by borrowing, a meaning shift, a compound or a new coinage);
 //   3. if a contact language is active, it lends words (borrowing) or reshapes the sound
 //      system (language shift / substrate).
@@ -3348,7 +3349,8 @@ function applyRule(L, rule, gen, rng, irregularity, only) {
   return { affected, examples, exceptions };
 }
 
-// Draw and apply `n` sound changes. Candidates are drawn from prior weights (catalog weight x the
+// One century of sound change. With the measured table on, its fired rules come first, then the
+// hand-written leftovers (their number keeps their share). Catalog candidates are drawn from prior weights (catalog weight x the
 // lineage's inherited tendency for that family x length pressure x recency), then accepted or
 // rejected after one preview pass: changes that hit almost nothing, or that would merge many
 // words into homophones, are usually rejected. This needs a few previews per change instead of
@@ -3663,12 +3665,12 @@ function inventoryOf(words) {
 }
 
 // ---------- relaxed clocks ----------
-// Every lineage carries log-rate multipliers that follow an Ornstein-Uhlenbeck process (Brownian
-// motion with a weak pull back to the mean): x' = x + theta*(0 - x) + sigma*Z per century. Daughters
-// inherit their parent's current values, so sisters start alike and drift apart, distant branches
-// can differ a lot, and a single branch speeds up and slows down over time. theta = 0 gives pure
-// Brownian motion. Each change family gets its own inherited "tendency" process too, so related
-// languages share leanings (Sapir's drift).
+// Every lineage carries log-rate multipliers that drift along the branch:
+// x' = x + theta*(0 - x) + sigma*Z per century. theta = 0 (the default) is pure Brownian motion;
+// theta > 0 adds a pull back to the mean (an Ornstein-Uhlenbeck process). At a split a daughter's
+// value is rho * parent + sqrt(1 - rho^2) * a fresh draw; rho = 0 (the default) gives each daughter
+// fresh rates. Each change family also has an inherited "tendency" process (copied at splits), so
+// related languages lean the same way in the hand-written catalog (Sapir's drift).
 const FAMILIES = [...new Set(CATALOG.map(c => c.family))];
 const CLOCKS = ['sound', 'lex', 'irr', 'borrow'];
 const DEFAULTS = {

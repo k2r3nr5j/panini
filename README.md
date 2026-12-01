@@ -4,10 +4,11 @@ A language family simulator, named after Panini, the Sanskrit grammarian who des
 
 Give it a starting vocabulary: any of 151 real languages. That means 106 living ones from English to Japanese to Tamil (from [NorthEuraLex](https://northeuralex.org), about 1,000 words each) and 45 ancient or reconstructed ones, from Latin, Hittite, Vedic Sanskrit and Gothic to Old Chinese and Proto-Austronesian. You can also start from an invented language or your own words. Panini then simulates a whole language family century by century:
 
-- **Regular sound change.** Each century, every living branch draws changes from a table measured from real ancestor–descendant word pairs (Latin > Romance, Old Norse > Scandinavian, Old > Modern English, and Finnic, Turkic and Malayo-Polynesian), for the sounds it has, in their contexts, and applies each to **every word at once**. A small hand-written catalog covers what the table can't express (docs/MEASURED.md).
+- **Regular sound change.** Each century, every living branch draws changes from a table measured from about 170,000 real ancestor–descendant word pairs in 35 families (Latin > Romance, Sanskrit > Indo-Aryan, Proto-Germanic, Proto-Sami, Old Japanese > Japanese …), for the sounds it has, in their contexts, and applies each to **every word at once**. A language with no measured family (an invented one, or Basque, or Swahili) gets an invented family pattern of its own, varying around the measured families as much as real families do. A small hand-written catalog covers what the table can't express. See docs/MEASURED.md.
 - **Splitting and extinction.** Branches split and die out as a birth–death process (λ splits and μ extinctions per lineage per century, defaults 0.11 and 0.03). A cap limits how many branches are alive at once.
-- **Relaxed-clock rates.** Each branch's rates (sound changes, word replacement, irregularity, receptiveness to borrowing) are log-normal and follow an Ornstein–Uhlenbeck process: Brownian motion with a weak pull to the mean. Daughters inherit their parent's current rates, so sisters start alike and drift apart, and distant branches can differ a lot. Set θ = 0 for pure Brownian motion, or switch to fixed rates.
-- **Inherited tendencies.** Each family of changes (lenition, palatalization, vowel shifts …) also has a drifting, inherited weight, so related languages lean the same way (Sapir's "drift").
+- **A pull toward human languages.** Each sound change is checked against a profile of what real languages look like (word length, homophones, vowel inventory …) and is less likely to take hold the further it would push the language outside it, so long runs stay human-like.
+- **Relaxed-clock rates.** Each branch's rates (sound changes, word replacement, irregularity, receptiveness to borrowing) are log-normal and drift by Brownian motion along the branch (σ = 0.1 per century). At a split each daughter draws fresh rates, so sisters can differ from the start. In More settings, ρ > 0 makes daughters inherit their parent's rates, θ > 0 adds a pull back to the average (an Ornstein–Uhlenbeck process), or rates can be fixed.
+- **Shared leanings.** Related languages lean the same way (Sapir's "drift"): all languages of a family draw from the same measured table or invented pattern. The hand-written changes also carry an inherited weight per kind of change (lenition, palatalization …).
 - **Rare bursts.** A daughter may get a burst of extra change right after splitting (punctuational change, after Atkinson et al. 2008). By default this is rare (3% of splits).
 - **Word replacement.** Words are replaced through meaning shifts along attested pathways (*see → know*), diminutives (Latin *auris → auricula*, which became French *oreille*), compounds, or new coinages. Homophones are replaced more often.
 - **Grammar.** Each language has a word order and grammatical markers (plural, articles, tense, negation, cases …). Real starting languages take theirs from WALS. Markers fuse, erode, get lost and are renewed from ordinary words over time. Type an English sentence and see it in every language of the family.
@@ -24,12 +25,17 @@ To run it locally, serve the folder (for example `python3 -m http.server`, then 
 
 ```
 src/phonology.js   feature-based segments, IPA parser and renderer
-src/changes.js     the sound change catalog
+src/changes.js     the hand-written sound change catalog
+src/tablechange.js sound change drawn from the measured table, and invented family patterns
+src/changetable.js generated: the measured change table (CC BY-SA 4.0), loaded on demand
+src/stateprofile.js the pull toward real languages; stateprofiledata.js is its generated profile
+src/typology.js    generated: how common each sound is in the world's languages (PHOIBLE)
+src/changedata.js  generated: change counts from Index Diachronica (CC BY-NC-SA 3.0)
 src/data.js        meanings, stability and borrowability, semantic pathways, PIE and Latin word lists, language loader
 src/lexdata.js     generated: NorthEuraLex meanings and the starting-language catalog
 data/langs/        generated: one word list per starting language, loaded on demand
 src/lexdata-ancient.js  generated: catalog of ancient and reconstructed languages
-tools/             import-*.js build the generated parts from raw/; inventory-drift.js checks simulated sound inventories against real ancestor–descendant pairs
+tools/             import-*.js build the generated parts from raw/; extract-pairs.js, measure-changes.js and build-change-table.js build the measured table; the other tools fit and test it (docs/MEASURED.md)
 src/engine.js      the simulation loop, word replacement, contact and loanword adaptation, keep evolving
 src/grammar.js     word order, grammatical markers, their change over time, and rendering a clause
 src/sentence.js    reading an English sentence (tagged by compromise) into a clause
@@ -57,22 +63,24 @@ See [CHANGELOG.md](CHANGELOG.md).
 
 ## How it works
 
-Every model, equation and default is documented in [docs/MODELS.md](docs/MODELS.md); everything borrowed from elsewhere is in [docs/ATTRIBUTION.md](docs/ATTRIBUTION.md).
+Every model, equation and default is documented in [docs/MODELS.md](docs/MODELS.md); the measured sound change model, with every constant and test, in [docs/MEASURED.md](docs/MEASURED.md); everything borrowed from elsewhere is in [docs/ATTRIBUTION.md](docs/ATTRIBUTION.md).
 
 ## Limits
 
-This is a toy model. Its grammar is shallow: word order and grammatical markers change, but there are no paradigms, agreement or analogy, and the forms of grammatical markers are invented. Its probabilities are rough, chosen for plausible behaviour, not fitted to data. The PIE list is simplified (stems and citation forms, laryngeals rendered as h, χ, ʁʷ). Real-language word lists lose tone, ejectives and some other distinctions when converted, and stress is approximated by a fixed rule per language. Change frequencies lean toward well-documented families such as Indo-European.
+This is a toy model. Its grammar is shallow: word order and grammatical markers change, but there are no paradigms, agreement or analogy, and the forms of grammatical markers are invented. Sound change is measured from real word pairs and its pace fitted, but most other probabilities (splitting, word replacement, grammar, contact) are rough, chosen for plausible behaviour, not fitted to data. The PIE list is simplified (stems and citation forms, laryngeals rendered as h, χ, ʁʷ). Real-language word lists lose tone, ejectives and some other distinctions when converted, and stress is approximated by a fixed rule per language. Measured families lean toward well-documented ones: 21 of the 35 are Indo-European, and most of the rest are from northern Eurasia.
 
 ## License
 
-GPL-3.0-or-later (see `LICENSE`), because Panini bundles eSpeak NG. The exceptions: `src/changedata.js` (counts derived from Index Diachronica) is CC BY-NC-SA 3.0 (non-commercial), and `data/langs/pie.js` (part Wiktionary) is CC BY-SA 4.0. Parts adapted from conlang are MIT-licensed, which is compatible.
+GPL-3.0-or-later (see `LICENSE`), because Panini bundles eSpeak NG. The exceptions: `src/changedata.js` (counts derived from Index Diachronica) is CC BY-NC-SA 3.0 (non-commercial); `src/changetable.js` (measured from Wiktionary) and `data/langs/pie.js` (part Wiktionary) are CC BY-SA 4.0; `src/typology.js` (from PHOIBLE) is CC BY 4.0. Parts adapted from conlang are MIT-licensed, which is compatible.
 
 ## Credits
 
 What Panini takes from other projects and from the literature, and exactly how, is in [docs/ATTRIBUTION.md](docs/ATTRIBUTION.md). In short:
 - the fallback synthesizer's formant tables and 6 semantic pathways come from [conlang](https://pypi.org/project/conlang/) (MIT; notice in `licenses/`)
 - word lists come from NorthEuraLex (Dellert et al. 2020), IE-CoR (Heggarty et al. 2023), Sagart et al. (2019) and the Austronesian Comparative Dictionary, all CC-BY 4.0, converted to Panini's IPA
+- the measured change table comes from ancestor–descendant word pairs in English Wiktionary (via kaikki.org, CC BY-SA 4.0)
 - sound change frequencies by family are counted from Index Diachronica (CC BY-NC-SA 3.0)
+- how common each sound is comes from PHOIBLE 2.0 (CC BY 4.0)
 - starting grammars come from WALS (Dryer & Haspelmath 2013, CC-BY 4.0)
 - fuzzy search is Fuse.js (Apache-2.0), English parsing is compromise (MIT), and country flags are flag-icons (MIT)
 - speech and spelling-to-IPA come from [eSpeak NG](https://github.com/espeak-ng/espeak-ng) (GPL-3.0, vendored unmodified)

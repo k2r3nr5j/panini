@@ -145,7 +145,7 @@ Problems that only show beyond the spans the data covers (about 3,000 years): sa
 Branch `measured-changes` (not pushed, not merged). The full model, every constant and every test result: **docs/MEASURED.md** (sections 1–11).
 
 **Done in this stretch**
-- Measured change table from about 170,000 inherited word pairs, 33 families (22 with a recorded ancestor), `src/changetable.js`, loaded lazily by the page.
+- Measured change table from about 170,000 inherited word pairs, 35 families (22 with a recorded ancestor), `src/changetable.js`, loaded lazily by the page.
 - Tests: amount of change (test 1), cell by cell against the real ceiling (test 2), held out by branch, branch bootstrap error bars, per-cell reliability, family spread (α), long-run degeneracy, the state profile of real languages, the consistency test.
 - **Pull toward human languages** (Metropolis-style gate on a 12-feature profile of 111 real languages): on by default, β = 4, pace 0.13. Long runs now stay human-like except for homophony.
 - **Families have a flavour** (likelihood test): sisters predict a language about 1.75× better per sound than other families (recorded ancestors); Indo-European branches predict each other about 1.2× better than unrelated families.
