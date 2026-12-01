@@ -140,7 +140,68 @@ Problems that only show beyond the spans the data covers (about 3,000 years): sa
 
 ---
 
-## Where things stand (2026-11-30, end of session) — start here
+## Where things stand (2026-12-01, end of session) — start here
+
+The previous session's handoff (2026-11-30) follows this section; its "Next, in order" and "Also noted" lists are folded into the plan below.
+
+**Branches.** `origin/main` is aac9d7d (defaults: a family grows to any number of languages, over 10 centuries). Local `main` holds this session's model work on top, not pushed: the owner wants to check it first.
+
+### Done this session (local unless marked)
+
+- **Clocks fitted** (MEASURED.md section 13; `tools/clock-spread.js`, `clock-relatedness.js`, `clock-fit.js`).
+  - Rates are inherited at splits. Spread of log pace: sisters 0.12, the same branch 0.38, Indo-European cousins 0.45, unrelated families 0.67. Inheritance beats "all independent" by a likelihood ratio of 63.8.
+  - The clock is Ornstein–Uhlenbeck on log rates: θ = 0.0055 per century (half-life about 126 centuries), σ = 0.094, which matches the sister-only fit of 0.098.
+  - The θ setting and the fresh rate draw at splits are gone.
+- **Family pace for invented patterns:** τ = 0.57, drawn as the root's sound clock (MEASURED.md section 12). The all-families μ (−0.6) is *calibrated* on the plausibility test, not fitted. The fitted −1.37 left 15% too many unchanged sounds, probably a family-versus-daughter weighting issue; unresolved.
+- **Meaning shifts from DatSemShift** (CC BY 4.0): 289 directed polysemies seen in two or more families, picked in proportion to their families. These replace the hand-made and conlang lists.
+- **The homophone factor is measured** on IE-CoR: 1.75 (95% 0.48–5.63; 20 accidental homophones, with polysemy separated by etymon; MEASURED.md section 14). It was 2.5, copied from conlang.
+- **conlang removed entirely**, and the fallback voice dropped. Without eSpeak there is no sound, and the page says how to get it.
+- **Docs made accurate:** clocks, heuristics, saturation, missing sound features, degenerate runs, section 4 (word replacement). "Sound changes per century" shows only with the hand-written catalog. (Pushed before the clock work.)
+- **Pushed:** the defaults (random number of languages, 10 centuries).
+
+### Issues found this session
+
+1. **Languages change too little over long spans.** This is the main finding. Simulated from Panini's old languages and compared with their real descendants at the real time depth, on the same meanings, simulated languages move 0.61–0.89 as far from the ancestor as real ones (median about 0.78), at every depth from 11 to 65 centuries. It is the same with the ancestor's own measured table. Split with IE-CoR's cognate judgements:
+   - **Word replacement is 2–7× too slow (median about ×4.8).** Over 20 centuries Latin → Romance kept 60–66% of basic words; the model keeps 90%. Vedic → Hindi kept 29%; the model 81%. `lexRate` (0.01) and the stability formula `1.7 − 1.6s` (only about a sevenfold spread, against about a hundredfold in Pagel et al.) are unmeasured.
+   - **The replacement mechanisms are wrong.** Real internal replacement, from IE-CoR's etymologies (705 cases, rough text classification): an existing word of the language taking over the meaning about 60–70% (near-synonyms and shifted meanings: *testa* "pot" → "head", *sapere* "taste" → "know"); derivation about 25%; compounds and phrases about 3%; expressive about 1%; genuinely new words under 1%. Panini, in a sample Latin run: coinage 32%, diminutives 42%, compounds 14%, meaning shifts 12%. Causes: coinage is always available; only 193 of 1,032 meanings (30 of 147 core) have any shift pathway; there's no stock of near-synonyms; derivation is only a diminutive of the same word.
+   - **There's no borrowing by default.** In real languages loans are 1–20% of all meanings, typically a fifth of replacements and half for English. Contact is off unless switched on.
+   - **Sound change on kept words is about ×0.75 of real**, partly transcription noise (ancestors from IE-CoR, descendants from NorthEuraLex). Same-source pairs match: Latin → Italian 0.61 against 0.58, Greek equal. Within the data's spans the pace fit is balanced (consonants ×0.90, vowels ×1.13 of real over 25 groups).
+   - **Beyond the data's spans (8,000 years):**
+     - Consonant change decelerates: consonant distance from English is 0.33, 0.41 and 0.49 at 20, 40 and 80 centuries, against about 0.9 between unrelated languages.
+     - Vowels churn: 67% of rules hit vowels, 20% undo an earlier rule.
+     - The average changeability of the sound system falls by about 40% (a partial slow trap).
+     - The pull toward human languages costs about 0.1 of distance.
+     - The clocks are not the cause.
+2. **Homophony is high in long runs.** Core-list homophony after 3,000 years is 7–11% (real median 1.8%, 95th percentile 10.7%). After 8,000 years with an invented pattern it is 19.5%. Changing the factor 2.5 → 1.75 made no measurable difference.
+3. **Undersampling.** The table only knows outcomes some measured family shows, and that survive pruning (5% or more of a cell's changes, at most 6). Changes conditioned two sounds away are invisible. Ahura Mazdā → Ohrmazd → Hormoz: the Proto-Iranian table (Kurdish daughters only) never has a > o. Over 400 runs the closest result is one sound off *hormoz*, and none is exact. For unmeasured families, 17% of real changes go to outcomes the base lacks.
+
+### Plan, in order
+
+1. **Word replacement, rebuilt around DatSemShift** (agreed in principle; not started).
+   1. **Use far more of DatSemShift.** Derivation shifts as well as polysemy (2,207 derivations); single-family shifts weighted down, not dropped (4,397 of 6,176); better concept matching (senses and glosses, verbs only to verbs). Goal: most meanings have several weighted incoming routes.
+   2. **A latent lexicon for sources outside the word list.** When a pathway's source meaning isn't in the language, take its root form (the real word if the starting list has it, else one generated from the run's seed in the root language's sound shapes) and **replay the lineage's rule history on it**. Every rule applies word by word, so the replay is exact. Exceptions (and later penetrance) are drawn from a seed tied to the word and the rule, so sisters stay consistent, and sisters making the same shift get cognate words. The word then joins the lexicon. Each lineage stores its own accepted rules and points to its parent.
+   3. **Derivation from related words**, not only diminutives: a DatSemShift derivation X → Y builds the new word from the word for X plus a derivational affix that lives in the lexicon (and wears down) like the diminutive.
+   4. **Route weights fitted to the measured mix:** existing words about 60–70%, derivation about 25%, compounds about 3%, expressive or new about 1%. Coinage is a last resort.
+   5. **Replacement rates per meaning fitted on IE-CoR** (each meaning's own rate, as in `tools/homophone-replacement.js`), in place of `lexRate`, the field values and `1.7 − 1.6s`. Meanings outside IE-CoR's 170 are predicted from their field (or word frequency).
+   6. **Background borrowing by default**, at the measured share, from neighbouring and prestige languages.
+   7. **Validate** with the reality comparison (distance and retention against real descendants) and the mechanism mix. The scripts are in this session's scratchpad: reality, decompose, mech and loans. Move them into `tools/`.
+2. **Sound under-change at long spans, diagnosed further.**
+   - Track consonant hazards and inventory in long runs: which sounds the slow trap collects in.
+   - A **coverage audit**: in sample (what pruning costs), held out by branch, and a random spot list of real word pairs, each change sorted as pruned, never seen, or conditioned beyond one neighbour.
+   - **Out-of-sample families from Wiktionary** not yet extracted: Middle Persian → Persian first (also gives the Iranian table its Persian changes, a > o among them), then Old French → French and Old High German → German.
+   - A two-pace (consonant and vowel) fit is *not* needed within the data's spans.
+3. **Penetrance with the soft pull** (agreed design, unchanged; see the 2026-11-30 notes below). It also bears on homophony and on vowel churn.
+4. **Clock follow-ups:** shrink families toward the pooled spread; separate flavour from pace in the long-run spread (v = 0.89 is probably inflated); real split dates from Glottolog.
+5. **Also noted, unchanged:**
+   - a catalog of heuristics (`docs/HEURISTICS.md`);
+   - saturation as a continuous-time Markov chain (first check: Old English → English directly, against the two steps composed);
+   - tone, ejectives, implosives and clicks (eSpeak plays the nearest plain sound);
+   - pasted lists with an optional field;
+   - Glottolog for the Index Diachronica branch list;
+   - grammar measured like sound (once sound and words are done, as a template);
+   - synthetic μ weighting.
+
+## Where things stand (2026-11-30, end of session) (previous handoff)
 
 Branch `measured-changes` (not pushed, not merged). The full model, every constant and every test result: **docs/MEASURED.md** (sections 1–11).
 
