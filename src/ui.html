@@ -412,7 +412,8 @@ details.more summary { cursor: pointer; font-weight: 600; }
       for (let i = 0; i < list.length; i++) {
         if (my !== this.token) return;
         if (onStep) onStep(i);
-        const node = await Promise.resolve(Sp ? Sp.speak(list[i]) : window.PaniniSynth.speak(list[i])).catch(() => null);
+        const node = Sp ? await Promise.resolve(Sp.speak(list[i])).catch(() => null) : null;
+        if (!node) { this.stop(); return; } // no sound: the speech engine didn't load (see onFallback)
         if (my !== this.token) { try { if (node && node.stop) node.stop(); } catch (_) {} return; }
         this.node = node;
         await new Promise(res => { if (node && 'onended' in node) node.onended = res; else setTimeout(res, 900); });
@@ -1142,7 +1143,8 @@ details.more summary { cursor: pointer; font-weight: 600; }
     $('wordPanel').querySelectorAll('.ln').forEach(el => el.addEventListener('click', () => { st.sel = +el.dataset.id; renderExplore(); }));
   }
 
-  if (Sp) Sp.onFallback = why => { $('wMsg').textContent = 'Pronunciation is using a rough fallback synthesizer, because ' + why + '.'; };
+  // no sound: say why, where the person is looking (the status line on the tree, the message on word cards)
+  if (Sp) Sp.onFallback = () => { const msg = 'No sound here: open the page at k2r3nr5j.github.io/panini, or serve the folder (python3 -m http.server).'; $('wMsg').textContent = msg; $('status').textContent = msg; };
   setTheme(curTheme());
   show('home');
 })();

@@ -5,7 +5,7 @@
 // trills R in any position. The German voice was tried first: it devoices final obstruents and
 // silently drops the rest of a word at the first code it does not know. Sounds eSpeak lacks
 // map to the nearest one it has. If the engine cannot load (for example when the page is opened as a local file),
-// the built-in formant synthesizer is used instead.
+// there is no sound, and onFallback tells the page why.
 
 const _Ps = (typeof require !== 'undefined') ? require('./phonology.js') : window.PaniniPhon;
 
@@ -111,11 +111,11 @@ async function speak(ipaStr) {
       return node;
     } catch (err) {
       failed = err.message || String(err);
-      console.warn('eSpeak unavailable, using the built-in synthesizer:', failed);
-      if (API.onFallback) API.onFallback(failed);
+      console.warn('eSpeak unavailable, no sound:', failed);
     }
   }
-  return window.PaniniSynth.speak(ipaStr);
+  if (API.onFallback) API.onFallback(failed);
+  return null;
 }
 
 // ---------- spelling to IPA ----------

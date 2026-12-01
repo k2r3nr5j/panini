@@ -3,7 +3,7 @@
 const path = require('path');
 const E = require(path.join(__dirname, '../src/engine.js'));
 const D = require(path.join(__dirname, '../src/data.js'));
-const S = require(path.join(__dirname, '../src/synth.js'));
+const Sp = require(path.join(__dirname, '../src/speech.js'));
 const P = require(path.join(__dirname, '../src/phonology.js'));
 let failures = 0;
 const check = (ok, msg) => { if (!ok) { failures++; console.error('FAIL', msg); } };
@@ -57,7 +57,7 @@ for (const [name, extra] of cases) {
   if (extra.contact) check(L.some(l => l.events.some(e => e.kind === 'loan' || e.contact)), `${name}: no contact effects`);
   if (extra.burstProb === 1 && L.length > 1) check(L.filter(l => l.parent != null).every(l => l.burst), `${name}: bursts missing`);
   const leaf = L.find(l => l.endType === 'alive');
-  for (const [w] of Object.values(leaf.snaps.at(-1).words).slice(0, 10)) check(S.synthesize(P.parse(w).segs).samples.every(Number.isFinite), `${name}: audio for ${w}`);
+  for (const [w] of Object.values(leaf.snaps.at(-1).words).slice(0, 10)) { const c = Sp.toEspeak(P.parse(w).segs); check(c && !/[?\u0300-\u036f]/.test(c), `${name}: eSpeak codes for ${w}`); }
   console.log(`${name}: ${L.length} lineages (${L.filter(l => l.endType === 'alive').length} alive, ${L.filter(l => l.endType === 'extinct').length} extinct), ${Date.now() - t0} ms`);
 }
 // grammar and sentences: every preset parses, and renders in every language of an English family
