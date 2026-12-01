@@ -26,8 +26,10 @@ export async function wordsToIpa(words, voice = 'en') {
       print() {}, printErr() {},
     });
     const lines = m.FS.readFile('/p.txt', { encoding: 'utf8' }).split('\n').map(s => s.trim()).filter(Boolean);
-    if (lines.length !== chunk.length) throw new Error(`eSpeak returned ${lines.length} lines for ${chunk.length} words (from "${chunk[0]}")`);
-    out.push(...lines);
+    if (lines.length === chunk.length) { out.push(...lines); continue; }
+    // some word split into several clauses or none: redo this chunk one word at a time
+    if (chunk.length === 1) { out.push(lines.join(' ')); continue; }
+    for (const w of chunk) out.push((await wordsToIpa([w], voice))[0]);
   }
   return out;
 }

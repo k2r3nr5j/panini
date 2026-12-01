@@ -7,7 +7,13 @@
 // learned, a calque, reshaped by analogy or uncertain is skipped: only regular inheritance counts.
 // IPA: Old English from Wiktionary (phonemic); Middle English from Wiktionary where the entry has it,
 // otherwise left empty for now; English is filled in later by eSpeak (tools/pairs-ipa.mjs).
-// Usage: node tools/extract-pairs.js
+//
+// The other edges (tools/edges.js: Latin > Romance, Old Norse > Scandinavian, Proto-Finnic,
+// Proto-Turkic, Proto-Malayo-Polynesian) take every daughter word found anywhere below the
+// ancestor in its descendants tree (through subgroup labels and intermediate stages such as
+// Old French), unless something on the path is marked as borrowed, learned and so on. The
+// ancestor's IPA is Wiktionary's where the edge says so, else converted from its notation.
+// Usage: node tools/extract-pairs.js [english] [edge ids ...]   (default: all)
 const fs = require('fs');
 const path = require('path');
 const readline = require('readline');
@@ -33,8 +39,33 @@ function phonemic(d) {
 const clean = w => (w || '').replace(/^\*/, '').trim();
 const ok = x => !BAD.test([...(x.tags || []), ...(x.raw_tags || [])].join(' '));
 
-(async () => {
-  fs.mkdirSync(OUT, { recursive: true });
+async function edge(E) {
+  const rows = [], seen = new Set();
+  let lemmas = 0;
+  for await (const d of entries(path.join(RAW, E.file + '.jsonl'))) {
+    if (!isLemma(d) || !d.descendants) continue;
+    lemmas++;
+    const ipa = E.ipa === 'wiktionary' ? phonemic(d) : E.ipa(d.word);
+    if (!ipa) continue;
+    const walk = (ds) => {
+      for (const x of ds) {
+        if (!ok(x)) continue; // a borrowed or learned node, and everything below it
+        const voice = E.daughters[x.lang];
+        if (voice && x.word) {
+          const k = d.word + '|' + x.lang;
+          if (!seen.has(k)) { seen.add(k); rows.push({ anc: d.word, ancIpa: ipa, desc: clean(x.word), lang: x.lang, gloss: gloss(d), pos: d.pos }); }
+        }
+        walk(x.descendants || []);
+      }
+    };
+    walk(d.descendants);
+  }
+  fs.writeFileSync(path.join(OUT, E.id + '.json'), JSON.stringify(rows));
+  const by = {}; for (const r of rows) by[r.lang] = (by[r.lang] || 0) + 1;
+  console.log(`${E.name}: ${lemmas} lemmas with descendants, ${rows.length} pairs: ${Object.entries(by).map(([k, v]) => k + ' ' + v).join(', ')}`);
+}
+
+async function english() {
   // Middle English lemmas: IPA, and their English descendants (one per entry, the first)
   const enmIpa = new Map(), enmEn = [];
   for await (const d of entries(path.join(RAW, 'enm.jsonl'))) {
@@ -70,5 +101,12 @@ const ok = x => !BAD.test([...(x.tags || []), ...(x.raw_tags || [])].join(' '));
   console.log(`Old English > Middle English: ${angEnm.length} pairs (${withIpa(angEnm)} with Middle English IPA)`);
   console.log(`Middle English > English: ${enmEn.length} pairs (${enmEn.filter(r => r.ancIpa).length} with Middle English IPA)`);
   console.log(`whole chains: ${chains.length} (${withIpa(chains)} with Middle English IPA)`);
-  console.log('examples:', chains.slice(0, 8).map(c => `${c.ang} /${c.angIpa}/ > ${c.enm} /${c.enmIpa}/ > ${c.en}`).join('\n  '));
+}
+
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true });
+  const { EDGES } = require('./edges.js');
+  const want = process.argv.slice(2);
+  if (!want.length || want.includes('english')) await english();
+  for (const E of EDGES) if (!want.length || want.includes(E.id)) await edge(E);
 })();

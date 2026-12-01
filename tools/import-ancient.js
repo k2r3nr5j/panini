@@ -239,4 +239,4 @@ if (typeof module !== 'undefined') module.exports = { ANCIENT }; else window.Pan
 console.log(`${catalog.length} languages written; unparsed symbols: ${[...unknown].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}:${v}`).join(' ') || 'none'}`);
 }
 if (require.main === module) main();
-module.exports = { IECOR, SAGART };
+module.exports = { IECOR, SAGART, ACD_MAP, acdIpa };
