@@ -137,3 +137,29 @@ Problems that only show beyond the spans the data covers (about 3,000 years): sa
 - **Metropolis–Hastings acceptance toward realistic languages** (proposed 2026-11-30). Changes are proposed from the measured table and accepted with probability min(1, π(after) / π(before)), where π scores how much a language looks like real ones on measured statistics: inventory typicality, word length, homophony among core words, vowel spread, runs of identical sounds (the `tools/degeneracy.js` measures, taken from the real lexicons). The process then settles in the region real languages occupy, while short-term dynamics stay data-driven. The target is general realism, not the language's own current state (which would make it conservative). The pace is refitted with acceptance on, tests 1 and 2 must not get worse, and the strength of the pull is fitted on long-run realism. A second step: soften rejection into partial penetrance or later reversion (lexical diffusion). The target's parameters may drift slowly (OU). Mild on homophony: it doesn't replace word renewal.
 - **OU drift of template parameters** along branches, so spread between languages levels off instead of growing forever.
 - **Saturation correction** for long edges, fitted by simulation (the correction needs the simulator itself).
+
+---
+
+## Where things stand (2026-11-30, end of session) — start here
+
+Branch `measured-changes` (not pushed, not merged). The full model, every constant and every test result: **docs/MEASURED.md** (sections 1–11).
+
+**Done in this stretch**
+- Measured change table from about 170,000 inherited word pairs, 33 families (22 with a recorded ancestor), `src/changetable.js`, loaded lazily by the page.
+- Tests: amount of change (test 1), cell by cell against the real ceiling (test 2), held out by branch, branch bootstrap error bars, per-cell reliability, family spread (α), long-run degeneracy, the state profile of real languages, the consistency test.
+- **Pull toward human languages** (Metropolis-style gate on a 12-feature profile of 111 real languages): on by default, β = 4, pace 0.13. Long runs now stay human-like except for homophony.
+- **Families have a flavour** (likelihood test): sisters predict a language about 1.75× better per sound than other families (recorded ancestors); Indo-European branches predict each other about 1.2× better than unrelated families.
+
+**Established, with error bars**
+- A family's own table reproduces real change well (overlap 43% against a real ceiling of 53%); for an unmeasured branch, an *averaged* pooled table is no better than the old hand-written rules, however many families are added.
+- In about half the cells the most likely outcome depends on which daughters are sampled: outcomes should be drawn as probabilities.
+
+**Next, in order**
+1. **Synthetic templates** for invented and unmeasured languages: draw a family template from the nested distribution (global → macro-family → family) with the measured spreads (MEASURED.md sections 8 and 11), replacing the averaged "all" table; a plausibility test (does a synthetic template look like a real family's, by likelihood?).
+2. **Penetrance**: measure how far changes spread through the vocabulary (separating transcription noise and coarse contexts), make changes partial and let penetrance grow or stall over time; check whether test 2's gap (0.27 vs a ceiling of 0.16) shrinks.
+3. **Word renewal** (the remaining homophony: 28% of core words after 14,000 years against 0–12% in real languages).
+4. **Profile breadth**: lexicons from outside Eurasia (Lexibank) for the state profile; implicational patterns beyond correlations.
+5. Long forecasts: OU drift of the profile's target, saturation correction for long edges, softening rejection into partial penetrance.
+6. Grammar change from data (Universal Dependencies treebanks; World Lexicon of Grammaticalization).
+
+**Known data caveats**: Old Javanese (6% of sounds changing in 1,100 years, likely literary spelling); Old Galician-Portuguese's sisters read by two transcription systems; Ancient Greek > Greek keeps learned words; single-daughter families can't be bootstrapped inside.

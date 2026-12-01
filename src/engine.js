@@ -10,6 +10,21 @@ const _req = typeof require !== 'undefined';
 const Ph = _req ? require('./phonology.js') : window.PaniniPhon;
 const { CATALOG } = _req ? require('./changes.js') : window.PaniniChanges;
 const TC = _req ? require('./tablechange.js') : window.PaniniTableChange;
+const SP = _req ? require('./stateprofile.js') : window.PaniniStateProfileLib;
+// ---------- the pull toward what human languages look like (docs/MEASURED.md section 10) ----------
+// A proposed sound change is previewed on the core vocabulary and accepted with probability
+// min(1, exp(−β/2 · (d²after − d²before))), d the distance from the profile of real languages:
+// the ratio of the profile's normal densities, as in a Metropolis step. Changes are not reversible,
+// so this is Metropolis-style selection, not a sampler with a guaranteed stationary distribution.
+let CORE_SET = null;
+function coreEntries(L) { CORE_SET = CORE_SET || new Set(Object.keys(D.BASE_MEANINGS)); const c = []; for (const e of L.entries.values()) if (CORE_SET.has(e.gloss)) c.push(e); return c.length >= 40 ? c : [...L.entries.values()].slice(0, 300); }
+function statePass(L, rule, rng, beta) {
+  if (!beta || !SP || !SP.data) return true;
+  const core = coreEntries(L);
+  const before = SP.dist2(SP.features(core.map(e => e.form)));
+  const after = SP.dist2(SP.features(core.map(e => rule.applyWord(e.form))));
+  return rng() < Math.min(1, Math.exp(-beta / 2 * (after - before)));
+}
 // With the measured change table on, the hand-written catalog keeps only what the table can't
 // express (docs/MEASURED.md section 5): fusions of two sounds, changes conditioned two sounds
 // away, stress, metathesis, chain shifts, insertions, and the PIE-specific laryngeal changes.
@@ -384,6 +399,7 @@ function soundChangeStep(L, gen, rng, opts, recent, tend, n) {
     const reindex = () => { index = new Map(); for (const e of L.entries.values()) for (const k of keysOf(e)) { if (!index.has(k)) index.set(k, new Set()); index.get(k).add(e); } };
     if (rules.length) reindex();
     for (const rule of rules) {
+      if (!statePass(L, rule, rng, opts.statePull)) continue;
       const notation = rule.notation;
       const only = new Set(); for (const k of rule.inputs) for (const e of index.get(k) || []) only.add(e);
       const before = new Map([...only].map(e => [e, e.form]));
@@ -430,6 +446,7 @@ function soundChangeStep(L, gen, rng, opts, recent, tend, n) {
       const typF = Math.min(1, Math.exp((opts.typicality ?? DEFAULTS.typicality) * pv.typDelta));
       const accept = Math.exp(-8 * pv.newHomophones / N) * Math.min(1, 0.25 + pv.affected / (N * 0.15)) * typF;
       if (rng() > accept) continue;
+      if (useTable && !statePass(L, rule, rng, opts.statePull)) continue;
       chosen = { rule, family: cand.c.family };
     }
     if (!chosen) break;
@@ -696,7 +713,8 @@ const DEFAULTS = {
   splitSpread: 0.5,                                 // spread of fresh rate draws when theta = 0 (pure Brownian motion)
   soundRate: 1.5, lexRate: 0.01, irregularity: 0.03, // rates for a lineage whose clock sits at the mean
   typicality: 0.5,                                  // pull away from sounds rare in the world's languages (PHOIBLE; 0 = off, see previewRule)
-  table: 'all', tableScale: 0.1,                      // measured change table: family ('off' = the hand-written catalog only) and fitted pace (docs/MEASURED.md)
+  statePull: 4,                                     // strength β of the pull toward real languages' profile (0 = off; fitted, MEASURED.md section 10)
+  table: 'all', tableScale: 0.13,                     // measured change table: family ('off' = the hand-written catalog only) and fitted pace (docs/MEASURED.md)
   regularize: 0.1,                                  // chance per century that each marginal sound merges away (see regularize)
   profile: 'hand', strictness: 300,                // change profile (see drawProfile) and how closely a run follows it
   sigma: 0.1, theta: 0,                             // clock diffusion and pull, in log units per century (0 = pure Brownian motion, the default)
@@ -902,7 +920,7 @@ function centuryStep(ctx, gen, alive, withDonor) {
     if (!cfg.fixedRates) for (const k of CLOCKS) lin.clocks[k] = ouStep(lin.clocks[k], rng, cfg.sigma, cfg.theta);
     for (const f of FAMILIES) lin.tend[f] = ouStep(lin.tend[f] || 0, rng, cfg.tendSigma, cfg.theta);
     const r = ratesOf(lin);
-    const opts = { rate: cfg.soundRate * r.sound, lexRate: cfg.lexRate * r.lex, irregularity: Math.min(0.3, cfg.irregularity * r.irr), weights: ctx.weights, regularize: cfg.regularize, typicality: cfg.typicality, table: cfg.table, tableScale: cfg.tableScale, clock: r.sound };
+    const opts = { rate: cfg.soundRate * r.sound, lexRate: cfg.lexRate * r.lex, irregularity: Math.min(0.3, cfg.irregularity * r.irr), weights: ctx.weights, regularize: cfg.regularize, typicality: cfg.typicality, table: cfg.table, tableScale: cfg.tableScale, statePull: cfg.statePull, clock: r.sound };
     let extra = 0;
     if (lin.burstPending) { extra = poisson(rng, cfg.burstChanges); opts.lexRate *= cfg.burstLex; lin.burstPending = false; }
     let contact = null;

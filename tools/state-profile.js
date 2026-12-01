@@ -26,6 +26,8 @@ let Typ = null; try { Typ = require('../src/typology.js'); } catch (_) {}
 
 const args = process.argv.slice(2);
 const SEEDS = +(args.includes('--seeds') ? args[args.indexOf('--seeds') + 1] : 2);
+const CFG = args.includes('--cfg') ? JSON.parse(args[args.indexOf('--cfg') + 1]) : {}; // extra simulation settings, e.g. {"statePull": 1}
+const ONLY_SIMS = args.includes('--sims') ? args[args.indexOf('--sims') + 1].split(',') : null; // short,long
 const SHRINK = 0.3;
 // floor on each feature's spread: with about 110 languages of about 150 words, the data can't resolve
 // shares much below one word in a few thousand, and a feature where nearly every real language sits
@@ -35,48 +37,9 @@ const CORE = Object.keys(D.BASE_MEANINGS);
 const keyOf = s => Ph.phonemeKey(Object.assign({}, s, { stress: false }));
 
 // ---------- features ----------
-const logit = (p, n) => { const e = 0.5 / Math.max(n, 1); const q = Math.min(1 - e, Math.max(e, p)); return Math.log(q / (1 - q)); };
-function features(forms) {
-  const words = forms.map(f => Ph.parse(f).segs).filter(s => s.length);
-  const n = words.length;
-  const keys = words.map(w => w.map(keyOf).join(''));
-  const count = new Map(); keys.forEach(k => count.set(k, (count.get(k) || 0) + 1));
-  const lens = words.map(w => w.length);
-  const meanLen = lens.reduce((a, b) => a + b, 0) / n;
-  const sdLen = Math.sqrt(lens.reduce((a, b) => a + (b - meanLen) ** 2, 0) / n);
-  const snd = new Map(); let nseg = 0, nv = 0; const vq = new Map(); const cons = new Map();
-  let runs = 0, finalV = 0, clusterSum = 0, clusterN = 0;
-  for (const w of words) {
-    let run = 1, maxRun = 1, cl = 0;
-    w.forEach((x, i) => {
-      const k = keyOf(x); snd.set(k, (snd.get(k) || 0) + 1); nseg++;
-      if (x.t === 'V') { nv++; const q = Ph.phonemeKey(Object.assign({}, x, { stress: false, long: false, nas: false })); vq.set(q, (vq.get(q) || 0) + 1); }
-      else cons.set(k, (cons.get(k) || 0) + 1);
-      if (i > 0 && k === keyOf(w[i - 1])) { run++; maxRun = Math.max(maxRun, run); } else run = 1;
-      if (x.t === 'C' && !x.syl) cl++; else { if (cl) { clusterSum += cl; clusterN++; } cl = 0; }
-    });
-    if (cl) { clusterSum += cl; clusterN++; }
-    if (maxRun >= 3) runs++;
-    if (w[w.length - 1].t === 'V') finalV++;
-  }
-  const shares = [...snd.values()].map(c => c / nseg);
-  const entropy = -shares.reduce((a, p) => a + p * Math.log(p), 0) / Math.log(Math.max(2, shares.length));
-  const homoph = keys.filter(k => count.get(k) > 1).length / n;
-  return {
-    'word length': Math.log(meanLen),
-    'spread of word length': Math.log(sdLen + 0.1),
-    'homophones': logit(homoph, n),
-    'triple runs': logit(runs / n, n),
-    'commonest sound': logit(Math.max(...shares), nseg),
-    'evenness of sounds': logit(entropy, 100),
-    'vowel share': logit(nv / nseg, nseg),
-    'vowel qualities': Math.log([...vq.values()].filter(c => c / nv >= 0.02).length + 1),
-    'consonants in use': Math.log([...cons.values()].filter(c => c / (nseg - nv) >= 0.01).length + 1),
-    'vowel-final words': logit(finalV / n, n),
-    'cluster length': Math.log(clusterN ? clusterSum / clusterN : 1),
-    'inventory typicality': Typ ? logit(Typ.typicality([...snd.keys()]), 100) : 0,
-  };
-}
+// the features are the engine's own (src/stateprofile.js), so the target the engine aims for is what was measured here
+const SP = require('../src/stateprofile.js');
+function features(forms) { const v = SP.features(forms.map(f => Ph.parse(f).segs)); return Object.fromEntries(SP.NAMES.map((k, i) => [k, v[i]])); }
 const NAMES = Object.keys(features(['pata', 'kiti']));
 
 // ---------- the profile: multivariate normal with shrunk covariance ----------
@@ -136,11 +99,12 @@ const coreForms = words => CORE.filter(g => words[g]).map(g => words[g]);
   ];
   const out = {};
   for (const [label, cent, ids, cfg] of sims) {
+    if (ONLY_SIMS && !ONLY_SIMS.some(k => label.startsWith(k))) continue;
     const ds = []; const reasons = new Map();
     for (const id of ids) {
       const spec = (real.find(r => r.id === id) || {}).spec || await load(id); if (!spec) continue;
       for (let s = 0; s < SEEDS; s++) {
-        const R = E.simulate(Object.assign({ seed: `state-${id}-${s}`, centuries: cent, start: spec, nLanguages: 3 }, cfg));
+        const R = E.simulate(Object.assign({ seed: `state-${id}-${s}`, centuries: cent, start: spec, nLanguages: 3 }, CFG, cfg));
         for (const l of R.lineages.filter(x => x.endType === 'alive')) {
           const v = vec(features(coreForms(Object.fromEntries(Object.entries(l.snaps.at(-1).words).map(([g, w]) => [g, w[0]])))));
           const d = dist(P, v); ds.push(d);
@@ -153,6 +117,16 @@ const coreForms = words => CORE.filter(g => words[g]).map(g => words[g]);
     out[label] = { n: ds.length, median: ds[Math.floor(ds.length / 2)], outside95: ds.filter(d => d > T95).length / ds.length, outside99: outside };
     console.log(`\n${label}: ${ds.length} languages, median distance ${out[label].median.toFixed(1)}; beyond the real 95th percentile ${(100 * out[label].outside95).toFixed(0)}%, beyond the 99th ${(100 * outside).toFixed(0)}%`);
     if (reasons.size) console.log(`  features most often behind it: ${[...reasons].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => `${k} (${n})`).join(', ')}`);
+  }
+  if (args.includes('--write')) {
+    // the profile the engine uses: fitted on all real languages, with the same shrinkage and floor
+    fs.writeFileSync(path.join(__dirname, '..', 'src', 'stateprofiledata.js'), `// Panini — generated by tools/state-profile.js --write. Do not edit by hand.
+// The profile of real languages as states (docs/MEASURED.md section 9): the mean and inverse covariance of
+// ${NAMES.length} features of the core vocabulary over ${real.length} real languages, and leave-one-out thresholds.
+const STATE_PROFILE = ${JSON.stringify({ names: NAMES, mean: P.mean.map(x => +x.toFixed(4)), inv: P.inv.map(r => r.map(x => +x.toFixed(4))), sd: P.sd.map(x => +x.toFixed(4)), T95: +T95.toFixed(3), T99: +T99.toFixed(3), languages: real.length })};
+if (typeof module !== 'undefined') module.exports = { STATE_PROFILE }; else window.PaniniStateProfile = { STATE_PROFILE };
+`);
+    console.log('wrote src/stateprofiledata.js');
   }
   if (args.includes('--json')) fs.writeFileSync(path.join(__dirname, '..', 'raw', 'pairs', 'state-profile.json'), JSON.stringify({ names: NAMES, mean: P.mean, sd: P.sd, T95, T99, real: real.length, sims: out }, null, 1));
 })();

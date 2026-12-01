@@ -241,3 +241,56 @@ The target for the Metropolis–Hastings step (ROADMAP, long forecasts): a profi
 - But simulated languages leave the human range already within 10–20 centuries, mostly through homophones and the share of vowel-final words. In table mode, table rules skip the homophone brake (section 5), so measured mergers pile up homophones.
 - This is the profile's evidence, not proof: 12 features, separately transformed and treated as jointly normal, and real languages that are mostly Eurasian (NorthEuraLex). Combinations typology knows (implicational universals) are captured only as correlations.
 - In the same round, degemination returned to the hand-written leftovers (section 5): the table's contexts are classes, so it can't see the same sound twice in a row, and runs like *ttt* appeared within a few centuries. The leftover share becomes 7.2% (558 of 7,758 Index Diachronica rules). After this, 10-century runs beyond the 99th percentile fell from 28% to 14%.
+
+## 10. The pull toward human languages (`statePass` in `engine.js`, `src/stateprofile.js`)
+
+**Why.** Long runs leave the range of real languages (section 9) because nothing in the sound changes keeps the whole system in shape: in real languages, articulation, perception and memory bound what a language can look like at any time. That bound is the same in every era, so a pull back toward it (mean reversion) is justified here, unlike for change rates.
+
+**How.** In table mode, every proposed sound change, from the table and from the hand-written leftovers, is first applied to the core vocabulary as a preview. The language's distance d from the profile of real languages (section 9; `src/stateprofiledata.js`, written by `tools/state-profile.js --write`) is computed before and after, with the same features the profile was measured with (one implementation, `src/stateprofile.js`). The change is accepted with probability
+
+`min(1, exp(−β/2 · (d²after − d²before)))`
+
+the ratio of the profile's normal densities after and before. A change toward the human range is always accepted; one away from it, less often the further it goes. If a language has fewer than 40 core meanings (an invented one), its first 300 words stand in.
+
+**Not a sampler.** In Metropolis–Hastings proper, the acceptance also corrects for how likely the reverse move would be to be proposed, and the process then provably settles in the target distribution. Sound changes are mostly irreversible (a merger can't be unmerged), so there's no such correction here: this is Metropolis-style selection, and whether long runs stay in the human range is shown by test, not guaranteed.
+
+**Fitting β and the pace together** (`tools/fit-pull.js`). Rejections slow change, so the pace was refitted with the pull. Grid (2 seeds) of β ∈ {0, 2, 4, 8} × pace ∈ {0.10, 0.13}: any β ≥ 2 brings 10- and 20-century runs fully inside the real 99th percentile (from 14% and 56% outside); β ≥ 4 keeps most 140-century runs inside (0–14%, from 100%). Confirmed with 4 seeds on tests 1 and 2 (in sample, 25 groups):
+
+| β | pace | test 1 total error | gap | overlap |
+|---|---|---|---|---|
+| 0 | 0.10 | 3.60 | 0.27 | 43% |
+| 0 | 0.13 | 4.10 | 0.27 | 39% |
+| 2 | 0.13 | 4.00 | 0.27 | 40% |
+| 2 | 0.16 | 4.25 | 0.27 | 40% |
+| 4 | 0.10 | 5.75 | 0.28 | 39% |
+| **4** | **0.13** | **4.19** | **0.27** | **41%** |
+| 4 | 0.16 | 4.30 | 0.26 | 39% |
+
+**Set: β = 4, pace 0.13.** A deliberate trade-off: about 16% more test 1 error and 2 points less overlap than no pull, in exchange for languages that stay human-like (the gap is unaffected). β = 2 is cheaper on test 1 but leaves about 20% of long runs outside. With the pull, a pace of 0.10 is too slow (5.75).
+
+**Long runs with the defaults** (`tools/degeneracy.js 140 3`, 26 languages from English): homophones among core words 27.9% (no pull 37.5%, catalog 54%, real 0–11.6%); word length 3.8 (2.9 without; real 3.6–6.0); commonest sound 18% (real 9–22%); vowel qualities 8.0 (real 4–10); triple runs 0.1% (1.0% without). Everything but homophony is inside the real range; homophony needs word renewal (ROADMAP).
+
+**Choices** (*chosen*): only sound changes are gated, not word replacement or grammar; irregular exceptions are ignored in the preview; the hand-written catalog's own acceptance (homophone brake, PHOIBLE pull) still applies only with "Hand-written changes only".
+
+## 11. Do families have a flavour? The consistency test (`tools/consistency.js`)
+
+**Question.** Is there such a thing as a family's (or Indo-European's) characteristic way of changing sounds: not average agreement, but which outcomes are likely and which almost never happen?
+
+**Score: likelihood.** Each daughter with sisters is scored by the log-likelihood a template gives to what it actually did, cell by cell (cells with 10 or more opportunities), staying unchanged included: P(unchanged) = e^(−h·t), P(outcome b) = (1 − e^(−h·t))·o_b, for the daughter's own span t. A template that calls something "almost never" when it happened is penalized heavily; this is what captures a flavour's small hints. Each probability is mixed 98/2 with a uniform over the outcomes seen in the cell (*chosen*), so one never-seen outcome doesn't cost infinitely. Templates are raw means (each family one witness), not shrunk, so pooling can't blur what is compared; a cell a template lacks falls back to "everything". Only cells every template can score are compared. Intervals: 500 bootstrap draws of cells.
+
+Four templates, none containing the scored daughter: **own** (its sisters), **relatives** (other branches of its macro-family; Indo-European branches are Romance, Germanic, Indo-Aryan, Iranian, Celtic, Slavic, Greek, Armenian), **unrelated** (families outside its macro-family), **everything** (all families except its own branch).
+
+**Results** (mean log-likelihood per opportunity; differences with 95% intervals):
+
+| | all families (122 daughters) | recorded ancestors only (40 daughters) |
+|---|---|---|
+| own − everything (a family flavour) | **+0.92 (0.87 to 0.95)** | **+0.56 (0.51 to 0.62)** |
+| Indo-European: relatives − unrelated (an Indo-European flavour) | **+0.20 (0.15 to 0.25)**, 67 daughters | **+0.19 (0.13 to 0.25)**, 38 daughters |
+| Indo-European: own − relatives | +0.74 (0.69 to 0.78) | |
+
+- **Families have a flavour.** A daughter's sisters predict it far better than other families do: on recorded ancestors, the likelihood is e^0.56 ≈ 1.75 times higher per sound occurrence. Reconstructed ancestors inflate it (+0.92 overall), as expected: a reconstruction is made from its daughters.
+- **Indo-European has a flavour too**, about a third the size of a family's: Indo-European branches predict each other better than non-Indo-European families do, by e^0.19 ≈ 1.2 per occurrence.
+- **Exceptions:** Old Galician-Portuguese's sisters predict each other worse than "everything" (the two-transcription-systems artifact of section 8); for Old Irish own ≈ relatives.
+- *Caveat:* sisters partly share history after their ancestor (Spanish and Portuguese passed through Ibero-Romance), so "own" includes shared changes, not only shared tendencies; this pushes own up somewhat.
+
+**What it means for templates.** The nested model (global → macro-family → family → language) is supported: each level adds information, family most, macro-family less. A synthetic template for an unmeasured family should be drawn around its macro-family's template where known, else the global one, with each level's measured spread.

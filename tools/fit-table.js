@@ -24,7 +24,8 @@ const TABLE = arg('--table', null); // which family table the simulation draws f
 const WORDS = 1500;
 const CELL_MIN = 20; // real opportunities per daughter for a cell to count in the cell-level comparison
 const ONLY = arg('--family', null); // fit or test one family only
-const PROFILE = arg('--profile', 'all'); // the hand-written catalog's weights (for --table off)
+const PROFILE = arg('--profile', 'all');
+const CFG = args.includes('--cfg') ? JSON.parse(arg('--cfg')) : {}; // extra simulation settings, e.g. {"statePull": 1} // the hand-written catalog's weights (for --table off)
 
 const quiet = f => { const log = console.log; console.log = () => {}; try { return f(); } finally { console.log = log; } };
 const keepOf = r => { let k = 0, n = 0; for (const c of r.corr) { k += c.outs[c.a] || 0; n += c.opp; } return k / n; };
@@ -69,7 +70,7 @@ for (const [gname, edges] of Object.entries(groups)) {
   for (const scale of SCALES) {
     const runs = [];
     for (let s = 0; s < SEEDS; s++) {
-      const R = E.simulate({ seed: `fit-${fam}-${s}`, centuries, start: { name: 'A', text, stress: 'free' }, nMode: 'exactly', nLanguages: 1, lambda: 0, mu: 0, lexRate: 0, table: TABLE || fam, tableScale: scale, profile: PROFILE });
+      const R = E.simulate(Object.assign({ seed: `fit-${fam}-${s}`, centuries, start: { name: 'A', text, stress: 'free' }, nMode: 'exactly', nLanguages: 1, lambda: 0, mu: 0, lexRate: 0, table: TABLE || fam, tableScale: scale, profile: PROFILE }, CFG));
       const l = R.lineages.find(x => x.endType === 'alive');
       const end = l.snaps.at(-1).words;
       const rows = anc.map((f, i) => end['w' + i] && { anc: 'w' + i, ancIpa: f, descIpa: end['w' + i][0] }).filter(Boolean);

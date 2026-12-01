@@ -5,6 +5,8 @@ All notable changes to Panini, newest first. Dates are when the change was pushe
 ## 2026-11-30
 
 ### Sound changes measured from real histories
+- **Languages stay human-like over long runs.** Each sound change is checked against a profile of what real languages look like (word length, homophones, how sounds are used, vowel inventory …) and rejected more often the further it would push the language outside it. After 14,000 years, runs like *jjj* and the collapse into one-syllable words are gone.
+- **Many more families measured:** 33 in all, among them Sanskrit and Prakrit, Ancient Greek, Celtic, Slavic, Germanic, Sami, Samoyedic, Permic, Japonic and Ryukyuan, Middle Korean, Old Georgian, Old Tupi and Old Javanese; "Sound changes like" picks the closest one automatically.
 - **Sound changes come from a measured table.** About 55,000 inherited word pairs from Wiktionary (Latin > six Romance languages, Old Norse > four Scandinavian languages, Old > Middle > Modern English, Proto-Finnic, Proto-Turkic, Proto-Malayo-Polynesian) were aligned sound by sound, giving for each sound in each context how fast it changes and what it becomes. Each century, every sound a language has can change by those numbers.
 - **"Sound changes like" picks a family's table**: Auto uses the starting language's family where one is measured, else all families. "Hand-written changes only" keeps the old catalog.
 - **The overall pace is fitted** so that simulating Latin and Old Norse for their real spans reproduces how much their daughters changed.
