@@ -21,12 +21,14 @@ const run = (extra, env) => {
   return JSON.parse(out.split('\n').find(l => l.startsWith('JSON')).slice(4));
 };
 const own = run([]), catalog = run(['--table', 'off']);
-const families = [...new Set(own.map(r => r.family))];
+// held out by branch: a table without the family's whole branch (Latin is tested without Old Spanish
+// too), so a close relative can't stand in for the family
+const branches = [...new Set(own.map(r => r.branch))];
 const held = [];
-for (const fam of families) {
-  const file = path.join(os.tmpdir(), `panini-table-without-${fam.replace(/\W/g, '')}.js`);
-  execFileSync('node', [T('build-change-table.js'), '--without', fam, '--out', file]);
-  held.push(...run(['--family', fam, '--table', 'all'], { PANINI_CHANGE_TABLE: file }));
+for (const br of branches) {
+  const file = path.join(os.tmpdir(), `panini-table-without-${br.replace(/\W/g, '')}.js`);
+  execFileSync('node', [T('build-change-table.js'), '--without', br, '--out', file]);
+  for (const fam of [...new Set(own.filter(r => r.branch === br).map(r => r.family))]) held.push(...run(['--family', fam, '--table', 'all'], { PANINI_CHANGE_TABLE: file }));
   fs.unlinkSync(file);
 }
 const f = (x, d = 2) => x == null ? '   —' : x.toFixed(d).padStart(5);
@@ -35,7 +37,8 @@ console.log('group                         model      overall  gap   overlap');
 const rows = { ceil: [], own: [], held: [], cat: [] };
 for (const r of own) {
   const h = held.find(x => x.group === r.group), c = catalog.find(x => x.group === r.group);
-  if (r.ceiling) { console.log(`${r.group.padEnd(30)}ceiling       —   ${f(r.ceiling.keepErr)}  ${pc(r.ceiling.overlap)}`); rows.ceil.push(r.ceiling); }
+  console.log(r.group);
+  if (r.ceiling) { console.log(`${''.padEnd(30)}ceiling       —   ${f(r.ceiling.keepErr)}  ${pc(r.ceiling.overlap)}`); rows.ceil.push(r.ceiling); }
   console.log(`${''.padEnd(30)}in sample  ${f(r.err, 3)}  ${f(r.keepErr)}  ${pc(r.overlap)}`);
   console.log(`${''.padEnd(30)}held out   ${f(h.err, 3)}  ${f(h.keepErr)}  ${pc(h.overlap)}`);
   console.log(`${''.padEnd(30)}catalog    ${f(c.err, 3)}  ${f(c.keepErr)}  ${pc(c.overlap)}`);

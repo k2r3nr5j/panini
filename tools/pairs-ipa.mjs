@@ -31,7 +31,7 @@ for (const E of EDGES) {
   const byVoice = new Map();
   for (const r of rows) { const v = E.daughters[r.lang]; if (!byVoice.has(v)) byVoice.set(v, []); byVoice.get(v).push(r); }
   for (const [v, rs] of byVoice) {
-    if (typeof v === 'function') { for (const r of rs) r.descIpa = v(r.desc); continue; }
+    if (typeof v === 'function') { for (const r of rs) r.descIpa = v(r.descRoman || r.desc); continue; }
     const ws = rs.map(r => r.desc.replace(/[\[\]]/g, ''));
     const out = await wordsToIpa(ws, v);
     rs.forEach((r, i) => { const c = S.cleanEspeakIpa(out[i]); r.descIpa = c.switched ? '' : c.ipa; });

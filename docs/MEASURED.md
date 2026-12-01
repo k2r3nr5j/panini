@@ -18,7 +18,11 @@ The pipeline, in order:
 
 ## 1. Word pairs (`tools/extract-pairs.js`)
 
-**Source.** English Wiktionary, in kaikki.org's machine-readable extracts (CC BY-SA 4.0), one file per ancestor language, in `raw/wiktionary/`: Old English, Middle English, Latin, Old Norse, Proto-Finnic, Proto-Turkic, Proto-Malayo-Polynesian.
+**Source.** English Wiktionary, in kaikki.org's machine-readable extracts (CC BY-SA 4.0), one file per ancestor language, in `raw/wiktionary/`: Old English, Middle English, Latin, Old Norse, Proto-Finnic, Proto-Turkic, Proto-Malayo-Polynesian; and since the second round, Sanskrit, Prakrit, Ancient Greek, Old Irish, Middle Irish, Middle Welsh, Old East Slavic, Old Polish, Old Czech, Old Armenian, Old Spanish, Middle High German, Middle Korean, Old Georgian and Old Japanese.
+
+**Candidates tried and dropped** (`tools/survey-wiktionary.py` reports each file's lemmas, IPA, romanizations and descendant languages): Old Turkic (14 entries with descendants), Ge'ez (27), Old Uyghur (95 Western Yugur), Classical Nahuatl (descendants spread over a dozen varieties, at most 43 each), Pali as an ancestor (its descendants are loans into Thai, Khmer, Burmese). Kept for later, as they need spelling-to-sound tables: Old French, Old High German, Middle Dutch, Old Swedish, Old Saxon, Old Frisian, Old Occitan (Wiktionary IPA on 3–15% of entries). No eSpeak voice: Manx, Tigrinya, Frisian, Low German, Occitan, Faroese, Galician. kaikki.org has no Old Portuguese file.
+
+**Only sounds.** The table measures how the sounds of inherited words changed. Grammar (word order, case and tense marking) isn't in it; endings that differ between ancestor and descendant (Latin *montem* > Spanish *monte*) count as sound change, a known source of noise.
 
 **Why ancestor entries.** Each ancestor entry lists its descendants in a tree (Latin *centum* → Old French *cent* → French *cent*). Reading the ancestor files gives the pairs without the far larger daughter files (English alone is 3.4 GB).
 
@@ -29,15 +33,23 @@ The pipeline, in order:
 **Edges.**
 - Old English → Middle English → English: one Middle English descendant per Old English word, the one that has its own Middle English entry (the headword, which usually has IPA), else the first listed. Wiktionary lists spelling variants (*word, vord, weord …*) as separate descendants. Middle English → English: the first English descendant of each Middle English entry.
 - Other edges (`tools/edges.js`): every daughter word found anywhere below the ancestor, through subgroup labels (Oghuz, Proto-Philippine) and intermediate stages (Old French), the first per ancestor word and daughter language.
+- **Sanskrit: only through a Middle Indo-Aryan stage.** Wiktionary lists learned Sanskrit borrowings (*tatsamas*, Hindi *viśva*) directly under the Sanskrit word, untagged, beside the inherited words. A modern Indo-Aryan word counts only if its path passes through Pali, a Prakrit or Apabhramsa (`via` in `tools/edges.js`); Pali and Prakrit themselves are daughters too. This cut Sanskrit > Hindi from 851 pairs to 539.
+- **Ancient Greek > Greek** has no middle stage to filter on, and Modern Greek keeps many learned words; its daughters' words look less changed than the inherited vocabulary is.
+- **Branches.** Related ancestors form one branch: Romance (Latin, Old Spanish), Germanic (English, Old Norse, Middle High German), Indo-Aryan (Sanskrit, Prakrit), Celtic (Old Irish, Middle Irish, Middle Welsh), Slavic (Old East Slavic, Old Polish, Old Czech); each other ancestor is its own. The held-out test (section 7) leaves out a whole branch, so a close relative can't stand in for the family tested.
+- **Attested or reconstructed.** Edges from a recorded ancestor are marked `attested`; only they are used to fit and test (section 2, circularity). Proto-Finnic, Proto-Turkic and Proto-Malayo-Polynesian still contribute cells to the table.
 - An edge needs at least 150 pairs to be measured (*chosen*). Hawaiian (14) is left out. Wiktionary's "Norwegian" and "Norwegian Bokmål" are merged.
 
-**Dates** (*chosen*, rough midpoints of scholarly estimates; rates inherit their uncertainty): Old English 900, Middle English 1400, Latin 100, Old Norse 1200, Proto-Finnic 0, Proto-Turkic 500 BCE, Proto-Malayo-Polynesian 2500 BCE, modern languages 2000.
+**Dates** (*chosen*, rough midpoints of scholarly estimates; rates inherit their uncertainty): Old English 900, Middle English 1400, Latin 100, Old Norse 1200, Proto-Finnic 0, Proto-Turkic 500 BCE, Proto-Malayo-Polynesian 2500 BCE; Sanskrit 500 BCE (Classical), Pali 300 BCE, Prakrit 300, Ancient Greek 400 BCE (Attic), Old Irish 800, Middle Irish 1100, Middle Welsh 1300, Old East Slavic 1100, Old Polish 1400, Old Czech 1300, Old Armenian 450, Old Spanish 1200, Middle High German 1200, Middle Korean 1450, Old Georgian 500, Old Japanese 750; modern languages 2000.
 
 ## 2. IPA
 
 - **Old and Middle English, Latin:** Wiktionary's own transcription. The first one given, preferring a phonemic /…/ one; for Latin, the Classical one (listed first). Optional sounds in parentheses are kept (Chaucerian final -e).
 - **Latin, a second time, with eSpeak NG** (voice `la`, Classical rules), reading the headword with its macrons (*vīnum*), so that both sides of a Latin pair can come from one transcription system. Where both exist, this version is used (sections 3–4).
 - **Proto-languages and Old Norse:** converted from their notation by letter tables in `tools/edges.js` (Old Norse normalized spelling; Proto-Finnic, where doubled vowels are long; Proto-Turkic; Proto-Malayo-Polynesian with the Austronesian Comparative Dictionary table that `tools/import-ancient.js` already used).
+- **Wiktionary's own IPA** for Sanskrit, Ancient Greek (the first, Attic, transcription), Old and Middle Irish, Middle Welsh, Old East Slavic, Old Polish, Old Czech, Old Spanish, Middle High German and Middle Korean. Entries without IPA are dropped (37% of Old Irish, 40% of Middle Korean).
+- **Romanization tables** (`tools/edges.js`), from the romanization Wiktionary gives with each entry: Old Armenian (Hübschmann–Meillet; ʻ is aspiration), Old Georgian (national system; ejectives written plain, as Panini has none and eSpeak's Georgian drops them too), Old Japanese (type-B vowels ï ë ö as ɨ ə ɵ), Prakrit and Pali (IAST).
+- **IAST in Wiktionary's Sanskrit conventions.** A first IAST table wrote short *a* as a, *ā* as aː, *c* as t͡ʃ and dentals as t̪, where Wiktionary's Sanskrit IPA writes ɐ, ɑː, t͡ɕ and plain t. Every Sanskrit > Pali or Prakrit pair then differed by notation alone (consonants 0.78, vowels 0.29 per sound); matched, 0.65 and 0.21, the rest being real Middle Indo-Aryan change (*dharma* > *dhamma*). *Chosen*: write a table in the conventions of the other side's source.
+- **Daughters by spelling table**: Japanese from Wiktionary's Hepburn romanization (eSpeak can't read kanji); Tagalog; Pali and Prakrit by IAST. Where a daughter has a romanization, the table reads it.
 - **Modern languages:** eSpeak NG (the build vendored in `vendor/espeak-ng`, run under Node; text to IPA only, no audio). British English voice for English. Tagalog, which eSpeak lacks, by a spelling table. A word eSpeak reads in another language's rules is dropped.
 - Pairs whose IPA Panini's parser can't read completely are dropped (under 10% on every edge).
 
@@ -93,11 +105,12 @@ Saturation: on long edges (Latin's 19 centuries) a sound that changed twice coun
 
 ## 6. Fitting the pace (`tools/fit-table.js`)
 
-**The one fitted number: `tableScale` = 0.09.** The hazards say how fast each cell changes relative to the others, but a rule's reach and voicing partner make each firing cover more than its own cell, so the overall pace has to be fitted.
-- **Data.** The two families with an attested ancestor: Latin (19 centuries, 6 daughters, both sides read by eSpeak) and Old Norse (8 centuries, 4 daughters). Proto-languages are excluded (section 2, circularity).
+**The one fitted number: `tableScale` = 0.11.** The hazards say how fast each cell changes relative to the others. But one real rule touches many cells at once (k before e, before i, after a vowel …), and the data credits each of them with the rule's rate; a firing cell then recruits the others (reach, voicing partner). So the scale is roughly 1 / (cells per rule), and has to be fitted.
+- **Data.** Every group of attested edges: one ancestor over one span (Old English > Middle English and Middle English > English are two groups; Sanskrit > Pali, > Prakrit and > modern languages are three): 21 groups since the second round. Proto-languages are excluded (section 2, circularity).
 - **Simulation.** From the ancestor's own words (the first 1,500 that have a daughter), for the real span: one lineage, no splits, no word replacement (the real pairs are inherited words only), no contact, the family's own table.
-- **Score.** Measured exactly as the real pairs (section 3): distance per ancestor consonant, per ancestor vowel, and share of sounds unchanged, against the mean of the real daughters; the sum of squared relative errors.
-- **Search.** A grid (0.05–0.45, then 0.07–0.13), 5 seeds per value. Latin's best is 0.085–0.1, Old Norse's 0.085–0.115; the joint minimum is between 0.085 and 0.1, and seed noise is about ±0.02. 0.09 gives about 4–5 table rules per century.
+- **Score.** Measured exactly as the real pairs (section 3): distance per ancestor consonant, per ancestor vowel, and share of sounds unchanged, against the mean of the real daughters; the sum of squared absolute errors, every group weighted equally. *Chosen*: the first round used relative errors, but with families whose real change is tiny (Old Spanish vowels 0.10 per sound) a small miss becomes a huge relative one and those few groups decided the fit.
+- **Search.** A grid, 3 seeds per value. Total error: 0.06: 5.6, 0.08: 3.9, 0.09: 3.7, 0.10: 3.7, 0.11: 3.1, 0.12: 3.6, 0.13: 3.8, 0.15: 5.6; seed noise about ±0.5. The minimum lies between 0.10 and 0.12. First round (Latin and Old Norse only, relative errors): 0.09.
+- **Families differ.** The best scale per group ranges from 0.06 (Old Armenian, Old Spanish, Old Japanese) to 0.15 (Middle Korean, Old Czech, Sanskrit > modern, Prakrit). One global pace is a compromise; a family's own table carries its relative speed but not all of it.
 
 ## 7. Validation
 
@@ -115,6 +128,20 @@ Saturation: on long edges (Latin's 19 centuries) a sound that changed twice coun
 - In sample, the family table gets clearly closer to how real Romance changed, sound by sound.
 - Held out, the pooled table of the other five families is barely better than the catalog cell by cell and worse overall (too little consonant change, too much vowel change). Five families are not yet a good prior for a sixth.
 - Every model is far from the ceiling; that gap is what the model still misses.
+
+**All attested families, second round** (`tools/heldout.js --scale 0.11 --seeds 3`; 21 groups). *Held out* now leaves out the family's whole branch (section 1), which is stricter than the first round, where Old Norse was tested with English still in the table. The ceiling exists only for groups with three or more daughters.
+
+| mean over groups | overall error | gap in share unchanged | outcome overlap |
+|---|---|---|---|
+| ceiling (5 groups: Latin, Old Norse, Sanskrit > modern, Prakrit, Old East Slavic) | — | 0.15 | 52% |
+| in sample: the family's own table | 0.146 | 0.27 | 45% |
+| held out: the pooled table without the family's branch | 0.441 | 0.39 | 23% |
+| hand-written catalog | 0.589 | 0.44 | 21% |
+
+- **A family's own measured table comes close to the ceiling** on where changes go (overlap 45% against 52%), less so on how often sounds stay unchanged (0.27 against 0.15).
+- **For a branch the table hasn't seen, the pooled table is only a little better than the catalog** (gap 0.39 against 0.44, overlap 23% against 21%). Fifteen more ancestors didn't change that: averaging other families' exact outcomes cell by cell is a weak guess for a new family. What carries over between families is more likely general tendencies (voiceless stops voicing between vowels, k palatalizing before front vowels) and their rates than the exact outcomes; that is the next thing to model.
+- Groups where held out does worst: Old Georgian, Old Armenian, Old Spanish, Old Norse, English (overall error 0.7–1.6), mostly families that changed much less (Georgian, Armenian, Spanish since 1200) or much more than the pool.
+- The full per-group table is printed by the tool.
 
 **Long runs** (`tools/degeneracy.js`): the living languages after 14,000 years from English (26 languages, 3 seeds), on the core list of about 150 meanings, against the real languages Panini ships (115 with at least 80 core meanings):
 

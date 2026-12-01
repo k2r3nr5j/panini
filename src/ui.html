@@ -717,11 +717,22 @@ details.more summary { cursor: pointer; font-weight: 600; }
   const profName = p => p === 'all' ? 'All languages' : p === 'hand' ? "Panini's original weights" : p.startsWith('lang:') ? Sim.LANG_PROFILES[p.slice(5)] : p;
   // sound changes are drawn from the measured change table of a family (docs/MEASURED.md); the
   // Index Diachronica profile above still weights the hand-written changes the table can't express
-  const TABLE_NAMES = { Latin: 'Romance (measured from Latin)', 'Old Norse': 'North Germanic (from Old Norse)', English: 'English (Old to Modern)', 'Proto-Finnic': 'Finnic', 'Proto-Turkic': 'Turkic', 'Proto-Malayo-Polynesian': 'Malayo-Polynesian', all: 'All measured families', off: 'Hand-written changes only' };
+  const TABLE_NAMES = { Latin: 'Romance (from Latin)', 'Old Spanish': 'Spanish (from Old Spanish)', 'Old Norse': 'North Germanic (from Old Norse)', English: 'English (Old to Modern)', 'Middle High German': 'German (from Middle High German)',
+    Sanskrit: 'Indo-Aryan (from Sanskrit)', Prakrit: 'Indo-Aryan (from Prakrit)', 'Ancient Greek': 'Greek (from Ancient Greek)', 'Old Irish': 'Gaelic (from Old Irish)', 'Middle Irish': 'Gaelic (from Middle Irish)', 'Middle Welsh': 'Welsh (from Middle Welsh)',
+    'Old East Slavic': 'East Slavic (from Old East Slavic)', 'Old Polish': 'Polish (from Old Polish)', 'Old Czech': 'Czech (from Old Czech)', 'Old Armenian': 'Armenian (from Old Armenian)', 'Middle Korean': 'Korean (from Middle Korean)', 'Old Georgian': 'Georgian (from Old Georgian)', 'Old Japanese': 'Japanese (from Old Japanese)',
+    'Proto-Finnic': 'Finnic', 'Proto-Turkic': 'Turkic', 'Proto-Malayo-Polynesian': 'Malayo-Polynesian', all: 'All measured families', off: 'Hand-written changes only' };
   const NORTH_GERMANIC = new Set(['isl', 'swe', 'dan', 'nor', 'non', 'gmh-sv']);
+  const HIGH_GERMAN = new Set(['deu', 'ltz', 'yid', 'gmh', 'goh']);
+  const BRITTONIC = new Set(['cym', 'bre', 'wlm', 'xbm', 'cnx-m', 'cnx']);
+  // the measured table closest to the starting language (docs/MEASURED.md section 5)
   const autoTable = () => {
-    const m = D.LANGUAGES.find(x => x.id === S.langId) || {}, sub = m.sub || '';
-    const t = /Italic|Romance/.test(sub) ? 'Latin' : /Germanic/.test(sub) ? (NORTH_GERMANIC.has(S.langId) ? 'Old Norse' : 'English')
+    const m = D.LANGUAGES.find(x => x.id === S.langId) || {}, sub = m.sub || '', id = S.langId;
+    const t = /Italic|Romance/.test(sub) ? 'Latin'
+      : /Germanic/.test(sub) ? (NORTH_GERMANIC.has(id) ? 'Old Norse' : HIGH_GERMAN.has(id) ? 'Middle High German' : 'English')
+      : /Indo-Aryan/.test(sub) ? 'Sanskrit' : /Hellenic|Graeco/.test(sub) ? 'Ancient Greek'
+      : /Celtic/.test(sub) ? (BRITTONIC.has(id) ? 'Middle Welsh' : 'Old Irish')
+      : /Slavic|Baltic/.test(sub) ? (id === 'pol' || id === 'pol-o' ? 'Old Polish' : id === 'ces' || id === 'ces-o' || id === 'slk' ? 'Old Czech' : 'Old East Slavic')
+      : /Armen/.test(sub) ? 'Old Armenian' : S.family === 'Kartvelian' ? 'Old Georgian' : S.family === 'Koreanic' ? 'Middle Korean' : S.family === 'Japonic' ? 'Old Japanese'
       : S.family === 'Uralic' ? 'Proto-Finnic' : S.family === 'Turkic' ? 'Proto-Turkic' : S.family === 'Austronesian' ? 'Proto-Malayo-Polynesian' : 'all';
     return Sim.TABLE_FAMILIES.includes(t) ? t : 'all';
   };

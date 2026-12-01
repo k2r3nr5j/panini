@@ -3,8 +3,8 @@
 // because they were reconstructed from their daughters), simulate from the ancestor's own words for
 // the real span and measure the simulated descendants exactly as the real ones are measured
 // (tools/measure-changes.js): distance per ancestor consonant, per ancestor vowel, and the share of
-// sounds left unchanged. The score is the sum of squared relative errors against the mean of the
-// real daughters; the scale is searched on a grid.
+// sounds left unchanged. The score is the sum of squared (absolute) errors against the mean of the
+// real daughters, summed over all groups with equal weight; the scale is searched on a grid.
 //
 // Simulation settings for the fit: one lineage, no splits, no word replacement (lexRate 0: the real
 // pairs contain only inherited words), no contact; everything else at the engine's defaults.
@@ -36,7 +36,7 @@ const groups = {};
 for (const e of M.EDGES) {
   if (!e.attested || (espeakFams.has(e.family) && e.variant !== 'espeak')) continue;
   const g = `${e.family} (${e.from}–${e.to})`;
-  (groups[g] = groups[g] || Object.assign([], { family: e.family })).push(e);
+  (groups[g] = groups[g] || Object.assign([], { family: e.family, branch: e.branch })).push(e);
 }
 const rowsOf = e => e.rows || JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'raw', 'pairs', e.file), 'utf8'));
 const E = require('../src/engine.js');
@@ -90,9 +90,11 @@ for (const [gname, edges] of Object.entries(groups)) {
       runs.push({ C: m.distC, V: m.distV, keep: keepOf(m), rules: l.events.filter(e => e.id === 'table').length / centuries, keepErr: ke / kw, overlap: ow ? ov / ow : 0 });
     }
     const r = { C: mean(runs.map(x => x.C)), V: mean(runs.map(x => x.V)), keep: mean(runs.map(x => x.keep)), rules: mean(runs.map(x => x.rules)), keepErr: mean(runs.map(x => x.keepErr)), overlap: mean(runs.map(x => x.overlap)) };
-    const err = ['C', 'V', 'keep'].reduce((s, k) => s + ((r[k] - target[k]) / target[k]) ** 2, 0);
+    // squared absolute errors: relative ones blow up for families whose real change is tiny
+    // (Old Spanish vowels 0.10) and let a few such groups decide the fit
+    const err = ['C', 'V', 'keep'].reduce((s, k) => s + (r[k] - target[k]) ** 2, 0);
     if (!best || err < best.err) best = { scale, err };
-    summary.push({ group: gname, family: fam, scale, err, keepErr: r.keepErr, overlap: r.overlap, ceiling });
+    summary.push({ group: gname, family: fam, branch: edges.branch, scale, err, keepErr: r.keepErr, overlap: r.overlap, ceiling });
     console.log(`  ${String(scale).padEnd(6)}  ${r.C.toFixed(2).padStart(10)}  ${r.V.toFixed(2).padStart(6)}  ${(100 * r.keep).toFixed(0).padStart(8)}%  ${r.rules.toFixed(1).padStart(19)}  ${err.toFixed(3)}   cells: unchanged-share gap ${r.keepErr.toFixed(2)}, outcome overlap ${(100 * r.overlap).toFixed(0)}%`);
   }
   console.log(`  best scale ${best.scale}`);

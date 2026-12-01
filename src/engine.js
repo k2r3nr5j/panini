@@ -695,7 +695,7 @@ const DEFAULTS = {
   splitSpread: 0.5,                                 // spread of fresh rate draws when theta = 0 (pure Brownian motion)
   soundRate: 1.5, lexRate: 0.01, irregularity: 0.03, // rates for a lineage whose clock sits at the mean
   typicality: 0.5,                                  // pull away from sounds rare in the world's languages (PHOIBLE; 0 = off, see previewRule)
-  table: 'all', tableScale: 0.09,                     // measured change table: family ('off' = the hand-written catalog only) and fitted pace (docs/MEASURED.md)
+  table: 'all', tableScale: 0.11,                     // measured change table: family ('off' = the hand-written catalog only) and fitted pace (docs/MEASURED.md)
   regularize: 0.1,                                  // chance per century that each marginal sound merges away (see regularize)
   profile: 'hand', strictness: 300,                // change profile (see drawProfile) and how closely a run follows it
   sigma: 0.1, theta: 0,                             // clock diffusion and pull, in log units per century (0 = pure Brownian motion, the default)

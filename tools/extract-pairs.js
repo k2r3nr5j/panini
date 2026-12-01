@@ -45,23 +45,24 @@ async function edge(E) {
   for await (const d of entries(path.join(RAW, E.file + '.jsonl'))) {
     if (!isLemma(d) || !d.descendants) continue;
     lemmas++;
-    const ipa = E.ipa === 'wiktionary' ? phonemic(d) : E.ipa(d.word);
+    const ipa = E.ipa === 'wiktionary' ? phonemic(d) : E.ipa(d.word, d);
     // the headword as Wiktionary spells it (Latin with macrons for long vowels), for eSpeak
     const cf = (d.forms || []).find(f => (f.tags || []).includes('canonical'));
     const canon = cf ? cf.form : d.word;
     if (!ipa) continue;
-    const walk = (ds) => {
+    const walk = (ds, viaSeen) => {
       for (const x of ds) {
         if (!ok(x)) continue; // a borrowed or learned node, and everything below it
         const voice = E.daughters[x.lang];
-        if (voice && x.word) {
+        const viaOk = !E.via || viaSeen || (E.viaExempt && E.viaExempt.has(x.lang));
+        if (voice && x.word && viaOk) {
           const k = d.word + '|' + x.lang;
-          if (!seen.has(k)) { seen.add(k); rows.push({ anc: d.word, ancCanon: canon, ancIpa: ipa, desc: clean(x.word), lang: x.lang, gloss: gloss(d), pos: d.pos }); }
+          if (!seen.has(k)) { seen.add(k); rows.push({ anc: d.word, ancCanon: canon, ancIpa: ipa, desc: clean(x.word), descRoman: x.roman || '', lang: x.lang, gloss: gloss(d), pos: d.pos }); }
         }
-        walk(x.descendants || []);
+        walk(x.descendants || [], viaSeen || (E.via && E.via.test(x.lang || '')));
       }
     };
-    walk(d.descendants);
+    walk(d.descendants, false);
   }
   fs.writeFileSync(path.join(OUT, E.id + '.json'), JSON.stringify(rows));
   const by = {}; for (const r of rows) by[r.lang] = (by[r.lang] || 0) + 1;

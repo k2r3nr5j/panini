@@ -14,7 +14,8 @@
 // Outcomes under 3% of a cell's changes are dropped. Where both are measured, the pairs with
 // both sides read by eSpeak are used (one transcription system).
 // The data comes from English Wiktionary (CC BY-SA 4.0), so the table is CC BY-SA 4.0.
-// Usage: node tools/build-change-table.js [--without Latin] [--out file]
+// --without leaves out a family or a whole branch (Latin, or Romance: Latin and Old Spanish).
+// Usage: node tools/build-change-table.js [--without Latin|Romance] [--out file]
 const fs = require('fs');
 const path = require('path');
 const Ph = require('../src/phonology.js');
@@ -27,7 +28,7 @@ const K = 10, MIN_OPP = 3, MIN_P = 0.03, FLOOR = 0.03;
 
 const edges = JSON.parse(fs.readFileSync(path.join(ROOT, 'raw', 'pairs', 'correspondences.json'), 'utf8'));
 const chosen = new Map();
-for (const e of edges) { if (e.family === without) continue; const d = e.edge.replace(' (eSpeak)', ''); if (!chosen.has(d) || e.variant === 'espeak') chosen.set(d, e); }
+for (const e of edges) { if (e.family === without || e.branch === without) continue; const d = e.edge.replace(' (eSpeak)', ''); if (!chosen.has(d) || e.variant === 'espeak') chosen.set(d, e); }
 const fams = new Map();
 for (const e of chosen.values()) { if (!fams.has(e.family)) fams.set(e.family, []); fams.get(e.family).push(e); }
 

@@ -23,8 +23,8 @@ const DIR = path.join(__dirname, '..', 'raw', 'pairs');
 const MIN = 5;
 // edges: file, ancestor and descendant fields, and dates (years CE) of the two stages
 const EDGES = [
-  { name: 'Old English > Middle English', family: 'English', attested: true, file: 'ang-enm.json', a: 'ancIpa', b: 'descIpa', from: 900, to: 1400 },
-  { name: 'Middle English > English', family: 'English', attested: true, file: 'enm-en.json', a: 'ancIpa', b: 'descIpa', from: 1400, to: 2000 },
+  { name: 'Old English > Middle English', family: 'English', branch: 'Germanic', attested: true, file: 'ang-enm.json', a: 'ancIpa', b: 'descIpa', from: 900, to: 1400 },
+  { name: 'Middle English > English', family: 'English', branch: 'Germanic', attested: true, file: 'enm-en.json', a: 'ancIpa', b: 'descIpa', from: 1400, to: 2000 },
 ];
 // and one edge per ancestor and daughter from tools/edges.js (tools/extract-pairs.js writes raw/pairs/<id>.json)
 const MIN_PAIRS = 150;
@@ -43,9 +43,9 @@ const fixIpa = s => (s || '').replace(/ε/g, 'ɛ'); // eSpeak's Danish writes a 
       if (!by.get(lang).has(r.anc)) by.get(lang).set(r.anc, Object.assign({}, r, { descIpa: fixIpa(r.descIpa) }));
     }
     for (const [lang, m] of by) if (m.size >= MIN_PAIRS) {
-      EDGES.push({ name: `${E.name} > ${lang}`, family: E.name, attested: !!E.attested, rows: [...m.values()], a: 'ancIpa', b: 'descIpa', from: E.date, to: E.to || MODERN });
+      EDGES.push({ name: `${E.name} > ${lang}`, family: E.name, branch: E.branch || E.name, attested: !!E.attested, rows: [...m.values()], a: 'ancIpa', b: 'descIpa', from: E.date, to: (E.daughterTo && E.daughterTo[lang]) || E.to || MODERN });
       // the same pairs with the ancestor read by eSpeak too: both sides in one transcription system
-      if (E.ancVoice) EDGES.push({ name: `${E.name} (eSpeak) > ${lang}`, family: E.name, attested: !!E.attested, variant: 'espeak', rows: [...m.values()], a: 'ancIpaEs', b: 'descIpa', from: E.date, to: E.to || MODERN });
+      if (E.ancVoice) EDGES.push({ name: `${E.name} (eSpeak) > ${lang}`, family: E.name, branch: E.branch || E.name, attested: !!E.attested, variant: 'espeak', rows: [...m.values()], a: 'ancIpaEs', b: 'descIpa', from: E.date, to: E.to || MODERN });
     }
     // notation alone: the same ancestor words in Wiktionary's IPA and in eSpeak's
     if (E.ancVoice) NOISE.push({ name: E.name, rows: [...new Map([...by.values()].flatMap(m => [...m.values()]).map(r => [r.anc, r])).values()] });
@@ -220,7 +220,7 @@ const only = process.argv.slice(2).filter(a => !a.startsWith('--'));
 const out = EDGES.filter(e => !only.length || only.some(o => e.name.includes(o))).map(e => {
   const r = measure(e, list); r.sim = simulated(e, r.rows, 2); delete r.rows; return r;
 });
-const meta = r => { const e = EDGES.find(x => x.name === r.edge); return { family: e.family, variant: e.variant || 'wiktionary' }; };
+const meta = r => { const e = EDGES.find(x => x.name === r.edge); return { family: e.family, branch: e.branch || e.family, variant: e.variant || 'wiktionary' }; };
 // a run limited to some edges must not overwrite the shared outputs the table is built from
 if (!only.length) fs.writeFileSync(path.join(DIR, 'correspondences.json'), JSON.stringify(out.map(r => Object.assign({ edge: r.edge, from: r.from, to: r.to, pairs: r.pairs }, meta(r), { cells: r.corr }))));
 if (!only.length) fs.writeFileSync(path.join(DIR, 'events.json'), JSON.stringify(out.map(r => Object.assign({}, r, { corr: undefined })), null, 1));
