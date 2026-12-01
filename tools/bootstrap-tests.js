@@ -17,7 +17,7 @@ const q = (xs, p) => { const s = xs.slice().sort((a, b) => a - b); return s[Math
 function boot(f) { // f(group) -> number or null; returns [mean, lo, hi]
   const val = gs => { const v = gs.map(f).filter(x => x != null && isFinite(x)); return v.reduce((a, b) => a + b, 0) / v.length; };
   const reps = [];
-  for (let b = 0; b < B; b++) { const gs = []; for (let i = 0; i < branches.length; i++) { const br = branches[Math.floor(rnd() * branches.length)]; gs.push(...G.filter(g => g.branch === br)); } reps.push(val(gs)); }
+  for (let b = 0; b < B; b++) { const gs = []; for (let i = 0; i < branches.length; i++) { const br = branches[Math.floor(rnd() * branches.length)]; gs.push(...G.filter(g => g.branch === br)); } const v = val(gs); if (isFinite(v)) reps.push(v); } // a draw with no group that has the measure is skipped
   return [val(G), q(reps, 0.025), q(reps, 0.975)];
 }
 const fmt = ([m, lo, hi], d = 2) => `${m.toFixed(d)} (${lo.toFixed(d)} to ${hi.toFixed(d)})`;

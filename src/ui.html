@@ -384,6 +384,8 @@ details.more summary { cursor: pointer; font-weight: 600; }
 </div>
 
 <!--SCRIPTS-->
+<!-- the measured change table (about 700 KB) loads on its own, like the word lists, so the page opens fast -->
+<script async src="src/changetable.js" onload="window.PaniniTableLoaded && window.PaniniTableLoaded()"></script>
 <script>
 (function () {
   const $ = id => document.getElementById(id);
@@ -720,6 +722,9 @@ details.more summary { cursor: pointer; font-weight: 600; }
   const TABLE_NAMES = { Latin: 'Romance (from Latin)', 'Old Spanish': 'Spanish (from Old Spanish)', 'Old Norse': 'North Germanic (from Old Norse)', English: 'English (Old to Modern)', 'Middle High German': 'German (from Middle High German)',
     Sanskrit: 'Indo-Aryan (from Sanskrit)', Prakrit: 'Indo-Aryan (from Prakrit)', 'Ancient Greek': 'Greek (from Ancient Greek)', 'Old Irish': 'Gaelic (from Old Irish)', 'Middle Irish': 'Gaelic (from Middle Irish)', 'Middle Welsh': 'Welsh (from Middle Welsh)',
     'Old East Slavic': 'East Slavic (from Old East Slavic)', 'Old Polish': 'Polish (from Old Polish)', 'Old Czech': 'Czech (from Old Czech)', 'Old Armenian': 'Armenian (from Old Armenian)', 'Middle Korean': 'Korean (from Middle Korean)', 'Old Georgian': 'Georgian (from Old Georgian)', 'Old Japanese': 'Japanese (from Old Japanese)',
+    'Old Galician-Portuguese': 'Portuguese, Galician (from Old Galician-Portuguese)', 'Old Anatolian Turkish': 'Oghuz Turkic (from Old Anatolian Turkish)', 'Old Tupi': 'Tupian (from Old Tupi)', 'Old Javanese': 'Javanese (from Old Javanese)',
+    'Proto-Germanic': 'Germanic (from Proto-Germanic)', 'Proto-West Germanic': 'West Germanic (from Proto-West Germanic)', 'Proto-Slavic': 'Slavic (from Proto-Slavic)', 'Proto-Celtic': 'Celtic (from Proto-Celtic)', 'Proto-Iranian': 'Iranian (from Proto-Iranian)',
+    'Proto-Sami': 'Sami (from Proto-Sami)', 'Proto-Samoyedic': 'Samoyedic', 'Proto-Permic': 'Permic', 'Proto-Japonic': 'Japonic (from Proto-Japonic)', 'Proto-Ryukyuan': 'Ryukyuan',
     'Proto-Finnic': 'Finnic', 'Proto-Turkic': 'Turkic', 'Proto-Malayo-Polynesian': 'Malayo-Polynesian', all: 'All measured families', off: 'Hand-written changes only' };
   const NORTH_GERMANIC = new Set(['isl', 'swe', 'dan', 'nor', 'non', 'gmh-sv']);
   const HIGH_GERMAN = new Set(['deu', 'ltz', 'yid', 'gmh', 'goh']);
@@ -728,14 +733,18 @@ details.more summary { cursor: pointer; font-weight: 600; }
   const autoTable = () => {
     const m = D.LANGUAGES.find(x => x.id === S.langId) || {}, sub = m.sub || '', id = S.langId;
     const t = /Italic|Romance/.test(sub) ? 'Latin'
-      : /Germanic/.test(sub) ? (NORTH_GERMANIC.has(id) ? 'Old Norse' : HIGH_GERMAN.has(id) ? 'Middle High German' : 'English')
+      : /Germanic/.test(sub) ? (NORTH_GERMANIC.has(id) ? 'Old Norse' : HIGH_GERMAN.has(id) ? 'Middle High German' : id === 'eng' || id === 'ang' ? 'English' : 'Proto-West Germanic')
       : /Indo-Aryan/.test(sub) ? 'Sanskrit' : /Hellenic|Graeco/.test(sub) ? 'Ancient Greek'
       : /Celtic/.test(sub) ? (BRITTONIC.has(id) ? 'Middle Welsh' : 'Old Irish')
-      : /Slavic|Baltic/.test(sub) ? (id === 'pol' || id === 'pol-o' ? 'Old Polish' : id === 'ces' || id === 'ces-o' || id === 'slk' ? 'Old Czech' : 'Old East Slavic')
+      : /Slavic|Baltic/.test(sub) ? (id === 'pol' || id === 'pol-o' ? 'Old Polish' : id === 'ces' || id === 'ces-o' || id === 'slk' ? 'Old Czech' : ['rus', 'ukr', 'bel', 'orv-n'].includes(id) ? 'Old East Slavic' : 'Proto-Slavic')
+      : /Iranian/.test(sub) ? 'Proto-Iranian'
       : /Armen/.test(sub) ? 'Old Armenian' : S.family === 'Kartvelian' ? 'Old Georgian' : S.family === 'Koreanic' ? 'Middle Korean' : S.family === 'Japonic' ? 'Old Japanese'
-      : S.family === 'Uralic' ? 'Proto-Finnic' : S.family === 'Turkic' ? 'Proto-Turkic' : S.family === 'Austronesian' ? 'Proto-Malayo-Polynesian' : 'all';
+      : S.family === 'Uralic' ? (/Saami|Sami/.test(sub) ? 'Proto-Sami' : /Samoyed/.test(sub) ? 'Proto-Samoyedic' : /Permi/.test(sub) ? 'Proto-Permic' : 'Proto-Finnic')
+      : S.family === 'Turkic' ? (/Oghuz/.test(sub) ? 'Old Anatolian Turkish' : 'Proto-Turkic')
+      : S.family === 'Austronesian' ? (id === 'jav' ? 'Old Javanese' : 'Proto-Malayo-Polynesian') : 'all';
     return Sim.TABLE_FAMILIES.includes(t) ? t : 'all';
   };
+  window.PaniniTableLoaded = () => { if ($('profile')) fillProfiles(); };
   function fillProfiles() {
     const keep = $('profile').value || 'auto';
     const fams = Sim.TABLE_FAMILIES.filter(f => f !== 'all');

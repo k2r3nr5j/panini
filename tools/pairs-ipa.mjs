@@ -32,7 +32,9 @@ for (const E of EDGES) {
   for (const r of rows) { const v = E.daughters[r.lang]; if (!byVoice.has(v)) byVoice.set(v, []); byVoice.get(v).push(r); }
   for (const [v, rs] of byVoice) {
     if (typeof v === 'function') { for (const r of rs) r.descIpa = v(r.descRoman || r.desc); continue; }
-    const ws = rs.map(r => r.desc.replace(/[\[\]]/g, ''));
+    // Wiktionary marks stress on Slavic words (ру́да, vȁda); eSpeak reads its own stress, so the marks go
+    const STRESSED = new Set(['ru', 'uk', 'be', 'bg', 'mk', 'sr', 'hr', 'sl']);
+    const ws = rs.map(r => { const w = r.desc.replace(/[\[\]]/g, ''); return STRESSED.has(v) ? w.normalize('NFD').replace(/[\u0300\u0301\u030F\u0311]/g, '').normalize('NFC') : w; });
     const out = await wordsToIpa(ws, v);
     rs.forEach((r, i) => { const c = S.cleanEspeakIpa(out[i]); r.descIpa = c.switched ? '' : c.ipa; });
   }

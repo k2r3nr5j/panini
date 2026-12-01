@@ -11,7 +11,8 @@
 //  - both shrunk toward the all-families value with weight 10 opportunities, so a sparse cell
 //    leans on the pooled data. "all" is the mean of the families, shrunk toward the mean hazard
 //    of its kind of sound (consonant or vowel).
-// Outcomes under 3% of a cell's changes are dropped. Where both are measured, the pairs with
+// Cells with fewer than 5 opportunities are dropped, outcomes under 5% of a cell's changes, and all but a
+// cell's 6 likeliest outcomes (to keep the file small enough for the page and drop alignment noise). Where both are measured, the pairs with
 // both sides read by eSpeak are used (one transcription system).
 // The data comes from English Wiktionary (CC BY-SA 4.0), so the table is CC BY-SA 4.0.
 // --without leaves out a family or a whole branch (Latin, or Romance: Latin and Old Spanish).
@@ -24,7 +25,7 @@ const ROOT = path.join(__dirname, '..');
 const args = process.argv.slice(2);
 const without = args.includes('--without') ? args[args.indexOf('--without') + 1] : null;
 const outFile = args.includes('--out') ? args[args.indexOf('--out') + 1] : path.join(ROOT, 'src', 'changetable.js');
-const K = 10, MIN_OPP = 3, MIN_P = 0.03, FLOOR = 0.03;
+const K = 10, MIN_OPP = 5, MIN_P = 0.05, FLOOR = 0.03, MAX_OUT = 6;
 
 // the edges the table is built from: one variant per daughter (eSpeak-both-sides where it exists),
 // leaving out a family or branch if asked
@@ -75,7 +76,7 @@ function buildTable(fams) {
     for (const [b, v] of x.outs) o.set(b, (o.get(b) || 0) + m * v);
     for (const [b, v] of prior.outs || []) o.set(b, (o.get(b) || 0) + K * v);
     const tot = [...o.values()].reduce((a, b) => a + b, 0) || 1;
-    const list = [...o].map(([b, v]) => [b, v / tot]).filter(([b, p]) => p >= MIN_P && b !== x.a).sort((a, b) => b[1] - a[1]);
+    const list = [...o].map(([b, v]) => [b, v / tot]).filter(([b, p]) => p >= MIN_P && b !== x.a).sort((a, b) => b[1] - a[1]).slice(0, MAX_OUT);
     const z = list.reduce((s, [, p]) => s + p, 0);
     return { h: +h.toPrecision(3), o: list.map(([b, p]) => [b, +(p / z).toFixed(3)]) };
   };

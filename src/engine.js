@@ -13,9 +13,10 @@ const TC = _req ? require('./tablechange.js') : window.PaniniTableChange;
 // With the measured change table on, the hand-written catalog keeps only what the table can't
 // express (docs/MEASURED.md section 5): fusions of two sounds, changes conditioned two sounds
 // away, stress, metathesis, chain shifts, insertions, and the PIE-specific laryngeal changes.
-const LEFTOVER = new Set(['stress-shift', 'metathesis', 'umlaut', 'long-vowel-shift', 'height-harmony', 'prothesis', 'final-vowel', 'final-epenthesis', 'cluster-assimilation', 'nasal-assimilation', 'compensatory-lengthening', 'syllabic-resonants', 'guttural-coloring', 'guttural-vocalization', 'retroflexion', 'prenasalization', 'vowel-nasalization', 'satem']);
-// their share of all classified changes in Index Diachronica (505 of 7,758)
-const LEFTOVER_SHARE = 0.065;
+// degemination too: the table's contexts are classes (consonant, vowel ...), so it can't see the same sound twice
+const LEFTOVER = new Set(['degemination', 'stress-shift', 'metathesis', 'umlaut', 'long-vowel-shift', 'height-harmony', 'prothesis', 'final-vowel', 'final-epenthesis', 'cluster-assimilation', 'nasal-assimilation', 'compensatory-lengthening', 'syllabic-resonants', 'guttural-coloring', 'guttural-vocalization', 'retroflexion', 'prenasalization', 'vowel-nasalization', 'satem']);
+// their share of all classified changes in Index Diachronica (558 of 7,758, degemination's 53 included)
+const LEFTOVER_SHARE = 0.072;
 const D = _req ? require('./data.js') : window.PaniniData;
 const Gr = _req ? require('./grammar.js') : window.PaniniGrammar;
 const CD = _req ? (() => { try { return require('./changedata.js').CHANGE_DATA; } catch (_) { return null; } })() : (window.PaniniChangeData || {}).CHANGE_DATA;
@@ -695,7 +696,7 @@ const DEFAULTS = {
   splitSpread: 0.5,                                 // spread of fresh rate draws when theta = 0 (pure Brownian motion)
   soundRate: 1.5, lexRate: 0.01, irregularity: 0.03, // rates for a lineage whose clock sits at the mean
   typicality: 0.5,                                  // pull away from sounds rare in the world's languages (PHOIBLE; 0 = off, see previewRule)
-  table: 'all', tableScale: 0.11,                     // measured change table: family ('off' = the hand-written catalog only) and fitted pace (docs/MEASURED.md)
+  table: 'all', tableScale: 0.1,                      // measured change table: family ('off' = the hand-written catalog only) and fitted pace (docs/MEASURED.md)
   regularize: 0.1,                                  // chance per century that each marginal sound merges away (see regularize)
   profile: 'hand', strictness: 300,                // change profile (see drawProfile) and how closely a run follows it
   sigma: 0.1, theta: 0,                             // clock diffusion and pull, in log units per century (0 = pure Brownian motion, the default)
@@ -1026,6 +1027,5 @@ function nameFromWords(words, rng, taken) {
 }
 
 const LANG_PROFILES = CD && CD.LANGS ? Object.fromEntries(Object.entries(CD.LANGS).map(([k, v]) => [k, v.label])) : {};
-const TABLE_FAMILIES = TC && TC.data() ? TC.FAMILY_NAMES() : [];
-const API = { TABLE_FAMILIES, PROFILES, LANG_PROFILES, profileShares, simulate, simulateSteps, continueSteps, continueSim, generateTree, nameFromWords, DEFAULTS, parseLexicon, randomLanguage, makeRng, summarize, makeLanguage, inventoryOf };
+const API = { get TABLE_FAMILIES() { return TC && TC.data() ? TC.FAMILY_NAMES() : []; }, PROFILES, LANG_PROFILES, profileShares, simulate, simulateSteps, continueSteps, continueSim, generateTree, nameFromWords, DEFAULTS, parseLexicon, randomLanguage, makeRng, summarize, makeLanguage, inventoryOf };
 if (typeof module !== 'undefined') module.exports = API; else window.Panini = API;
