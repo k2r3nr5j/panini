@@ -184,7 +184,7 @@ The previous session's handoff (2026-11-30) follows this section; its "Next, in 
    4. **Route weights fitted to the measured mix:** existing words about 60–70%, derivation about 25%, compounds about 3%, expressive or new about 1%. Coinage is a last resort.
    5. **Replacement rates per meaning fitted on IE-CoR** (each meaning's own rate, as in `tools/homophone-replacement.js`), in place of `lexRate`, the field values and `1.7 − 1.6s`. Meanings outside IE-CoR's 170 are predicted from their field (or word frequency).
    6. **Background borrowing by default**, at the measured share, from neighbouring and prestige languages.
-   7. **Validate** with the reality comparison (distance and retention against real descendants) and the mechanism mix. The scripts are in this session's scratchpad: reality, decompose, mech and loans. Move them into `tools/`.
+   7. **Validate** with the reality comparison (distance and retention against real descendants) and the mechanism mix. The scripts are in `tools/draft/` (reality, decompose, mech, loans and others).
 2. **Sound under-change at long spans, diagnosed further.**
    - Track consonant hazards and inventory in long runs: which sounds the slow trap collects in.
    - A **coverage audit**: in sample (what pruning costs), held out by branch, and a random spot list of real word pairs, each change sorted as pruned, never seen, or conditioned beyond one neighbour.
