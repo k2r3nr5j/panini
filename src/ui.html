@@ -329,7 +329,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
     <label id="spreadRow">How much it varies <span class="inl" style="align-items:center"><input type="range" id="spread" min="0.15" max="1" step="0.05" value="1" style="flex:1"><output id="spreadOut" style="min-width:5.5em;font-weight:400">natural</output></span></label>
     <label>Appearance <span class="inl"><select id="themeSel"><option value="light">Light</option><option value="dark">Dark</option></select></span></label>
     <label>Sound changes like <span class="inl"><select id="profile"></select></span></label>
-    <label>How long <span class="inl"><input type="number" id="centuries" min="2" max="80" value="30" style="width:90px"><span class="muted" style="align-self:center;font-weight:400">centuries</span></span></label>
+    <label>How long <span class="inl"><input type="number" id="centuries" min="2" max="80" value="10" style="width:90px"><span class="muted" style="align-self:center;font-weight:400">centuries</span></span></label>
     <details class="more"><summary>More settings</summary>
       <div class="moregrid">
         <h4>Splitting</h4>
@@ -700,7 +700,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
   $('sName').addEventListener('input', () => { S.name = $('sName').value; persist(); });
   const SPREAD_WORD = v => v >= 0.999 ? 'natural' : v >= 0.6 ? 'loose' : v >= 0.35 ? 'medium' : 'tight';
   // Randomize hides the count controls; Decide brings them back
-  let randomCount = false;
+  let randomCount = true; // by default the family grows to any size; choosing a number is the option
   const nModeVal = () => randomCount ? 'random' : $('nMode').value;
   $('nRandom').addEventListener('click', () => { randomCount = !randomCount; nModeUI(); });
   function nModeUI() {

@@ -707,9 +707,9 @@ function inventoryOf(words) {
 const FAMILIES = [...new Set(CATALOG.map(c => c.family))];
 const CLOCKS = ['sound', 'lex', 'irr', 'borrow'];
 const DEFAULTS = {
-  centuries: 30,
+  centuries: 10,
   lambda: 0.11, mu: 0.03,                           // birth-death: splits and extinctions per lineage per century
-  nLanguages: 10, nMode: 'exactly',                 // languages alive at the end: 'exactly' N (conditioned), 'about' N (expected value), 'atmost' N (cap) or 'random' (any)
+  nLanguages: 10, nMode: 'random',                  // languages alive at the end: 'exactly' N (conditioned), 'about' N (expected value), 'atmost' N (cap) or 'random' (any)
   spread: 1,                                        // 'about' mode: 1 = the natural birth-death spread; smaller = tighter around N
   rho: 0,                                           // how much a daughter's rates inherit from its parent (0 = uncorrelated)
   splitSpread: 0.5,                                 // spread of fresh rate draws when theta = 0 (pure Brownian motion)

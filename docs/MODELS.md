@@ -8,7 +8,7 @@ Panini is a **forward simulator**: it generates plausible language families from
 
 ## 1. Time and the overall loop
 
-Time runs in steps of **one century**. A run has `C` centuries (default 30, so 3,000 years).
+Time runs in steps of **one century**. A run has `C` centuries (default 10, so 1,000 years).
 
 1. The **family tree** is generated first, with no language attached (section 6).
 2. Each century, every lineage alive in that century goes through these steps in order:
@@ -274,9 +274,9 @@ The tree is generated before any language, so redrawing it is cheap. Every mode 
   - **Calibrated by simulation.** Panini works in whole centuries (deaths are checked before splits, and nothing happens in the last century), so the formula overestimates its mean: 14.8 against 11.9 simulated at λ = 0.11, μ = 0.03, T = 30. Panini therefore **calibrates λ by bisection on simulated trees** (1,000 fixed-seed trees per step, cached for each combination of N, μ and T). Checks with 2,000 trees gave means of 4.8, 9.5 and 18.9 for N = 5, 10 and 20.
   - **Spread, natural (default).** The count varies as the birth–death process naturally makes it vary, which is roughly geometric. The spread is wide: for N = 10 the median is about 7, the 10th percentile 1 or 2, and the 90th percentile about 20. The λ setting is ignored in this mode.
   - **Spread, tighter.** A slider (0.15–1) sets how tightly the count clusters. Panini draws a target `1 + NegativeBinomial(mean N − 1, shape k = 1/spread²)` (a gamma–Poisson mixture: k = 1 is the geometric, natural case, and larger k is tighter), then redraws trees with the calibrated λ until exactly that many languages survive. With spread 0.3 and N = 10, 80% of runs end with between 6 and 16 languages.
-- **Exactly N (default, N = 10).** Trees are redrawn until exactly N lineages are alive at the end, up to 20,000 attempts. A tree that clearly overshoots (more than 4N + 8 alive) is abandoned early. If no attempt hits N, the closest one is used and the page says so.
+- **Exactly N (N = 10 when chosen).** Trees are redrawn until exactly N lineages are alive at the end, up to 20,000 attempts. A tree that clearly overshoots (more than 4N + 8 alive) is abandoned early. If no attempt hits N, the closest one is used and the page says so.
 - **At most N.** Splits that would push the number alive above N are suppressed. That turns the process into a **diversity-dependent** one, roughly languages competing for speakers and territory. It is a modeling choice, not neutral conditioning.
-- **Any number (Randomize).** Plain birth–death with the λ and μ set in More settings. The first tree that survives is used, whatever its size. Only a tree with more than 40 living languages is redrawn, to keep runs fast.
+- **Any number (the default).** Plain birth–death with the λ and μ set in More settings. The first tree that survives is used, whatever its size. Only a tree with more than 40 living languages is redrawn, to keep runs fast.
 
 ### 6.3 Keep evolving (`continueSteps` in `engine.js`)
 
