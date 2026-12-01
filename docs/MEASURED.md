@@ -154,3 +154,47 @@ Saturation: on long edges (Latin's 19 centuries) a sound that changed twice coun
 | words with a run of three identical sounds | 0% | 0.7% | 1.0% |
 
 Both models erode words into homophones far beyond any real language. The cause is not in the sound changes: real languages renew words that have become too short or ambiguous, and Panini's word replacement is blind to both. That is a separate, lexical fix (docs/ROADMAP.md).
+
+## 8. Uncertainty (bootstrap)
+
+**Error bars on the tests** (`tools/bootstrap-tests.js`, from `tools/heldout.js`'s per-group results). A *branch* bootstrap: whole branches are drawn with replacement, 5,000 times, so the groups of one branch (three Slavic, three Celtic, four Indo-Aryan) don't count as independent witnesses. Differences between models are paired, group by group. Means over the 21 groups, with 95% intervals:
+
+| | overall error | gap in share unchanged | outcome overlap |
+|---|---|---|---|
+| ceiling (5 groups) | — | 0.15 (0.13–0.18) | 52% (52–53) |
+| in sample | 0.146 (0.067–0.234) | 0.27 (0.24–0.30) | 45% (39–53) |
+| held out | 0.441 (0.234–0.709) | 0.39 (0.35–0.44) | 23% (16–29) |
+| catalog | 0.589 (0.313–0.987) | 0.44 (0.40–0.50) | 21% (15–27) |
+| held out − catalog | −0.148 (−0.358 to 0.005) | **−0.05 (−0.08 to −0.02)** | +2% (−7 to +10) |
+| in sample − held out | **−0.295 (−0.556 to −0.111)** | **−0.11 (−0.19 to −0.06)** | **+22% (12 to 33)** |
+| in sample − ceiling | — | **+0.14 (0.13 to 0.15)** | **−11% (−14 to −5)** |
+
+Bold: the interval excludes zero. So:
+- a family's own table is really better than the pooled one, on every measure;
+- for an unseen branch, the pooled table beats the hand-written catalog only on whether sounds change at all, not on where changes go; on the overall amount of change the difference is borderline;
+- even a family's own table is really short of the ceiling.
+
+**Reliability of each cell** (`tools/bootstrap-table.js`, 100 replicates; per-cell figures in `raw/pairs/table-bootstrap.json`). Each family's daughter edges are resampled with replacement and the table rebuilt with the same code (`buildTable` in `tools/build-change-table.js`); for the pooled level, whole branches are resampled.
+- **Hazards are stable:** the median standard deviation of a cell's log hazard is 0.08 (Latin) to 0.29 (Sanskrit), 0.28 for the pooled table; a factor of about 1.1–1.3.
+- **Main outcomes are not:** a cell's most likely outcome is the same in at least 80% of replicates in only 42% (Old East Slavic) to 73% (English) of cells, and 47% of pooled cells. Which outcome a sound takes depends a lot on which daughters are included. This supports drawing outcomes as probabilities rather than fixing one.
+- Families with a single daughter (Ancient Greek, Middle Welsh, Old Polish, Old Czech, Old Armenian, Old Spanish, Middle Korean, Old Georgian, Old Japanese) can't be resampled inside, so their cells have no reliability figure, which does not mean they are reliable.
+
+**Spread: how strictly sisters follow their family** (same tool; `raw/pairs/spread.json`). For sister daughters (same family, same span) in cells where at least two have 10 or more opportunities, the scatter of their outcome shares (including staying unchanged) around the family mean, as the concentration α of a Dirichlet distribution, by the method of moments after subtracting each daughter's binomial sampling variance; 95% intervals by resampling cells.
+
+| | sisters | cells | α (95%) |
+|---|---|---|---|
+| Sanskrit (> modern) | 10 | 86 | 3.0 (2.2–4.2) |
+| Prakrit | 10 | 70 | 2.3 (1.7–3.4) |
+| Latin | 6 | 264 | 1.6 (1.3–1.9) |
+| Proto-Turkic | 7 | 86 | 1.4 (1.2–1.8) |
+| Middle High German | 2 | 32 | 1.1 (0.7–1.9) |
+| Old Norse | 4 | 188 | 1.0 (0.9–1.3) |
+| Proto-Malayo-Polynesian | 3 | 43 | 0.9 (0.3–2.5) |
+| Proto-Finnic | 2 | 172 | 0.6 (0.3–0.8) |
+| Old Irish | 2 | 102 | 0.5 (0.3–0.9) |
+| Old East Slavic | 3 | 54 | 0.4 (0.2–0.7) |
+| *families around all families* | 21 families | 398 | 1.1 (1.1–1.3) |
+
+- α near 1 is loose: each language, in a given cell, mostly takes one outcome, and sisters often take different ones. Within one cell, sisters scatter around their family almost as much as families scatter around all families.
+- This is the scatter *around* a family's pattern. Whether the family's pattern itself differs from other families' (its "flavour") is a separate question, the consistency test, still to come. A family can have a distinct flavour and loose sisters at once.
+- *Caveats:* the between-families figure mixes spans (5 to 45 centuries) and includes reconstructed ancestors; longer spans scatter more. Families with two sisters have wide intervals.

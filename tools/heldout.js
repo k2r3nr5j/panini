@@ -44,6 +44,9 @@ for (const r of own) {
   console.log(`${''.padEnd(30)}catalog    ${f(c.err, 3)}  ${f(c.keepErr)}  ${pc(c.overlap)}`);
   rows.own.push(r); rows.held.push(h); rows.cat.push(c);
 }
+// per-group results for tools/bootstrap-tests.js
+fs.writeFileSync(path.join(__dirname, '..', 'raw', 'pairs', 'heldout.json'), JSON.stringify({ scale: +SCALE, seeds: +SEEDS, groups: own.map(r => ({ group: r.group, family: r.family, branch: r.branch, ceiling: r.ceiling, own: pick(r), held: pick(held.find(x => x.group === r.group)), catalog: pick(catalog.find(x => x.group === r.group)) })) }, null, 1));
+function pick(r) { return { err: r.err, keepErr: r.keepErr, overlap: r.overlap }; }
 const m = (xs, k) => xs.reduce((s, x) => s + x[k], 0) / xs.length;
 console.log(`\nmean over ${own.length} groups:`);
 if (rows.ceil.length) console.log(`  ceiling (${rows.ceil.length} groups)        gap ${f(m(rows.ceil, 'keepErr'))}  overlap ${pc(m(rows.ceil, 'overlap'))}`);
