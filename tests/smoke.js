@@ -57,7 +57,7 @@ for (const [name, extra] of cases) {
   if (extra.contact) check(L.some(l => l.events.some(e => e.kind === 'loan' || e.contact)), `${name}: no contact effects`);
   if (extra.burstProb === 1 && L.length > 1) check(L.filter(l => l.parent != null).every(l => l.burst), `${name}: bursts missing`);
   const leaf = L.find(l => l.endType === 'alive');
-  for (const [w] of Object.values(leaf.snaps.at(-1).words).slice(0, 10)) { const c = Sp.toEspeak(P.parse(w).segs); check(c && !/[?\u0300-\u036f]/.test(c), `${name}: eSpeak codes for ${w}`); }
+  for (const [w] of Object.values(leaf.snaps.at(-1).words).slice(0, 10)) { const c = Sp.toEspeak(P.parse(w).segs); check(c && !/[\u0300-\u036f]/.test(c), `${name}: eSpeak codes for ${w}`); // ? is eSpeak's glottal stop }
   console.log(`${name}: ${L.length} lineages (${L.filter(l => l.endType === 'alive').length} alive, ${L.filter(l => l.endType === 'extinct').length} extinct), ${Date.now() - t0} ms`);
 }
 // grammar and sentences: every preset parses, and renders in every language of an English family
