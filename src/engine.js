@@ -556,7 +556,7 @@ function lexicalStep(L, gen, rng, opts, contact) {
     const de = donor && donor.entries.get(e.gloss);
     if (de) opts2.push({ w: I * e.borrow * 8 * loanScale, type: 'loan' });
     const paths = D.PATHWAYS.filter(([src, tgt]) => tgt === e.gloss && L.entries.has(src));
-    if (paths.length) opts2.push({ w: 1.2, type: 'shift', path: pick(rng, paths) });
+    if (paths.length) opts2.push({ w: 1.2, type: 'shift', path: weighted(rng, paths.map(p => ({ w: p[2], p }))).p }); // pathways weighted by how many families show them
     const comp = D.COMPOUNDS[e.gloss];
     if (comp && comp.every(p => L.entries.has(p))) opts2.push({ w: 0.7, type: 'compound', parts: comp });
     if (['body', 'animal', 'nature', 'kin', 'material', 'quality'].includes(e.field)) opts2.push({ w: 1.1, type: 'derived' });
@@ -573,7 +573,7 @@ function lexicalStep(L, gen, rng, opts, contact) {
       note = `borrowed from ${donor.short} ${ipa(de.form)}`;
       events.push({ gen, kind: 'loan', gloss: e.gloss, from: old, to: ipa(form), source: donor.short, sourceForm: ipa(de.form), foreign: a.foreign, replaced: true, why });
     } else if (ch.type === 'shift') {
-      const [src, , kind] = ch.path;
+      const [src, , fams] = ch.path, kind = `a shift seen in ${fams} language families`;
       form = L.entries.get(src).form.map(clone); origin = { type: 'shift', gen, from: src, kind };
       note = `the word for ‘${src}’ took over this meaning (${kind})`;
       events.push({ gen, kind: 'shift', gloss: e.gloss, from: old, to: ipa(form), src, pathway: kind, why });

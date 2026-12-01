@@ -44,49 +44,11 @@ const BASE_MEANINGS = {
   iron: ['culture'], gold: ['culture', 0.45], silver: ['culture', 0.45], wine: ['culture'], oil: ['culture'], bread: ['culture', 0.4], cheese: ['culture'], law: ['culture'], war: ['culture'], city: ['culture'], book: ['culture'], write: ['culture'], money: ['culture'], priest: ['culture'], temple: ['culture'], wall: ['culture'], market: ['culture'], soldier: ['culture'], school: ['culture'], garden: ['culture'],
 };
 
-// Semantic pathways: [source, target, kind]. When the target meaning is replaced from
-// inside the language, it can take over the word of the source meaning.
-const PATHWAYS = [
-  ['see', 'know', 'perception → cognition'],
-  ['hear', 'know', 'perception → cognition'],
-  ['head', 'king', 'body → leader'],
-  ['hand', 'five', 'body → number'],
-  ['sleep', 'die', 'euphemism'],
-  ['spirit', 'mind', 'breath → mind'],
-  ['mind', 'spirit', 'mind → soul'],
-  ['sky', 'god', 'sky → deity'],
-  ['god', 'sky', 'deity → sky'],
-  ['sun', 'day', 'sun → day'],
-  ['moon', 'month', 'moon → month'],
-  ['month', 'moon', 'month → moon'],
-  ['mouth', 'door', 'opening'],
-  ['wealth', 'money', 'livestock → money'],
-  ['earth', 'person', 'earthling'],
-  ['blood', 'red', 'object → color'],
-  ['white', 'silver', 'color → metal'],
-  ['grain', 'bread', 'material → product'],
-  ['snow', 'winter', 'season'],
-  ['path', 'law', 'way → custom'],
-  ['son', 'child', 'specific → general'],
-  ['man', 'person', 'specific → general'],
-  ['person', 'man', 'general → specific'],
-  ['say', 'word', 'action → thing'],
-  ['word', 'law', 'speech → decree'],
-  ['house', 'village', 'house → settlement'],
-  ['village', 'city', 'settlement → city'],
-  ['stand', 'sit', 'posture'],
-  ['go', 'come', 'deixis flip'],
-  ['come', 'go', 'deixis flip'],
-  ['carry', 'give', 'transfer'],
-  ['skin', 'meat', 'body part'],
-  ['wood', 'tree', 'material → plant'],
-  ['fire', 'warm', 'cause → quality'],
-  ['star', 'fire', 'light'],
-  ['big', 'king', 'great one'],
-  ['good', 'god', 'praise'],
-  ['field', 'garden', 'land'],
-  ['kill', 'war', 'act → event'],
-];
+// Meaning-shift pathways: [source, target, families, languages], from the Database of Semantic Shifts
+// (src/semshiftdata.js, tools/import-datsemshift.js). When the target meaning is replaced from inside
+// the language, it can take over the word of the source meaning; the engine picks among a meaning's
+// pathways in proportion to the families that show them.
+const PATHWAYS = (() => { try { return (typeof require !== 'undefined' ? require('./semshiftdata.js') : window.PaniniSemShifts).SEMSHIFTS; } catch (_) { return []; } })();
 
 // Compounds the language may coin: target = [part1, part2]
 const COMPOUNDS = {
