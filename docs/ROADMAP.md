@@ -140,7 +140,22 @@ Problems that only show beyond the spans the data covers (about 3,000 years): sa
 
 ---
 
-## Where things stand (2026-12-01, end of session) — start here
+## Where things stand (2026-12-14) — start here
+
+Plan step 1 below (word replacement) now has **CLICS 4 as its base and DatSemShift on top** (direction, derivations). In a rough test on 591 real meaning changes from Wiktionary, CLICS links in 3+ families include 17% of them, all of DatSemShift 3%.
+
+**Done** (MEASURED.md section 15): the family map, the link table `src/linkdata.js` (not yet used by the engine), the family test (global table plus a family lean, κ = 16), and the shifted-or-built survey (73% shifts on average, kept by family).
+
+**Next**
+1. **A much larger starting word list** (asked for 2026-12-14). Now: about 1,015 meanings for modern languages, about 160 for most ancient ones. Sizes from `tools/draft/wordlist-size.js` and raw/wiktionary:
+   - Add the roughly 900 CLICS meanings Panini lacks (vomit, rope, fruit, lightning …), each with a field, part of speech and stability.
+   - Modern languages: CLICS itself adds 300+ words to 35 of 106; the rest need Wiktionary dictionaries that aren't downloaded yet.
+   - Ancient languages: Wiktionary files already here (lemmas: Latin 38,000, Ancient Greek 16,700, Old English 14,200, Sanskrit 10,200, Old Armenian 5,500, Old Norse 4,300, Old Irish 2,900), matched by gloss. Several lack IPA and need converting from spelling (the converters in `tools/edges.js`).
+   - Check speed: a run's cost grows with the list.
+2. **Wire the table into the engine**: shift, build or (rarely) invent, with the family's split; latent words for sources a language lacks.
+3. Then the rest of the plan below.
+
+## Where things stand (2026-12-01, end of session) (previous handoff)
 
 The previous session's handoff (2026-11-30) follows this section; its "Next, in order" and "Also noted" lists are folded into the plan below.
 

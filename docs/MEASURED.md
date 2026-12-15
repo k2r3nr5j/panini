@@ -418,3 +418,32 @@ Sisters ÷ unrelated: 0.17 (0–0.37). **Pace is inherited**: an uncorrelated cl
 **Result.** Homophones kept: 35 of 78, against 42.6 expected if homophony made no difference. **β = 1.75 (95% 0.48–5.63).** The best estimate is that a homophone is replaced 1.75 times as fast, but the interval is consistent with no effect and with the old 2.5 alike. The engine uses 1.75 (`HOMOPHONE_FACTOR`).
 
 **Caveats.** Homophony is seen only at the ancestor's date. It may have been resolved by sound change soon after, which pulls β toward 1, while the engine applies its factor only while two words are identical. Lists of 170 meanings have few homophones, and most of these are Romance (34 rows) and Indo-Aryan (22). More data, such as larger lexicons with dated cognates, would narrow it.
+
+## 15. Word links from CLICS 4 (`tools/clics-*.js`, `tools/import-clics.js`, `src/linkdata.js`)
+
+*Built and tested, not yet used by the engine, which still draws meaning shifts from DatSemShift.*
+
+**Question.** When a meaning needs a new word, where does it come from, and does that depend on the family?
+
+**Data.** The word lists behind CLICS 4 (Tjuka, Forkel, Rzymski & List 2026, CC BY 4.0): 2,158 languages, 247 families, 1,730 concepts. Every pair of meanings is counted directly from the forms; CLICS's communities are not used (188 concepts are alone in theirs). Glottolog's placeholder family "Bookkeeping" is left out.
+
+**Family map** (`tools/clics-families.json`). All 151 site languages have a Glottocode, and all 22 site families are in CLICS. 120 of the languages are there themselves; the other 31 (mostly ancient) are tied to their closest relatives in Glottolog's tree. Eight site families (Basque, Kartvelian, Ainu, Yeniseian and Nivkh with one CLICS language each, Abkhaz-Adyge, Chukotko-Kamchatkan and Yukaghir with two) have too few languages for a pattern of their own.
+
+**Links.** *Same*: one word has both meanings (undirected; 8,536 pairs in 2+ families). *Part*: Y's word is X's word plus more (directed; 13,107 in 3+ families). *Compound*: the rest is itself a word (2,999 in 2+). p is the mean of the families' rates, shrunk as if five more families showed nothing. Of the 147 core meanings, 143 have a word they can take over and 145 have some route (DatSemShift as used now: 30); of all 1,032, 757 and 794.
+
+**Do families differ in their links?** (`tools/clics-family-test.js`) Each branch is predicted from its family's other branches, shrunk toward the other families with weight κ. Best: κ = 8 counting all links, **κ = 16** counting only links whose word isn't recognisably inherited from a sister. A family's own data helps (typically ×1.0–1.6 likelihood per link; Indo-European ×1.36), but a table from the family alone (κ → 1) does worse than the global one. It holds inside a single source too (NorthEuraLex only: Uralic ×1.38, Indo-European ×1.28), so it isn't only dictionaries differing. So: one global table, with each site family's lean on top (κ = 16).
+
+**Shifted or built?** (`tools/clics-mechanism.js`) For pairs of sister languages, each replaced meaning is checked: is the new word the sister's word for a linked meaning (shifted), or the language's own word for one plus more (built)? Corrected for chance, for meanings missing from the lists and for sources the sister has lost. Over 48 families about 26% of replacements are traceably shifted and 10% traceably built. The rest are loans, inventions and sources the lists don't show, which word lists can't tell apart. Of the traceable ones **73% are shifts, 27% built**, with a real spread between families of about ±12 points:
+
+| Family | Shifts | Family | Shifts |
+|---|---|---|---|
+| Austronesian | 90% | Uralic | 71% |
+| Tungusic | 90% | Japonic | 66% |
+| Mongolic-Khitan | 80% | Sino-Tibetan | 58% |
+| Indo-European | 79% (75–83) | Hmong-Mien | 43% |
+| Koreanic | 78% | Nakh-Daghestanian | 42% (32–56) |
+| Turkic | 75% (53–86) | Tai-Kadai | 40% (29–46) |
+
+IE-CoR's etymologies, read independently, give about 72% for Indo-European (60–70% existing words against 25% derived). So the split between shifting and building is worth keeping by family, shrunk toward 73%.
+
+**Caveats.** "Recognisably the same word" is the first two consonant classes, crude for short words. A list gives each meaning one or two words, so near-synonyms are undercounted. These are shares of replacements, not rates per century: CLICS has no dates. Compounds are found only when both parts stand unchanged.
