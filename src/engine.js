@@ -273,7 +273,7 @@ function eraMeanings(era) { // the words of a language at an era, less about hal
   const n = era === 'paleo' ? 0 : era ? ERA_IDS.indexOf(era) + 1 : ERA_IDS.length;
   return [...ERA.CORE, ...ERA.WIDE, ...ERA_IDS.slice(0, n).flatMap(e => ERA.ERAS[e].words.map(w => w[0]))];
 }
-const REGIONAL = ERA ? new Set(ERA_IDS.flatMap(e => ERA.ERAS[e].words.filter(w => w[2] < 1).map(w => w[0]))) : new Set();
+const REGIONAL = ERA ? new Set(ERA_IDS.flatMap(e => ERA.ERAS[e].words.filter(w => w[2] < 1).map(w => w[0])).concat(ERA.REGIONAL || [])) : new Set();
 // shares of words with 1, 2, 3, 4 and 5+ syllables in 21 real languages, every fifth of 107 ordered by
 // their one-syllable share (Panini's word lists, forager meanings): an invented language copies one
 const WORD_LENGTHS = [[0, 38, 29, 19, 14], [3, 38, 37, 17, 4], [4, 70, 24, 2, 0], [5, 44, 39, 10, 2], [7, 41, 31, 16, 4], [9, 40, 23, 18, 10], [12, 60, 22, 5, 0], [17, 59, 20, 3, 1], [19, 58, 21, 2, 0], [19, 65, 13, 2, 1], [21, 58, 19, 2, 1], [23, 51, 21, 4, 1], [25, 54, 15, 6, 1], [27, 58, 14, 2, 0], [29, 56, 9, 4, 1], [31, 38, 22, 7, 2], [33, 49, 16, 2, 0], [34, 42, 17, 7, 0], [39, 50, 9, 3, 0], [43, 47, 9, 1, 0], [50, 39, 8, 2, 0]];
@@ -444,6 +444,7 @@ function applyRule(L, rule, gen, rng, irregularity, only) {
 // rejected after one preview pass: changes that hit almost nothing, or that would merge many
 // words into homophones, are usually rejected. This needs a few previews per change instead of
 // one per catalog entry, which is what makes trees of many lineages affordable.
+const REDRAWS = 8;
 function soundChangeStep(L, gen, rng, opts, recent, tend, n) {
   const events = [];
   const useTable = opts.table && opts.table !== 'off' && TC && TC.data();
@@ -456,8 +457,12 @@ function soundChangeStep(L, gen, rng, opts, recent, tend, n) {
     const keysOf = e => new Set(e.form.map(TC.keyOf));
     const reindex = () => { index = new Map(); for (const e of L.entries.values()) for (const k of keysOf(e)) { if (!index.has(k)) index.set(k, new Set()); index.get(k).add(e); } };
     if (rules.length) reindex();
-    for (const rule of rules) {
-      if (!statePass(L, rule, rng, opts.statePull)) continue;
+    for (const first of rules) {
+      // The pull decides which change happens, not whether one does: the measured rates count changes that
+      // happened. A change it turns away is redrawn, up to REDRAWS times.
+      let rule = first;
+      for (let t = 0; rule && !statePass(L, rule, rng, opts.statePull); t++) rule = t < REDRAWS ? TC.drawRules(L, opts.table, rng, opts.tableScale, true)[0] : null;
+      if (!rule) continue;
       const notation = rule.notation;
       const only = new Set(); for (const k of rule.inputs) for (const e of index.get(k) || []) only.add(e);
       const before = new Map([...only].map(e => [e, e.form]));
@@ -610,6 +615,14 @@ const HOMOPHONE_BASE = 1 / (1 + 0.1 * (HOMOPHONE_FACTOR - 1));
 // languages of CLICS. 'other': an existing word outside Panini's list, whose form is drawn in the
 // language's own word shapes; also the way out when a drawn way has no source in the language.
 const HOME = [{ way: 'shift', w: 33 }, { way: 'derived', w: 28 }, { way: 'compound', w: 4 }, { way: 'other', w: 32 }, { way: 'new', w: 2 }, { way: 'diminutive', w: 1 }];
+// A family leans toward stretching words or building them: its share of stretching (shiftShare, SHIFT_SHARE
+// below; spread measured across 48 families) moves the first three's total between them, by the odds.
+function homeWays(share) {
+  if (share == null) return HOME;
+  const odds = share / (1 - share) / (SHIFT_SHARE.mean / (1 - SHIFT_SHARE.mean)), S = 33 * odds, T = 65 / (S + 32);
+  return HOME.map(h => h.way === 'shift' ? { way: 'shift', w: S * T } : h.way === 'derived' || h.way === 'compound' ? { way: h.way, w: h.w * T } : h);
+}
+const drawShare = rng => Math.min(SHIFT_SHARE.max, Math.max(SHIFT_SHARE.min, SHIFT_SHARE.mean + SHIFT_SHARE.sd * gauss(rng)));
 // When a word takes over another meaning, its old meaning often gets a new word at once: set so that the
 // old meaning still has the same word in about 43% of shifts, as between sister languages (tools/shift-sources.js).
 const SOURCE_RENAMED = 0.4;
@@ -644,7 +657,7 @@ function lexicalStep1(L, gen, rng, opts, contact) {
     }
     if (!form) {
       const A = routes(e.gloss), has = g => L.entries.has(g) && key(L.entries.get(g).form) !== here;
-      let way = weighted(rng, HOME).way;
+      let way = weighted(rng, homeWays(opts.shiftShare)).way;
       if (way === 'diminutive' && !['body', 'animal', 'nature', 'kin', 'material'].includes(e.field)) way = 'derived';
       if (way === 'shift') {
         const r = weighted(rng, A.shift.filter(r => has(r[0]) && !stretched.has(r[0])).map(r => ({ w: r[1], r })));
@@ -744,7 +757,7 @@ function nameNewThing(L, g, borrowed, sources, gen, rng, shiftShare, keepForeign
 }
 // One century of arrivals over all the languages alive. ctx.cfg.arrivals: [{ era, at, words: [[meaning, share borrowed]] }]
 function arrivalStep(ctx, gen, alive, donor) {
-  const rng = ctx.arng, share = ctx.cfg.shiftShare ?? SHIFT_SHARE.mean;
+  const rng = ctx.arng;
   for (const a of ctx.cfg.arrivals) {
     if (gen < a.at || gen >= a.at + ARRIVAL_SPAN) continue;
     const p = 1 / (a.at + ARRIVAL_SPAN - gen); // even over the span, and certain in its last century
@@ -755,7 +768,7 @@ function arrivalStep(ctx, gen, alive, donor) {
         const near = alive.filter(l => l !== lin && l.L.entries.has(g)).map(l => ({ name: l.name, entries: l.L.entries }));
         if (donor && donor.entries.has(g)) near.push(donor);
         if (!lin.L._held) { summary(lin.L); lin.L._held = true; }
-        const ev = nameNewThing(lin.L, g, borrowed, near, gen, rng, share, 0.1);
+        const ev = nameNewThing(lin.L, g, borrowed, near, gen, rng, lin.shiftShare ?? SHIFT_SHARE.mean, 0.1);
         ev.lin = lin.id; lin.events.push(ev);
       }
     }
@@ -824,30 +837,29 @@ function inventoryOf(words) {
 }
 
 // ---------- relaxed clocks ----------
-// Every lineage carries log-rate multipliers that drift along the branch as an Ornstein–Uhlenbeck
-// process, x' = x − theta·x + sigma·Z per century, and daughters start at their parent's values (an
-// autocorrelated clock whose correlation decays as e^(−theta·t)): sisters start alike and drift apart,
-// and the spread levels off. sigma and theta are fitted to real languages' paces (docs/MEASURED.md
-// section 13: tools/clock-fit.js). The root
-// starts at 0, except that an invented family pattern draws its family pace for the sound clock
-// (tau, src/tablechange.js SYNTH); a measured family's table carries its own pace. Each change family
-// also has an inherited "tendency" process, so related languages lean the same way in the
-// hand-written catalog (Sapir's drift).
+// Uncorrelated: every branch draws its own log-rate multipliers, x ~ N(family pace, branchSpread), whatever
+// its parent's were, and they drift a little along the branch (sigma per century, pulled back by theta).
+// branchSpread is fitted to sister languages (tools/clock-uncorrelated.js, docs/MEASURED.md section 13).
+// The family pace is 0, except that an invented family pattern draws one for the sound clock (tau,
+// src/tablechange.js SYNTH); a measured family's table carries its own. Each change family also has an
+// inherited "tendency" process, so related languages lean the same way in the hand-written catalog
+// (Sapir's drift).
 const FAMILIES = [...new Set(CATALOG.map(c => c.family))];
 const CLOCKS = ['sound', 'lex', 'irr', 'borrow'];
 const DEFAULTS = {
   centuries: 10,
-  lambda: 0.11, mu: 0.03,                           // birth-death: splits and extinctions per lineage per century
+  lambda: 0.17, mu: 0.03,                           // birth-death: splits (fitted, tools/split-rate.js) and extinctions per lineage per century
   nLanguages: 10, nMode: 'random',                  // languages alive at the end: 'exactly' N (conditioned), 'about' N (expected value), 'atmost' N (cap) or 'random' (any)
   spread: 1,                                        // 'about' mode: 1 = the natural birth-death spread; smaller = tighter around N
   soundRate: 1.5, lexRate: 1, irregularity: 0.03, // rates for a lineage whose clock sits at the mean (lexRate: 1 = the measured replacement rates; soundRate: hand-written changes per century, used only with the table off)
   typicality: 0.5,                                  // pull away from sounds rare in the world's languages (PHOIBLE; 0 = off, see previewRule)
   statePull: 4,                                     // strength β of the pull toward real languages' profile (0 = off; fitted, MEASURED.md section 10)
-  table: 'synthetic', tableScale: 0.13,               // measured change table: a family, 'synthetic[:base]' (an invented family pattern, MEASURED.md section 12) or 'off' (the hand-written catalog only); fitted pace (docs/MEASURED.md)
+  table: 'synthetic', tableScale: 0.14,               // measured change table: a family, 'synthetic[:base]' (an invented family pattern, MEASURED.md section 12) or 'off' (the hand-written catalog only); fitted pace (docs/MEASURED.md)
   regularize: 0.1,                                  // chance per century that each marginal sound merges away (see regularize)
   profile: 'hand', strictness: 300,                // change profile (see drawProfile) and how closely a run follows it
   sigma: 0.094, theta: 0.0055,                      // clock drift and pull back to the average, per century (fitted, MEASURED.md section 13)
-  episode: 0.36, episodeMemory: 2,                  // bursts and lulls on top of the drift: spread of the log rate, and how many centuries they last (MEASURED.md section 13)
+  lexSpread: 0.2,                                   // the same for word replacement: eight Indo-European branches differ by 0.32, drift supplies the rest (MEASURED.md section 17)
+  branchSpread: 0.55,                                // spread of a new branch's log rate around its family's pace (fitted, MEASURED.md section 13)
   tendSigma: 0.15,                                   // diffusion of per-family tendencies
   burstProb: 0.03, burstChanges: 3, burstLex: 4,    // rare bursts of change right after a split
   fixedRates: false,
@@ -1011,13 +1023,16 @@ function* simulateSteps(userCfg) {
   const lineages = T.map(t => Object.assign({}, t, { name: null, snaps: [], events: [], recent: new Map(), rng: makeRng(seed + '|L' + t.id), burstPending: !!t.burst }));
   const root = lineages[0];
   root.L = L0; L0.id = 0; root.name = startSpec.name; taken.add(root.name);
-  root.clocks = Object.fromEntries(CLOCKS.map(k => [k, k === 'sound' ? pace : 0]));
+  // a branch's rates: fresh around its family's pace
+  const freshClocks = p => Object.assign(Object.fromEntries(CLOCKS.map(k => [k, (k === 'sound' ? p : 0) + (cfg.fixedRates ? 0 : (k === 'lex' ? cfg.lexSpread : cfg.branchSpread) * gauss(clockRng))])), { pace: p });
+  root.clocks = freshClocks(pace);
   root.tend = Object.fromEntries(FAMILIES.map(f => [f, 0]));
   if (node) { root.clocks = Object.assign({}, node.clocks); root.tend = Object.assign({}, node.tend); }
-  // a rate is the slow inherited drift times the current episode (a burst or a lull; its mean effect is 1)
-  const rate = (lin, k) => Math.exp(lin.clocks[k] + (lin.clocks['~' + k] != null ? lin.clocks['~' + k] - cfg.episode ** 2 / 2 : 0));
+  const rate = (lin, k) => Math.exp(lin.clocks[k]);
   const ratesOf = lin => ({ sound: rate(lin, 'sound'), lex: rate(lin, 'lex'), irr: rate(lin, 'irr'), borrow: rate(lin, 'borrow') });
   root.table = node ? node.table : cfg.table;
+  const shareRng = makeRng(seed + '|ways'); // a family's lean, inherited by all its languages
+  root.shiftShare = node && node.shiftShare || cfg.shiftShare || drawShare(shareRng);
   root.snaps.push(snapshot(L0, 0, ratesOf(root)));
   // unrelated languages next door, each with its own words, grammar, family pattern and pace
   for (const o of lineages.slice(1).filter(l => l.parent == null)) {
@@ -1025,8 +1040,8 @@ function* simulateSteps(userCfg) {
     const named = nameFromWords(Object.fromEntries(parseLexicon(spec.text).words.map(w => [w.gloss, [w.input]])), makeRng(`${seed}|starter-name${o.id}`), taken);
     o.name = 'Proto-' + (named || spec.short); spec.name = spec.short = o.name;
     o.L = makeLanguage(spec, makeRng(`${seed}|L0|${o.id}`)); o.L.id = o.id;
-    o.table = synthBase ? `${cfg.table}~${o.id}` : cfg.table;
-    o.clocks = Object.fromEntries(CLOCKS.map(k => [k, k === 'sound' ? tau * gauss(clockRng) : 0])); o.tend = Object.assign({}, root.tend);
+    o.shiftShare = drawShare(shareRng); o.table = synthBase ? `${cfg.table}~${o.id}` : cfg.table;
+    o.clocks = freshClocks(tau * gauss(clockRng)); o.tend = Object.assign({}, root.tend);
     o.snaps.push(snapshot(o.L, 0, ratesOf(o)));
   }
 
@@ -1045,7 +1060,7 @@ function* simulateSteps(userCfg) {
   const unknown = new Set();
   if (ERA && cfg.era) for (const e of ERA_IDS.slice(ERA_IDS.indexOf(cfg.era) + 1)) for (const [g] of ERA.ERAS[e].words) unknown.add(g);
   for (const a of cfg.arrivals || []) for (const [g] of a.words) unknown.add(g);
-  const ctx = { cfg, lineages, taken, ratesOf, Dn, drng, drecent, donorOut, weights, unknown, arng: makeRng(seed + '|arrivals') };
+  const ctx = { cfg, lineages, taken, ratesOf, freshClocks, Dn, drng, drecent, donorOut, weights, unknown, arng: makeRng(seed + '|arrivals') };
   for (let gen = 1; gen <= cfg.centuries; gen++) {
     const alive = lineages.filter(l => l.born < gen && l.end >= gen || (l.id === 0 && l.end >= gen));
     centuryStep(ctx, gen, alive, true);
@@ -1075,10 +1090,9 @@ function* prehistorySteps(cfg, seed) {
   let run = P.run;
   if (!run) {
     const centuries = Math.max(era === 'paleo' ? 1 : ERA_IDS.length * (ARRIVAL_SPAN + 1), P.centuries | 0);
-    const share = Math.min(SHIFT_SHARE.max, Math.max(SHIFT_SHARE.min, SHIFT_SHARE.mean + SHIFT_SHARE.sd * gauss(rng)));
     const { prehistory, contact, ...rest } = cfg, start = cfg.start.text ? cfg.start : randomLanguage(makeRng(seed + '|pre-root'), null, 'paleo');
     const named = nameFromWords(Object.fromEntries(parseLexicon(start.text).words.map(w => [w.gloss, [w.input]])), makeRng(seed + '|pre-name'), new Set());
-    const it = simulateSteps(Object.assign(rest, { seed: seed + '|pre', start: Object.assign({}, start, { name: P.name || 'Proto-' + (named || 'language') }), era: 'paleo', starters: P.starters, centuries, nMode: 'about', nLanguages: P.languages, spread: 0.3, arrivals: eraPlan(era, centuries, rng), shiftShare: share }));
+    const it = simulateSteps(Object.assign(rest, { seed: seed + '|pre', start: Object.assign({}, start, { name: P.name || 'Proto-' + (named || 'language') }), era: 'paleo', starters: P.starters, centuries, nMode: 'about', nLanguages: P.languages, spread: 0.3, arrivals: eraPlan(era, centuries, rng) }));
     let r = it.next();
     while (!r.done) { yield Object.assign({ prehistory: true }, r.value); r = it.next(); }
     run = r.value;
@@ -1112,13 +1126,10 @@ function centuryStep(ctx, gen, alive, withDonor) {
   if (cfg.arrivals) arrivalStep(ctx, gen, alive, window ? Dn : null);
   for (const lin of alive) {
     const rng = lin.rng;
-    if (!cfg.fixedRates) for (const k of CLOCKS) {
-      lin.clocks[k] = drift(lin.clocks[k], rng, cfg.sigma, cfg.theta);
-      if (cfg.episode) { const keep = Math.exp(-1 / cfg.episodeMemory); lin.clocks['~' + k] = keep * (lin.clocks['~' + k] || 0) + cfg.episode * Math.sqrt(1 - keep * keep) * gauss(rng); }
-    }
+    if (!cfg.fixedRates) for (const k of CLOCKS) { const m = k === 'sound' ? lin.clocks.pace || 0 : 0; lin.clocks[k] = m + drift(lin.clocks[k] - m, rng, cfg.sigma, cfg.theta); }
     for (const f of FAMILIES) lin.tend[f] = drift(lin.tend[f] || 0, rng, cfg.tendSigma);
     const r = ratesOf(lin);
-    const opts = { rate: cfg.soundRate * r.sound, lexRate: cfg.lexRate * r.lex, irregularity: Math.min(0.3, cfg.irregularity * r.irr), weights: ctx.weights, regularize: cfg.regularize, typicality: cfg.typicality, table: lin.table || cfg.table, tableScale: cfg.tableScale, statePull: cfg.statePull, clock: r.sound, unknown: ctx.unknown };
+    const opts = { rate: cfg.soundRate * r.sound, lexRate: cfg.lexRate * r.lex, irregularity: Math.min(0.3, cfg.irregularity * r.irr), weights: ctx.weights, regularize: cfg.regularize, typicality: cfg.typicality, shiftShare: lin.shiftShare, table: lin.table || cfg.table, tableScale: cfg.tableScale, statePull: cfg.statePull, clock: r.sound, unknown: ctx.unknown };
     let extra = 0;
     if (lin.burstPending) { extra = poisson(rng, cfg.burstChanges); opts.lexRate *= cfg.burstLex; lin.burstPending = false; }
     let contact = null;
@@ -1149,9 +1160,8 @@ function centuryStep(ctx, gen, alive, withDonor) {
     for (const cid of lin.children) {
       const child = lineages[cid];
       child.L = copyLanguage(lin.L); child.L.id = cid;
-      // daughters start at their parent's rates (an autocorrelated clock)
-      child.clocks = Object.assign({}, lin.clocks);
-      child.tend = Object.assign({}, lin.tend); child.table = lin.table;
+      child.clocks = ctx.freshClocks(lin.clocks.pace || 0); // an uncorrelated clock
+      child.tend = Object.assign({}, lin.tend); child.table = lin.table; child.shiftShare = lin.shiftShare;
       child.name = nameFrom(child.L, child.rng, ctx.taken); child.L.name = child.name;
       child.snaps.push(Object.assign({}, lin.snaps[lin.snaps.length - 1], { rates: ratesOf(child) }));
     }

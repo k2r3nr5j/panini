@@ -8,16 +8,23 @@
 
 const Sent = {};
 
+// Example sentences with the meanings each needs. Only those the language has words for are offered, so a
+// forager language is never asked about kings or bread.
 Sent.PRESETS = [
-  'The old king saw a big wolf.',
-  'I will not eat the fish.',
-  'Where is my mother?',
-  'The children gave bread to the old man.',
-  'Did you hear the thunder?',
-  'We go to the river with our dogs.',
-  'Two warriors came from the mountain.',
-  'The woman is very strong.',
+  ['The old king saw a big wolf.', ['old', 'king', 'see', 'big', 'wolf']],
+  ['I will not eat the fish.', ['I', 'eat', 'fish']],
+  ['Where is my mother?', ['where', 'I', 'mother']],
+  ['The children gave bread to the old man.', ['child', 'give', 'bread', 'old', 'man']],
+  ['Did you hear the thunder?', ['you', 'hear', 'thunder']],
+  ['We go to the river with our dogs.', ['we', 'go', 'river', 'dog']],
+  ['Two soldiers came from the mountain.', ['two', 'soldier', 'come', 'mountain']],
+  ['The woman is very strong.', ['woman', 'strong']],
+  ['The old man saw a big snake.', ['old', 'man', 'see', 'big', 'snake']],
+  ['The children gave water to the dog.', ['child', 'give', 'water', 'dog']],
+  ['Two women came from the mountain.', ['two', 'woman', 'come', 'mountain']],
+  ['The bird sleeps in the tree.', ['bird', 'sleep', 'tree']],
 ];
+Sent.presetsFor = has => Sent.PRESETS.filter(([, need]) => need.every(has)).slice(0, 8).map(p => p[0]);
 
 const PRON = { i: 'I', me: 'I', my: 'I', mine: 'I', you: 'you', your: 'you', yours: 'you', he: 'he', him: 'he', his: 'he', she: 'he', her: 'he', hers: 'he', it: 'he', its: 'he', we: 'we', us: 'we', our: 'we', ours: 'we', they: 'they', them: 'they', their: 'they', theirs: 'they', who: 'who', whom: 'who', what: 'what' };
 const POSS = new Set(['my', 'your', 'his', 'her', 'its', 'our', 'their']);

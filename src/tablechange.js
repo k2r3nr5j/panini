@@ -90,8 +90,8 @@ function cell(fam, a, ctx) {
 // every language of a run shares one pattern (a family flavour), and a continued run keeps it.
 // tau: the spread of a family's overall pace, drawn once per run as the root's sound clock (engine.js)
 const SYNTH = {
-  all: { mu: -0.6, sigma: 1.2, tau: 0.57, alpha: 1.25, novelty: 0.17 },              // families around all families (σ, τ fitted; μ calibrated, MEASURED.md section 12)
-  'Indo-European': { mu: -0.61, sigma: 1.2, tau: 0.57, alpha: 1.05, novelty: 0.198 }, // Indo-European families around Indo-European (fitted)
+  all: { mu: -0.05, sigma: 1.2, tau: 0.57, alpha: 1.25, novelty: 0.17 },              // families around all families (σ, τ fitted; μ calibrated in the engine, MEASURED.md section 12)
+  'Indo-European': { mu: 0, sigma: 1.2, tau: 0.57, alpha: 1.05, novelty: 0.198 }, // Indo-European families around Indo-European (fitted)
 };
 const SYNTH_MIN_SHARE = 0.01; // outcomes drawn below this share are dropped (chosen: keeps cells small)
 function hash32(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -168,18 +168,25 @@ const voiceShift = (out, voice) => { if (out === '∅') return out; const s = Ph
 
 // rules that fire this century in language L, for family table `fam`, at pace `scale`.
 // The returned list carries `expected`, the expected number of cells firing (for the leftover catalog's share).
-function drawRules(L, fam, rng, scale) {
+// With `one`, exactly one rule: its cell is drawn by the cells' rates (used when the pull turns a change away).
+function drawRules(L, fam, rng, scale, one) {
   if (!data()) return [];
   const opp = opportunities(L);
   const fired = [], done = new Set();
+  let pickCell = null;
+  if (one) {
+    let t = 0; const cs = []; for (const [k] of opp) { const [a, ctx] = k.split('|'), c = cell(fam, a, ctx); if (!c || !c.o.length) continue; t += 1 - Math.exp(-c.h * scale); cs.push([k, t]); }
+    if (!cs.length) return []; const u = rng() * t; pickCell = cs.find(c => c[1] >= u)[0];
+  }
   let expected = 0; // expected number of cells firing this century
   for (const [k] of opp) {
+    if (one && k !== pickCell) continue;
     const [a, ctx] = k.split('|');
     const c = cell(fam, a, ctx); if (!c || !c.o.length) continue;
     const pf = 1 - Math.exp(-c.h * scale);
     expected += pf;
     if (done.has(a)) continue;
-    if (rng() >= pf) continue;
+    if (!one && rng() >= pf) continue;
     const b = pickOut(rng, c.o);
     const pb = (c.o.find(x => x[0] === b) || [0, 0])[1] * (1 - Math.exp(-c.h));
     // the rule's reach: the sound's other contexts where the same outcome is about as likely

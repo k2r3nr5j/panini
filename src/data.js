@@ -364,6 +364,9 @@ const LANGUAGES = [
   ...((ANC && ANC.ANCIENT) || []),
 ];
 if (!LANGUAGES.some(l => l.id === 'lat')) LANGUAGES.push({ id: 'lat', name: 'Latin (Classical)', family: 'Indo-European', sub: 'Italic', emblem: 'latin', extinct: true, n: LATIN.split('\n').length });
+// words added later from dictionaries and CLICS (tools/import-more.js): each list's full length
+const MORE = (typeof module !== 'undefined') ? (() => { try { return require('./lexdata-more.js'); } catch (_) { return null; } })() : window.PaniniMore;
+if (MORE) for (const l of LANGUAGES) if (MORE.COUNTS[l.id]) l.n = MORE.COUNTS[l.id];
 
 const linesToMap = text => new Map(text.split('\n').map(l => l.split(' = ')).filter(x => x.length === 2).map(([g, f]) => [g.trim(), f.trim()]));
 // Returns { name, short, text, stress } for a catalog id, loading its word list if needed.

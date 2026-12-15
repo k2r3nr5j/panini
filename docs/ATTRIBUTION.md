@@ -30,6 +30,13 @@ Tjuka, A., Forkel, R., Rzymski, C., & List, J.-M. (2026). *CLICS⁴: An Improved
 
 Families and branches come from Glottolog 5.1 (Hammarström, Forkel, Haspelmath & Bank), in its CLDF edition: https://github.com/glottolog/glottolog-cldf.
 
+The word lists in `data/langs/` also take words from CLICS 4 (`tools/import-more.js`), and `tools/split-rate.js` counts living languages from Glottolog.
+
+### 2.1b2 English Wiktionary (CC BY-SA 4.0), via kaikki.org
+Ylonen, T. (2022). *Wiktextract: Wiktionary as Machine-Readable Structured Data*. LREC 2022. https://kaikki.org; https://en.wiktionary.org.
+- **Taken:** translations and dictionary entries, added to the word lists in `data/langs/` (each file's header says how many). Those files are CC BY-SA 4.0 as a result.
+- **Panini's own work:** choosing the sense for each meaning and converting each word to the list's notation.
+
 ### 2.1c World Loanword Database (CC BY 3.0 DE) and concept lists
 Haspelmath, M., & Tadmor, U. (Eds.) (2009). *World Loanword Database*. Leipzig: Max Planck Institute for Evolutionary Anthropology. https://wold.clld.org. `src/erasdata.js` uses its Borrowed scores, averaged by meaning, as the share of a later thing's words that are borrowed, and its six languages of foraging peoples for the forager word list. The core of that list also uses the Swadesh lists (1952, 1955) and the Leipzig–Jakarta list (Tadmor 2009), read through Concepticon (List et al., https://concepticon.clld.org), and the Hunter-Gatherer Language Database lists in CLICS 4.
 

@@ -243,6 +243,12 @@ details.more summary { cursor: pointer; font-weight: 600; }
 .hist { list-style: none; margin: 0; padding: 0; }
 .hist li { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .hist .w { color: var(--muted); font-size: 12px; }
+button.src { font-size: 12px; }
+.lbl .ipa { font-size: 15px; font-weight: 400; margin-left: 8px; }
+.lbl .say.sm { width: 18px; height: 18px; vertical-align: -4px; margin-left: 5px; }
+.lbl .say.sm svg { width: 6px; height: 6px; }
+.lbl.node { transform: translateY(-100%); background: none; padding: 0; white-space: nowrap; }
+.lbl.node .ipa { margin-left: 0; text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 3px var(--bg); }
 .ctable td, .ctable th { text-align: center; padding: 4px 6px; position: static; }
 .ctable th.rh { text-align: left; }
 .ctable td { font-family: var(--f-ipa); font-size: 18px; }
@@ -274,7 +280,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
         <ul class="langlist" id="langList" role="listbox" aria-label="Starting languages" hidden></ul>
       </div>
       <p class="hint" id="langMsg"></p>
-      <p class="hint credit">Word lists from <a href="https://northeuralex.org" target="_blank" rel="noopener">NorthEuraLex</a>, <a href="https://iecor.clld.org" target="_blank" rel="noopener">IE-CoR</a>, Sagart et al. (2019) and the <a href="https://acd.clld.org" target="_blank" rel="noopener">Austronesian Comparative Dictionary</a>, all CC-BY 4.0. PIE is hand-made.</p>
+      <p class="hint credit">Word lists from <a href="https://northeuralex.org" target="_blank" rel="noopener">NorthEuraLex</a>, <a href="https://iecor.clld.org" target="_blank" rel="noopener">IE-CoR</a>, Sagart et al. (2019), the <a href="https://acd.clld.org" target="_blank" rel="noopener">Austronesian Comparative Dictionary</a> and <a href="https://clics.clld.org" target="_blank" rel="noopener">CLICS</a> (CC BY 4.0), and <a href="https://en.wiktionary.org" target="_blank" rel="noopener">Wiktionary</a> (CC BY-SA 4.0). PIE is partly hand-made.</p>
     </div>
   </div>
 </section>
@@ -356,7 +362,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
         <h4 class="preset" hidden>Prehistory</h4>
         <label class="preset" hidden>Centuries <input type="number" id="preC" min="12" max="60" value="25"></label>
         <h4>Splitting</h4>
-        <label>Splits per language per century λ <input type="number" id="lambda" min="0" max="1" step="0.01" value="0.11"></label>
+        <label>Splits per language per century λ <input type="number" id="lambda" min="0" max="1" step="0.01" value="0.17"></label>
         <label>Extinctions per century μ <input type="number" id="mu" min="0" max="1" step="0.01" value="0.03"></label>
         <label>Chance of a burst after a split <input type="number" id="burstProb" min="0" max="1" step="0.01" value="0.03"></label>
         <h4>Rates</h4>
@@ -388,7 +394,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
   <div class="topbar"><button class="brand" data-go="home" type="button"><svg class="logo-sm" viewBox="0 14 160 108" aria-hidden="true" focusable="false"><polygon points="16,118 42,112 124,20 98,28" fill="currentColor"/><polygon points="2,62 142,34 150,20 10,46 2,62 2,72 142,44 142,34" fill="currentColor" stroke="var(--bg)" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/><polygon points="110,118 136,112 62,20 36,28" fill="currentColor" stroke="var(--bg)" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/></svg>Panini</button><button class="link" data-go="setup" type="button">← settings</button></div>
   <div class="treehead">
     <div><h2 id="tTitle"></h2><div class="counter" id="tCounter"></div></div>
-    <div class="legend"><span>slower</span><span class="ramp"></span><span>faster</span><span style="margin-left:10px">✕ died out</span></div>
+    <div class="legend"><button class="btn small" id="treeHide" type="button" hidden></button><span>slower</span><span class="ramp"></span><span>faster</span><span style="margin-left:10px">✕ died out</span></div>
   </div>
   <div class="treescroll" id="treeScroll"><div class="pre" id="preBox" hidden></div><div class="treebox" id="treeBox"><canvas id="treeCanvas"></canvas><div id="labels"></div><button class="prebtn" id="preBtn" type="button" aria-label="Prehistory" title="Prehistory" aria-expanded="false" hidden><span>…</span></button></div></div>
   <div class="treectl" id="tCtl"></div>
@@ -399,7 +405,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
     <div id="langPanel"></div>
     <div id="wordPanel"></div>
   </div>
-  <p class="foot">Every century each language draws regular sound changes measured from real language histories, applied to every word at once. Words get replaced, languages split and die out as a birth–death process, and each branch's rates drift as a relaxed clock. Details: <a href="https://github.com/k2r3nr5j/panini/blob/main/docs/MODELS.md" target="_blank" rel="noopener">the models</a> and <a href="https://github.com/k2r3nr5j/panini/blob/main/docs/ATTRIBUTION.md" target="_blank" rel="noopener">what Panini borrows from others</a>. Pronunciation by eSpeak NG. Panini is a toy: it simulates words, not grammar.</p>
+  <p class="foot">Every century each language draws regular sound changes measured from real language histories, applied to every word at once. Words get replaced, languages split and die out as a birth–death process, and each branch's rates drift as a relaxed clock. Details: <a href="https://github.com/k2r3nr5j/panini/blob/main/docs/MODELS.md" target="_blank" rel="noopener">the models</a> and <a href="https://github.com/k2r3nr5j/panini/blob/main/docs/ATTRIBUTION.md" target="_blank" rel="noopener">what Panini borrows from others</a>. Pronunciation by eSpeak NG.</p>
 </section>
 
 </div>
@@ -472,7 +478,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
 
   // ---------- views ----------
   const VIEWS = ['home', 'words', 'list', 'setup', 'tree'];
-  function show(v) { if (v !== 'tree') stopAnim(); VIEWS.forEach(x => { $('v-' + x).hidden = x !== v; }); window.scrollTo(0, 0); if (v === 'words') renderCard(true); if (v === 'home') homeSub(); }
+  function show(v) { if (v !== 'tree') stopAnim(); VIEWS.forEach(x => { $('v-' + x).hidden = x !== v; }); window.scrollTo(0, 0); if (v === 'words') renderCard(true); if (v === 'home') { homeSub(); $('langQ').value = ''; $('langMsg').textContent = ''; pk.sel = 0; } }
   document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => b.dataset.go === 'setup' ? goSetup() : show(b.dataset.go)));
 
   // ---------- meanings, most basic first ----------
@@ -845,7 +851,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
       catch (err) { console.error(err); $('sMsg').textContent = 'The simulation stopped with an error: ' + err.message; $('sGrow').disabled = false; return; }
       $('sGrow').disabled = false; $('sMsg').textContent = '';
       layout();
-      st.phase = 'grow'; st.t = 0; st.gen = R.centuries; st.gloss = null; st.tab = 'words';
+      st.phase = 'grow'; st.t = 0; st.gen = R.centuries; st.gloss = null; st.spread = null; $('treeHide').hidden = true; st.tab = 'words';
       st.sel = (R.lineages.find(l => l.endType === 'alive') || R.lineages[0]).id; st.evo = 0; st.sentence = '';
       if ($('sentIn')) { $('sentIn').value = ''; $('sentOut').innerHTML = ''; $('sentMsg').textContent = ''; }
       $('tTitle').textContent = `The ${T(0).name} family`;
@@ -910,14 +916,18 @@ details.more summary { cursor: pointer; font-weight: 600; }
     G = { rows: Math.max(1, row), pace: familyPace(R) };
   }
   function fullCam() { return { x0: 0, x1: R.centuries, y0: 0, y1: Math.max(1, G.rows - 1) }; }
+  // a word laid out over the whole tree ("Tree" by the word menu): each branch shows its form at the branch's end
+  const spread = () => st.phase === 'explore' && !st.editing ? st.spread : null;
+  const wordAtEnd = (l, g) => (l.snaps[l.end - l.born].words[g] || [])[0];
   function geom(cam) {
     const open = R.pre && preShown();
     $('preBox').hidden = !open; $('treeScroll').classList.toggle('preopen', !!open); // before measuring
-    const W = $('treeBox').clientWidth; let padT = 34; const padB = 34, padL = R.pre ? 38 : 14, padR = 150;
+    const W = $('treeBox').clientWidth; let padT = 34; const padB = 34, padL = R.pre ? 38 : 14, sp = spread();
+    const padR = sp ? Math.min(W * 0.5, 130 + 11 * Math.max(6, ...R.lineages.filter(l => !l.children.length).map(l => [...(wordAtEnd(l, sp) || '')].length))) : 150, rowMax = sp ? 44 : 30, rowMin = sp ? 34 : 16;
     // fit the window: rows get up to 30px each, but the tree is never taller than the screen
     // allows unless that would squeeze rows below 16px
     const room = Math.max(300, window.innerHeight - 260);
-    let H = Math.max(Math.min(padT + (G.rows - 1) * 30 + padB, room), padT + (G.rows - 1) * 16 + padB);
+    let H = Math.max(Math.min(padT + (G.rows - 1) * rowMax + padB, room), padT + (G.rows - 1) * rowMin + padB);
     const c = cam || fullCam();
     const sx = (W - padL - padR) / (c.x1 - c.x0), sy = G.rows > 1 ? (H - padT - padB) / (c.y1 - c.y0) : 0;
     if (open) { // room for the prehistory above and below the root's line
@@ -1053,14 +1063,17 @@ details.more summary { cursor: pointer; font-weight: 600; }
     $('labels').dataset.live = '';
     const g = draw(st.t, st.phase === 'explore' && !st.pre ? st.gen : null);
     renderPre(g);
-    const editable = st.phase === 'name' || !!st.editing;
+    const editable = st.phase === 'name' || !!st.editing, sp = spread();
+    $('treeHide').hidden = !sp; if (sp) $('treeHide').textContent = `Hide ‘${sp}’`;
     $('labels').innerHTML = R.lineages.filter(l => l.born <= st.t).map(l => {
-      const tip = !l.children.length;
+      const tip = !l.children.length, w = sp && wordAtEnd(l, sp), word = sp ? (w ? `<span class="ipa">${esc(w)}</span>${say(w)}` : '<span class="muted">no word</span>') : '';
+      // with a word on show, an ancestor's label is its word, just before the point where it splits
+      if (sp && !tip) return w ? `<span class="lbl node${st.evo && l.id === st.evo ? ' sel' : ''}" data-id="${l.id}" title="${esc(l.name)}" style="${l.id === 0 && g.x(l.end) < 60 + 10 * [...w].length ? 'left:4px' : `right:${g.W - g.x(l.end) + 4}px`};top:${g.y(l.y) - 4}px">${word}</span>` : '';
       if (!tip && l.id !== 0 && g.x(l.end) - g.x(l.born) < 44) return '';
       const x = tip ? g.x(l.end) + (l.endType === 'extinct' ? 18 : 8) : (g.x(l.born) + g.x(l.end)) / 2;
       const cls = `lbl ${tip ? 'tip' : 'inner'}${l.endType === 'extinct' ? ' dead' : ''}${st.phase === 'explore' && !st.pre && st.evo && l.id === st.evo ? ' sel' : ''}`;
       const rootStyle = l.id === 0 && !tip ? `left:${g.x(0) + 2}px;transform:translateY(-135%)` : `left:${x}px`;
-      return `<span class="${cls}" data-id="${l.id}" style="${rootStyle};top:${g.y(l.y)}px"${editable ? ' contenteditable="true" spellcheck="false"' : ''}>${esc(l.name)}</span>`;
+      return `<span class="${cls}" data-id="${l.id}" style="${rootStyle};top:${g.y(l.y)}px"${editable ? ' contenteditable="true" spellcheck="false"' : ''}>${esc(l.name)}${word}</span>`;
     }).join('');
     if (editable) $('labels').querySelectorAll('.lbl').forEach(el => {
       el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
@@ -1068,6 +1081,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
     });
     if (st.phase === 'explore' && !st.editing) $('labels').querySelectorAll('.lbl').forEach(el => { el.style.cursor = 'pointer'; el.addEventListener('click', () => { st.pre = false; const l = T(+el.dataset.id); st.sel = l.id; st.evo = st.evo === l.id ? 0 : l.id; if (!visibleAt(l, st.gen)) st.gen = l.end; renderExplore(); }); });
   }
+  $('treeHide').addEventListener('click', () => { st.spread = null; renderTree(); });
   window.addEventListener('resize', () => { if (R && !$('v-tree').hidden && st.phase !== 'grow') renderTree(); });
 
   // ---------- explore ----------
@@ -1128,10 +1142,9 @@ details.more summary { cursor: pointer; font-weight: 600; }
     renderTree();
     const sn = snapAt(l, st.gen);
     $('tCounter').textContent = `Showing century ${st.gen} · about ${(st.gen * 100).toLocaleString()} years after ${Root().name}`;
-    const pace = sn.rates.sound / familyPace(viewed());
     const total = Object.values(sn.comp).reduce((a, b) => a + b, 0) || 1;
     // the language's name and facts sit above the sentence box
-    $('langHead').innerHTML = `<h3>${esc(l.name)}</h3><div class="meta"><span>${l.parent == null ? 'The ancestor of the family' : `Split from ${esc(L(l.parent).name)} in century ${l.born}`}</span><span>${l.endType === 'extinct' ? `Died out in century ${l.end}` : l.endType === 'split' ? `Split in century ${l.end}` : 'Still spoken'}</span><span>${Math.round(100 * sn.comp.inherited / total)}% inherited words</span><span>${pace > 1.25 ? 'changing fast for its family' : pace < 0.8 ? 'changing slowly for its family' : 'changing at its family’s usual pace'}</span></div>`;
+    $('langHead').innerHTML = `<h3>${esc(l.name)}</h3><div class="meta"><span>${l.parent == null ? 'The ancestor of the family' : `Split from ${esc(L(l.parent).name)} in century ${l.born}`}</span><span>${l.endType === 'extinct' ? `Died out in century ${l.end}` : l.endType === 'split' ? `Split in century ${l.end}` : 'Still spoken'}</span><span>${Math.round(100 * sn.comp.inherited / total)}% inherited words</span></div>`;
     let h = `<div class="tabs" role="tablist">${[['words', 'Words'], ['laws', 'Sound laws'], ['sounds', 'Sounds'], ['grammar', 'Grammar']].map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${st.tab === k}">${t}</button>`).join('')}</div>`;
     if (st.tab === 'words') {
       const root = Root().snaps[0].words;
@@ -1167,7 +1180,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
     const applyFilter = () => { const q = (st.filter || '').trim().toLowerCase(); $('langPanel').querySelectorAll('tr[data-g]').forEach(tr => { tr.hidden = !!q && !tr.dataset.g.includes(q); }); };
     if (wf) { wf.addEventListener('input', () => { st.filter = wf.value; applyFilter(); }); applyFilter(); }
     $('langPanel').querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { st.tab = b.dataset.tab; renderExplore(); }));
-    $('langPanel').querySelectorAll('[data-gloss]').forEach(b => b.addEventListener('click', () => { st.gloss = b.dataset.gloss; renderWord(); $('histTop').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }));
+    $('langPanel').querySelectorAll('[data-gloss]').forEach(b => b.addEventListener('click', () => { st.gloss = b.dataset.gloss; st.trail = null; renderWord(); $('histTop').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }));
     renderWord();
   }
   // play a word's whole history, step by step, through the one player
@@ -1194,18 +1207,21 @@ details.more summary { cursor: pointer; font-weight: 600; }
     if (!box.dataset.ready) {
       box.innerHTML = `<h3 class="histhead" style="margin-top:0">Say a sentence</h3>
         <div class="sentrow"><input type="text" id="sentIn" spellcheck="true" aria-label="An English sentence"><button class="iconbtn go" id="sentGo" type="button" aria-label="Translate" title="Translate"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1.2v7.6L8.6 5z" fill="currentColor"/></svg></button></div>
-        <div class="presetrow">${Sent.PRESETS.map((p, i) => `<button class="link" type="button" data-sp="${i}">${esc(p)}</button>`).join('')}</div>
+        <div class="presetrow"></div>
         <p class="hint" id="sentMsg"></p><div class="cmp" id="sentOut"></div>`;
       box.dataset.ready = '1';
-      $('sentIn').value = st.sentence; $('sentIn').placeholder = Sent.PRESETS[0];
+      $('sentIn').value = st.sentence;
       const go = () => { st.sentence = $('sentIn').value.trim() || $('sentIn').placeholder; st.sentFor = st.sel; $('sentIn').value = st.sentence; renderSentence(); };
       $('sentGo').addEventListener('click', go);
       $('sentIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
       // a preset only fills the box; nothing is shown until Translate
       const clear = () => { st.sentence = ''; $('sentOut').innerHTML = ''; $('sentMsg').textContent = ''; };
-      box.querySelectorAll('[data-sp]').forEach(b => b.addEventListener('click', () => { $('sentIn').value = Sent.PRESETS[+b.dataset.sp]; clear(); $('sentIn').focus(); }));
+      box.querySelector('.presetrow').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('sentIn').value = b.textContent; clear(); $('sentIn').focus(); });
       $('sentIn').addEventListener('input', clear);
     }
+    const have = snapAt(L(st.sel), st.gen).words, fits = Sent.presetsFor(g => !!have[g]);
+    box.querySelector('.presetrow').innerHTML = fits.map(p => `<button class="link" type="button">${esc(p)}</button>`).join('');
+    $('sentIn').placeholder = fits[0] || '';
     if (st.sentence && st.sentFor !== st.sel) { st.sentence = ''; st.sentOpen = null; } // another language picked: wait for play again
     if (!st.sentence) { $('sentOut').innerHTML = ''; $('sentMsg').textContent = ''; return; }
     $('sentMsg').textContent = 'Reading the sentence…';
@@ -1215,6 +1231,8 @@ details.more summary { cursor: pointer; font-weight: 600; }
       // the language you're looking at comes first
       const cols = aliveAt(st.gen).sort((a, b) => (b.id === st.sel) - (a.id === st.sel));
       $('sentMsg').textContent = unknown.length ? `Not in Panini's word list, so left in English: ${unknown.join(', ')}.` : '';
+      const lacks = [...new Set(Gram.realize(clause, have, snapAt(L(st.sel), st.gen).grammar || {}).parts.filter(p => p.missing && !unknown.includes(p.missing)).map(p => p.missing))];
+      if (lacks.length) $('sentMsg').textContent += ` ${L(st.sel).name} has no word for: ${lacks.join(', ')}.`;
       $('sentOut').innerHTML = cols.map(c => {
         const sn = snapAt(c, st.gen);
         if (!sn.grammar) return '';
@@ -1232,18 +1250,36 @@ details.more summary { cursor: pointer; font-weight: 600; }
     renderSentence();
     const cols = aliveAt(st.gen);
     const glosses = [...new Set(cols.flatMap(c => Object.keys(snapAt(c, st.gen).words)))].filter(g => !Gram.isMarker(g));
+    // following a word back to its source: the words passed through, and the century the source was taken
+    let tr = st.trail; if (tr && (tr.sel !== st.sel || tr.pre !== st.pre || tr.gloss !== st.gloss)) tr = st.trail = null;
+    if (tr && !glosses.includes(st.gloss)) glosses.push(st.gloss);
     if (!st.gloss || !glosses.includes(st.gloss)) st.gloss = glosses[0];
     const g = st.gloss;
     const e = L(st.sel).entries.find(x => x.gloss === g);
-    const hist = e ? e.history.filter(h => h.gen <= st.gen) : [];
-    $('wordPanel').innerHTML = `<h3 class="histhead" id="histTop" style="margin-top:0">How ‘${esc(g)}’ got there in ${esc(L(st.sel).name)}${hist.length > 1 ? `<button class="say sm" id="seqPlay" type="button" aria-label="Play every step" title="Play every step">${PLAY}</button>` : ''}</h3>
-      <ul class="hist" style="margin-top:8px">${hist.map(h => `<li><span class="w">Century ${h.gen < 0 ? '−' + -h.gen : h.gen}<br>${esc(h.pre || (h.lin != null ? L(h.lin).name : Root().name))}</span><span><span class="ipa" style="font-size:1.15em">${esc(h.ipa)}</span>${say(h.ipa)} <span class="w">${esc(h.note)}${h.replaced ? ` (was ${esc(h.replaced)})` : ''}</span></span></li>`).join('') || '<li class="muted">No record of this word here.</li>'}</ul>
-      <div class="cmphead" style="margin-top:40px"><select id="glossSel" aria-label="Word">${glosses.map(x => `<option${x === g ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select><span class="muted">${st.pre ? 'across the languages' : 'across the family'} in century ${st.gen}</span></div>
+    let hist = e ? e.history.filter(h => h.gen <= st.gen) : [];
+    if (tr) {
+      hist = hist.filter(h => h.gen <= tr.gen);
+      // in the century it was taken the source may itself have been replaced afterwards: stop at the form taken
+      const at = tr.ipa ? hist.map(h => h.ipa).lastIndexOf(tr.ipa) : -1;
+      if (at >= 0) hist = hist.slice(0, at + 1);
+      else { const older = hist.filter(h => h.gen < tr.gen || h.sound); if (older.length) hist = older; }
+    }
+    const sources = h => h.sound || !h.origin ? [] : [].concat(h.origin.parts || h.origin.from || []).filter(x => x !== g && L(st.sel).entries.some(y => y.gloss === x));
+    const noteOf = (h, i) => sources(h).reduce((t, x) => t.replace(`‘${esc(x)}’`, `<button class="link src" type="button" data-src="${esc(x)}" data-row="${i}">‘${esc(x)}’</button>`), esc(h.note));
+    $('wordPanel').innerHTML = `<h3 class="histhead" id="histTop" style="margin-top:0">How ‘${esc(g)}’ got there in ${esc(L(st.sel).name)}${hist.length > 1 ? `<button class="say sm" id="seqPlay" type="button" aria-label="Play every step" title="Play every step">${PLAY}</button>` : ''}</h3>${tr ? `<button class="link src" id="srcBack" type="button">← back to ‘${esc(tr.from.gloss)}’</button>` : ''}
+      <ul class="hist" style="margin-top:8px">${hist.map((h, i) => `<li><span class="w">Century ${h.gen < 0 ? '−' + -h.gen : h.gen}<br>${esc(h.pre || (h.lin != null ? L(h.lin).name : Root().name))}</span><span><span class="ipa" style="font-size:1.15em">${esc(h.ipa)}</span>${say(h.ipa)} <span class="w">${noteOf(h, i)}${h.replaced ? ` (was ${esc(h.replaced)})` : ''}</span></span></li>`).join('') || '<li class="muted">No record of this word here.</li>'}</ul>
+      <div class="cmphead" style="margin-top:40px"><select id="glossSel" aria-label="Word">${glosses.map(x => `<option${x === g ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select><span class="muted">${st.pre ? 'across the languages' : 'across the family'} in century ${st.gen}</span>${st.pre ? '' : '<button class="btn small" id="toTree" type="button" title="Show this word on the tree">Tree</button>'}</div>
       <div class="cmp">${cols.map(c => { const w = snapAt(c, st.gen).words[g]; return `<div class="w"><span class="ln${c.id === st.sel ? ' sel' : ''}" data-id="${c.id}">${esc(c.name)}</span>${w ? `<span class="ipa">${esc(w[0])}</span>${say(w[0])}<span class="o">${w[1] !== 'inherited' ? (w[2] || ORIGIN[w[1]]) : ''}</span>` : '<span class="muted">no word</span>'}</div>`; }).join('')}</div>`;
+    $('wordPanel').querySelectorAll('[data-src]').forEach(b => b.addEventListener('click', () => {
+      const h = hist[+b.dataset.row]; st.trail = { sel: st.sel, pre: st.pre, gloss: b.dataset.src, gen: h.gen, ipa: h.origin.type === 'shift' ? h.ipa : null, from: { gloss: g, trail: tr } };
+      st.gloss = b.dataset.src; renderWord(); $('srcBack').focus({ preventScroll: true });
+    }));
+    if (tr) $('srcBack').addEventListener('click', () => { st.gloss = tr.from.gloss; st.trail = tr.from.trail; renderWord(); });
     $('glossSel').addEventListener('change', e2 => { // the history above changes height: keep the menu where it was
-      const y = $('glossSel').getBoundingClientRect().top; st.gloss = e2.target.value; renderWord();
+      const y = $('glossSel').getBoundingClientRect().top; st.gloss = e2.target.value; st.trail = null; renderWord();
       window.scrollBy(0, $('glossSel').getBoundingClientRect().top - y); $('glossSel').focus({ preventScroll: true });
     });
+    if ($('toTree')) $('toTree').addEventListener('click', () => { st.spread = st.gloss; renderTree(); window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
     if (Player.btn && !document.body.contains(Player.btn)) Player.stop(); // its button was re-rendered away
     if ($('seqPlay')) $('seqPlay').addEventListener('click', () => Player.play(hist.map(h => h.ipa), $('seqPlay'), i => markHist('#wordPanel .hist li', i), () => markHist('#wordPanel .hist li', -1)));
     $('wordPanel').querySelectorAll('.ln').forEach(el => el.addEventListener('click', () => { st.sel = +el.dataset.id; renderExplore(); }));

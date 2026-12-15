@@ -208,8 +208,8 @@ First, a loan: from the contact language with weight `I × b × 8` (×0.35 durin
 
 | Source | Weight | What happens |
 |---|---|---|
-| Stretched | 33 | the word for a linked meaning takes over (CLICS 4, 3+ families). With probability 0.4 the old meaning gets a new word at once. |
-| Built | 28 | a linked word plus a word-making suffix |
+| Stretched | 33 on average; varies by family | the word for a linked meaning takes over (CLICS 4, 3+ families). With probability 0.4 the old meaning gets a new word at once. |
+| Built | 28 on average; varies by family | a linked word plus a word-making suffix |
 | Another word | 32 | an existing word outside Panini's list, drawn in the language's own word shapes. Also used when a drawn way has no source. |
 | Compound | 4 | two linked words joined |
 | New | 2 | an invented word |
@@ -272,7 +272,7 @@ Each century except the last, every living lineage:
 1. **goes extinct** with probability `1 − e^(−μ)`, otherwise
 2. **splits** into `k + 1` daughters, where `k ~ Poisson(λ)`. Usually k = 1, a two-way split; k ≥ 2 gives rare multi-way splits.
 
-The defaults are λ = 0.11 and μ = 0.03 per lineage per century, a net diversification of about 0.08. *Calibration:* Indo-European has about 400 languages after roughly 6,000 years, and ln(400)/60 ≈ 0.10. Real diversification is much less even than a constant rate implies (section 11).
+The defaults are λ = 0.17 and μ = 0.03 per lineage per century, the same for every family. λ is fitted to 10 groups descended from one language, from Romance to Goidelic (MEASURED.md section 19); μ is *chosen*. Real diversification is much less even than a constant rate implies (section 11).
 
 ### 6.2 Conditioning and the number of languages
 
@@ -324,15 +324,15 @@ an Ornstein–Uhlenbeck process: drift with a weak pull back to the average.
 - **Fixed rates** turn the drift off (x stays where it starts). σ is in More settings; θ is not, since it is fitted.
 - *History:* until 2026-11-30, θ was a setting with default 0, and daughters drew fresh rates at each split. On 2026-12-01 the fresh draw was removed (rates are inherited, 7.2), then θ came back with its fitted value.
 
-**Bursts and lulls.** On top of the slow drift, each clock has an episode: a second process that forgets itself in about 2 centuries, with spread 0.36 on the log rate (fitted to sister languages, MEASURED.md section 13 part 4; the 2 centuries are chosen). The rate is `base × e^(x + y − 0.36²/2)`, so episodes don't change the long-run average. Daughters inherit the episode under way. On the page, colors compare a language with its own family's average pace, not the world's.
+On the page, colors compare a language with its own family's average pace, not the world's.
 
 ### 7.2 Clocks at a split, and a family's pace
 
-**At a split, daughters start at their parent's rates** (an autocorrelated clock, Thorne et al. 1998), then drift apart. Measured on 123 daughters on a common scale, the difference in pace grows with how distantly two languages are related: sisters 0.12, the same branch 0.38, Indo-European cousins 0.45, unrelated families 0.67 (MEASURED.md section 13). An uncorrelated clock, in which every daughter draws fresh rates, would make sisters differ as much as unrelated languages.
+**Each branch draws its own pace** (an uncorrelated clock): its log rate starts at N(family's pace, 0.55²) and then drifts as in 7.1, around the family's pace. 0.55 is fitted to how much sister languages differ (MEASURED.md section 13). The four clocks are drawn separately; the word-replacement one has spread 0.2, from how much Indo-European branches differ. With *fixed rates* every branch keeps its family's pace.
 
 **A family's pace.** Families differ in overall pace much more than sisters do. A measured family's table already carries its own pace, so its root starts at x = 0. An **invented family pattern** draws one pace for the run, `x_sound(root) ~ N(0, τ)`, which every language in the family inherits. τ is fitted by marginal likelihood together with the pattern's other spreads (MEASURED.md section 12). The other three clocks start at 0: there are no data for them yet.
 
-**Other clocks.** Word replacement, irregularity and borrowing use the same scheme (inherited, drifting with σ), by analogy; they haven't been measured.
+**Other clocks.** Word replacement, irregularity and borrowing use the same scheme, by analogy; they haven't been measured.
 
 ### 7.3 Change tendencies
 
@@ -385,7 +385,7 @@ When eSpeak silently switches to English because the text isn't in the selected 
   - **devoiced:** voiceless sonorants lose the voiceless mark, and voiceless-marked obstruents become voiceless
   - Every converted form parses without unknown symbols.
 - **Stress.** NorthEuraLex doesn't mark stress, so each language gets the closest fixed rule Panini has: initial (Finnish, Czech, English as an approximation), penultimate (Polish, Spanish) or final (French, Turkish). Latin gets its real rule: stress the penult if it is heavy, otherwise the antepenult. Free-stress languages like Russian are approximated.
-- **Small lists.** Ancient lists cover 100–330 meanings against about 1,000 for modern ones, so they have fewer words to change and to borrow.
+- **Added words.** Every list was extended towards Panini's 1,819 meanings from Wiktionary and CLICS, converted to each list's own notation (MEASURED.md section 18). Reconstructed and poorly attested languages still have short lists.
 - **One form per concept.** Only the first form listed is kept, which isn't always the most common word (Hindi "water" comes out as *d͡ʒəl*, not *paːniː*).
 
 ---

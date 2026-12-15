@@ -28,10 +28,10 @@ const cases = [
 ];
 // clocks: daughters inherit their parent's rates; with no drift every language keeps the family pace
 {
-  const R = E.simulate({ seed: 'clock-check', start: D.PRESETS.latin, table: 'synthetic', sigma: 0, episode: 0, theta: 0, nLanguages: 4, centuries: 10 });
+  const R = E.simulate({ seed: 'clock-check', start: D.PRESETS.latin, table: 'synthetic', sigma: 0, branchSpread: 0, theta: 0, nLanguages: 4, centuries: 10 });
   const rates = R.lineages.map(l => l.snaps[l.snaps.length - 1].rates.sound);
   check(rates.every(r => Math.abs(r - rates[0]) < 1e-9), 'clocks: without drift or pull, every language should keep the root pace');
-  const R2 = E.simulate({ seed: 'clock-check', start: D.PRESETS.latin, table: 'Latin', sigma: 0, episode: 0, nLanguages: 2, centuries: 5 });
+  const R2 = E.simulate({ seed: 'clock-check', start: D.PRESETS.latin, table: 'Latin', sigma: 0, branchSpread: 0, nLanguages: 2, centuries: 5 });
   check(R2.lineages.every(l => Math.abs(l.snaps[l.snaps.length - 1].rates.sound - 1) < 1e-9), 'clocks: a measured family has no extra pace');
 }
 for (const [name, extra] of cases) {
@@ -84,10 +84,14 @@ for (const era of ['paleo', ...E.ERA_IDS]) {
   const Sent = require(path.join(__dirname, '../src/sentence.js'));
   const Gram = require(path.join(__dirname, '../src/grammar.js'));
   D.loadLanguage('eng', (err, spec) => {
+    if (err) throw err;
     check(spec.grammar && spec.grammar.order === 'SVO', 'grammar: English should start SVO from WALS');
     const R = E.simulate({ seed: 'gram', centuries: 30, start: spec, nLanguages: 4 });
-    for (const t of Sent.PRESETS) {
+    for (const [t, need] of Sent.PRESETS) {
+      check(need.every(g => D.MEANINGS[g]), `sentence "${t}": needs a meaning Panini lacks`);
       const { clause, unknown } = Sent.parse(t, nlp, D);
+      const lacks = Gram.realize(clause, Object.fromEntries(need.map(g => [g, ['a']])), spec.grammar).parts.filter(p => p.missing).map(p => p.missing);
+      check(!lacks.length, `sentence "${t}": also needs ${lacks.join(', ')}`);
       check(unknown.length === 0, `sentence "${t}": unknown ${unknown.join(', ')}`);
       check(clause.subj || clause.verb, `sentence "${t}": nothing parsed`);
       for (const l of R.lineages.filter(x => x.endType === 'alive')) {

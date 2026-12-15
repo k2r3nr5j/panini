@@ -271,6 +271,21 @@ the ratio of the profile's normal densities after and before. A change toward th
 
 **Long runs with the defaults** (`tools/degeneracy.js 140 3`, 26 languages from English): homophones among core words 27.9% (no pull 37.5%, catalog 54%, real 0–11.6%); word length 3.8 (2.9 without; real 3.6–6.0); commonest sound 18% (real 9–22%); vowel qualities 8.0 (real 4–10); triple runs 0.1% (1.0% without). Everything but homophony is inside the real range; homophony needs word renewal (ROADMAP).
 
+**A rejected change is redrawn** (2026-12-14, `REDRAWS` = 8). The table's rates count changes that happened, but the pull simply cancelled some of them, so languages changed too little, invented ones most: over 20 centuries they changed 0.43 of their sounds with the pull and 0.59 without. Now the pull chooses *which* change happens: a rejected one is replaced by another, drawn by the cells' rates, up to 8 times. The pace was refitted on the 25 attested groups with even clocks (`--cfg '{"fixedRates":true}'`, 3 seeds; before this the random clocks added noise to the fit):
+
+| pace | total error | sounds unchanged (real 59%) |
+|---|---|---|
+| 0.10 | 6.49 | 66% |
+| 0.12 | 3.98 | 63% |
+| 0.13 | 3.63 | 61% |
+| **0.14** | **4.69** | **59%** |
+| 0.15 | 5.12 | 60% |
+| 0.16 | 3.50 | 59% |
+
+The error is flat and noisy from 0.12 to 0.16, so the share unchanged decides.
+
+**Set: 0.14**, the slowest pace whose share unchanged matches the real pairs.
+
 **Choices** (*chosen*): only sound changes are gated, not word replacement or grammar; irregular exceptions are ignored in the preview; the hand-written catalog's own acceptance (homophone brake, PHOIBLE pull) still applies only with "Hand-written changes only".
 
 ## 11. Do families have a flavour? The consistency test (`tools/consistency.js`)
@@ -310,11 +325,12 @@ A cell is drawn from the run's seed and the cell's key, so it is the same wherev
 
 | | μ | σ | τ | α | ν |
 |---|---|---|---|---|---|
-| families around all families | −0.60 (calibrated) | 1.20 | 0.57 | 1.25 | 0.17 |
-| Indo-European families around Indo-European | −0.61 | 1.20 | 0.57 | 1.05 | 0.20 |
+| families around all families | −0.05 (calibrated in the engine, below; −0.60 until 2026-12-14) | 1.20 | 0.57 | 1.25 | 0.17 |
+| Indo-European families around Indo-European | 0 (calibrated in the engine; fitted −0.61) | 1.20 | 0.57 | 1.05 | 0.20 |
 
 - **μ, σ, τ (fitted, maximum likelihood), with the family pace added on 2026-12-01.** Pace and flavour are separated here: τ is the spread of a family's overall pace once each cell's own scatter (σ) is allowed for, so it doesn't suffer from the flavour leak of section 13. The family pace is integrated out (Gauss–Hermite over p, outside the per-cell integral), and μ, σ and τ are fitted jointly by marginal likelihood. Estimating each family's pace first and taking their variance gave τ = 0.91 (0.73 for Indo-European), which is too large because those estimates are noisy; the marginal likelihood gives 0.57 at both levels.
 - **μ for all families is calibrated, not fitted.** With the pace in, the jointly fitted μ (−1.37) leaves synthetic daughters keeping 15.5% (9–20%) more sounds unchanged than real ones in the plausibility test below. μ = −0.98, which keeps the average log-hazard of the fit without a pace term, still leaves 9%. So μ is set to −0.60, where the shares match (+1%, −6 to +6). The likeliest cause is weighting: the fit counts each family once, but the plausibility test counts daughters, and families with many daughters (Sanskrit, Proto-Japonic, Proto-Slavic) are among the faster ones. For Indo-European the fitted μ (−0.61) already passes (+6%, −2 to +9). Not yet resolved.
+- **μ calibrated in the engine (2026-12-14).** The values above were matched in the statistical model, which leaves out how the engine draws rules. Run in the engine on the 25 attested groups (`node tools/fit-table.js --table synthetic --mu … --scales 0.14 --cfg '{"branchSpread":0}'`), they left invented patterns too slow: 70% of sounds unchanged against a real 59%. Trying −0.6, −0.4, −0.2 and 0 gave 70, 65, 63 and 58%, so μ is −0.05. The Indo-European base, on the 19 Indo-European groups (real 56%), gave 67, 65, 59 and 56%, so it is 0.
 - *Before the pace term:* one z per family and cell, The family's pooled count of unchanged words is binomial with P = e^(−h·t) at the family's mean span, and the likelihood is integrated over z (24-node Gauss–Hermite quadrature, checked: E[z²] = 1, E[z⁴] = 3, E[e^z] = e^0.5). μ and σ came from a grid search (5,515 cells; 3,862 for Indo-European): μ −0.82, σ 1.20 (Indo-European −0.44, 1.22). The cell scatter σ is unchanged with the pace term. The base is a mean of hazards, pulled up by the fast families. *First tried and rejected:* a Gamma(κ) multiplier with mean 1, κ by moments (0.24). The moments are dominated by cells where a slow base meets a fast family, so κ came out tiny: most synthetic cells almost never changed, and synthetic daughters kept 19% (Indo-European 36%) more sounds unchanged than real ones.
 - **α (fitted, method of moments).** The scatter of a family's outcome shares among changes around the base's, after subtracting the multinomial sampling variance (as in section 8). It is loose: a family usually favours one or two outcomes per cell, and which ones varies.
 - **ν (measured).** The share of a family's changes going to outcomes the base never shows in that cell. 61% of these are outcomes the same sound takes in its other contexts (hence the pool), 34% appear elsewhere in the base, and the rest nowhere. They carry 26% of real daughters' log-likelihood under the base, so leaving them out made synthetic families far too close to the base.
@@ -397,9 +413,9 @@ Sisters ÷ unrelated: 0.17 (0–0.37). **Pace is inherited**: an uncorrelated cl
 - **Inheritance is strongly supported:** against "all lineages independent", the likelihood ratio is 63.8 (p = 0.001 is 10.8).
 - **Within a few thousand years it is close to Brownian drift.** Over 80 centuries the spread of one lineage is about 0.68, against 0.84 for pure Brownian drift.
 
-**What the engine does with it** (since 2026-12-01). Daughters start at their parent's rates; clocks follow the fitted process (σ = 0.094, θ = 0.0055). The fresh draw at splits is gone. The difference between families is a family's pace: a measured family's table carries its own, and an invented family pattern draws one at the root, with the spread τ fitted in section 12.
+**What the engine does now** (2026-12-14, the owner's choice): an **uncorrelated clock**. Every branch, the first one included, draws its log rate afresh around its family's pace, N(pace, 0.55²). Along the branch it drifts as fitted above (σ = 0.094, θ = 0.0055), around the family's pace. The spread 0.55 (95% 0.38–0.70) is fitted to the 14 sister sets with `tools/clock-uncorrelated.js`: sisters differ less than 0.55 because each one's pace averages the branches on its way. This keeps the measured closeness of sisters and the wide gap between families, and gives neighbouring branches visibly different paces. It gives up part 2's middle levels: two branches of one family are no closer than any two. The inherited clock described above was used from 2026-12-01 to 2026-12-14.
 
-**4. Bursts and lulls** (`tools/clock-episodes.js`, 2026-12-14). Every pace above is an average over 8–28 centuries, so it can't show anything faster. With σ alone, a rate typically moves by only ×1.2 in 10 centuries. But among sisters the spread is *larger* over short spans than long ones, which slow drift can't produce and short episodes can, since they average out (variance 2s²m/T for episodes of spread s lasting about m centuries). Fitted to the 14 sister sets:
+**4. Bursts and lulls** (`tools/clock-episodes.js`, 2026-12-14; *not used*: the fresh draw per branch now gives the short-term variety, and having both would count it twice). Every pace above is an average over 8–28 centuries, so it can't show anything faster. With σ alone, a rate typically moves by only ×1.2 in 10 centuries. But among sisters the spread is *larger* over short spans than long ones, which slow drift can't produce and short episodes can, since they average out (variance 2s²m/T for episodes of spread s lasting about m centuries). Fitted to the 14 sister sets:
 
 | episodes last (m) | s, σ also fitted | 2Δl against drift only | s with σ = 0.094 | 2Δl against no episodes |
 |---|---|---|---|---|
@@ -408,7 +424,7 @@ Sisters ÷ unrelated: 0.17 (0–0.37). **Pace is inherited**: an uncorrelated cl
 | 3 | 0.46 (0.24–0.58) | 22.4 | 0.32 | 15.8 |
 | 5 | 0.40 (0.12–0.48) | 21.8 | 0.26 | 15.1 |
 
-- Episodes are well supported. How long they last is not: only s²·m is determined. **The engine uses m = 2 (chosen) and s = 0.36 (fitted given m and σ).**
+- Episodes are well supported. How long they last is not: only s²·m is determined. The engine used m = 2 (chosen) and s = 0.36 for a short time on 2026-12-14.
 - Sisters alone would put σ at 0, but the levels above sisters (part 2) need the slow inherited drift, so σ stays at its part 3 value.
 - The fit allows an error of 0.08 in each set's spread (chosen). With 0.04 or 0.12, s doesn't move and 2Δl (σ kept) is 20.9 or 11.3.
 - It leans on a few short-span sets (Old Norse, Proto-Slavic against Old East Slavic), so more sets with short spans would test it best.
@@ -519,3 +535,48 @@ English after 50 centuries keeps about 17% of its whole list (6 runs, up to 5 la
 **Starting words of invented languages.** Each copies the syllable-count shares of one of 21 real languages (every fifth of 107 ordered by their share of one-syllable words). Mean length 5.1 sounds (real 5.3, before 4.6).
 
 **Homophony** on the same 540 or so meanings after a 25-century prehistory: 16% (19% before; real median 9.5%, 90th percentile 15.3%). Still too high. About 42% of it is accidental mergers of words averaging 3.2 sounds; invented languages start with 25% of words at 3 sounds or fewer and end with 27%, against 17% in real ones.
+
+**Branches differ less in replacement than in sound change** (2026-12-14). The eight branches' paces above have a spread of 0.32 on the log scale, over 10–30 centuries. Drift supplies about 0.24 of that, so a branch's fresh draw for the replacement clock has spread 0.2 (`lexSpread`), not the 0.55 of the sound clock. With 0.55, single lineages kept anywhere from 19% to 63% of their words after 20 centuries.
+
+**The mix differs by family** (2026-12-14). The shifted share of home-made replacements is drawn once per family, N(0.73, 0.12²) clipped to 0.4–0.9, the spread measured in section 15, and inherited. The total weight of shifting and building stays the same.
+
+**After the faster pace and larger list (2026-12-14, last).** Basic words kept after 20 centuries: Latin 56–65% (real 60–66). Home-made and other replacements: 23% stretched, 26% built, 1% compound, 50% "another word" or invented (Latin and English, one lineage each, no neighbours to borrow from). **Homophony got worse**: 23% on the same meanings after a prehistory, against 11% in real languages (16% before the pace fix). More sound change merges more words, and those that merge average 2.8 sounds. Words of 3 sounds or fewer go from 24% at the start to 34% at the end (real 14%). Open.
+
+**Pace check** (`tools/pace-check.js`, 20 centuries, share of sounds changed): invented languages 0.59 (0.43 before), Latin 0.59, Old English 0.62, Old Norse 0.53, Ancient Greek 0.46.
+
+## 18. A larger word list (`tools/extra-meanings.js`, `tools/pick-senses.js`, `tools/import-more.js`, `tools/transcribe.js`)
+
+**Meanings.** 446 CLICS meanings were added by hand-picking from those Panini lacked, each with a field, part of speech and era; Panini now has 1,819. Words that no language on the list had a word for used to come out as "another word" with no history; a longer list makes that rarer without keeping hidden words.
+
+**Words.** Each starting language's missing meanings are filled from three places:
+1. **English Wiktionary's translation tables.** These are sorted by sense, so "temple (of head)" doesn't get the building. `pick-senses.js` picks the table whose wording and languages agree best with the meaning; 1,789 of 1,819 have one. All picks were read through, and about 60 were corrected in `tools/senses-hand.js`.
+2. **Wiktionary dictionaries of old languages**, matched by the first glosses.
+3. **CLICS 4 word lists** of the same variety.
+
+**One notation.** The sources write words in spelling, romanization or their own IPA. For each language and source, a converter is learned from words the list already has (`transcribe.js`: alignment by EM, then each symbol's sound voted by its neighbours) and scored on held-out words. Sources with over 30% wrong sounds are not used, and the best one comes first. A converted word may only use sounds the language's list already has. Multi-word translations are skipped.
+
+| | languages | median words before | median words now |
+|---|---|---|---|
+| modern | 102 | 1,015 | 1,593 |
+| ancient and reconstructed | 44 | 162 | 555 |
+
+**Known limits.** Hittite, Avestan's Middle Iranian relatives, Proto-Austronesian and Proto-Oceanic gained little or nothing: no usable dictionary. Some senses are approximate in smaller languages, stress is by rule, and later loans count as ordinary words.
+
+## 19. How often languages split (`tools/split-rate.js`)
+
+**Before:** 0.11 splits and 0.03 extinctions per language per century, set by hand, the same for every family.
+
+**Data.** Living languages per family in Glottolog 5.1, against published ages: 13 independent families (Indo-European, Austronesian, Turkic …), and 10 groups that descend from one attested or well-dated language, small ones included (Romance 70 after 20 centuries, Slavic 17 after 15, Greek 8 after 24, Goidelic 2 after 12, Armenic 2 after 25 …). **Model:** a birth–death process (Kendall 1948), conditioned on both first branches surviving (families) or on survival (one starting language).
+
+| extinction 0.03 | splits per century | 95% |
+|---|---|---|
+| old families | 0.119 | 0.098–0.135 |
+| **from one starting language** | **0.176** | **0.138–0.203** |
+| both | 0.129 | 0.110–0.144 |
+
+**Set: 0.17.** A run is one starting language over 10–40 centuries, which is the second row. The old families grow more slowly because their dead branches are gone from the count.
+- *Extinction can't be fitted this way.* With both rates free, the fit runs to the edge of the grid (high splitting almost cancelled by high extinction), a known weakness of counts of survivors. It stays at 0.03 (*chosen*).
+- *One rate for every family.* A single count per family says almost nothing about that family's own rate, so picking a family doesn't change it.
+- *Ages are debated*, dated families are mostly large ones, and Glottolog's Romance and Germanic counts include creoles.
+- Runs with more than 40 living languages are redrawn for speed, which lowers the counts in long runs.
+- Median languages alive after 20 centuries: 9 (before 3); after 30: 17 (before 8).

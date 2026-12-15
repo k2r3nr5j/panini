@@ -25,6 +25,7 @@ const WORDS = 1500;
 const CELL_MIN = 20; // real opportunities per daughter for a cell to count in the cell-level comparison
 const ONLY = arg('--family', null); // fit or test one family only
 const PROFILE = arg('--profile', 'all');
+if (args.includes('--mu')) require('../src/tablechange.js').SYNTH[(TABLE || '').includes('Indo') ? 'Indo-European' : 'all'].mu = +arg('--mu'); // with --table synthetic: try another average pace for invented patterns
 const CFG = args.includes('--cfg') ? JSON.parse(arg('--cfg')) : {}; // extra simulation settings, e.g. {"statePull": 1} // the hand-written catalog's weights (for --table off)
 
 const quiet = f => { const log = console.log; console.log = () => {}; try { return f(); } finally { console.log = log; } };
