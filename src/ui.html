@@ -845,12 +845,41 @@ button.src { font-size: 12px; }
     if (!cfg.start.text.trim()) { $('sMsg').textContent = 'There are no words yet.'; return; }
     run(cfg);
   }
+  // Simulations run in a background worker made of the page's own simulation scripts (src/worker.js). It keeps the
+  // finished runs; the page holds copies. If a worker can't start, the run happens here and the page waits.
+  let worker = null, noWorker = false, sentTable = false, jobs = 0, busy = null; // busy: { job, done, fail, say }
+  const SIM_PARTS = /^\/\* (phonology|changes|lexdata|lexdata-ancient|lexdata-pie|lexdata-more|grammardata|changedata|typology|tablechange|stateprofiledata|stateprofile|semshiftdata|erasdata|routedata|ratedata|data|grammar|engine|worker)\.js \*\//;
+  function runWorker() {
+    if (worker || noWorker) return worker;
+    try {
+      const code = [...document.scripts].map(x => x.textContent).filter(t => SIM_PARTS.test(t));
+      const url = URL.createObjectURL(new Blob(['self.window = self;\n', code.join('\n')], { type: 'text/javascript' }));
+      worker = new Worker(url); sentTable = false;
+      worker.onmessage = ev => {
+        const m = ev.data, b = busy; if (!b || m.job !== b.job) return;
+        if (m.progress) { const p = m.progress; b.say(`Simulating${p.prehistory ? ' the prehistory' : ''}… century ${p.gen} of ${p.total}`); return; }
+        busy = null; if (m.error) b.fail(new Error(m.error)); else { m.result.runId = m.id; b.done(m.result); }
+      };
+      worker.onerror = ev => { ev.preventDefault(); console.error(ev.message); const b = busy; worker = null; noWorker = true; busy = null; if (b) { if (b.here) b.here(); else b.fail(new Error('The background run stopped')); } };
+    } catch (err) { worker = null; noWorker = true; }
+    return worker;
+  }
+  // here: the same work without a worker
+  function simulate(msg, { say, done, fail, here }) {
+    const direct = () => { busy = { job: ++jobs }; setTimeout(() => { let r; try { r = here(); } catch (err) { busy = null; fail(err); return; } busy = null; done(r); }, 20); };
+    const w = runWorker(); if (!w || (msg.cmd === 'more' && msg.id == null)) { direct(); return; }
+    if (!sentTable && window.PaniniChangeTable) { w.postMessage({ table: window.PaniniChangeTable }); sentTable = true; }
+    busy = { job: ++jobs, say, done, fail, here: msg.cmd === 'run' ? direct : null };
+    w.postMessage(Object.assign({ job: busy.job, keep: R ? R.runId : null }, msg));
+  }
   let lastCfg = null;
-  function run(cfg) {
-    $('sGrow').disabled = true; $('sMsg').textContent = 'Simulating…';
-    setTimeout(() => {
-      try { R = Sim.simulate(cfg); lastCfg = cfg; }
-      catch (err) { console.error(err); $('sMsg').textContent = 'The simulation stopped with an error: ' + err.message; $('sGrow').disabled = false; return; }
+  function run(cfg, preOf) {
+    if (busy) return;
+    $('sGrow').disabled = true; const say = t => { $('sMsg').textContent = t; if (!$('v-tree').hidden) $('tCounter').textContent = t; }; say('Simulating…');
+    const fail = err => { console.error(err); $('sGrow').disabled = false; say('The simulation stopped with an error: ' + err.message); syncMoreOne(); };
+    const here = () => Sim.simulate(preOf != null || cfg.prehistory && cfg.prehistory.node != null ? Object.assign({}, cfg, { prehistory: Object.assign({}, cfg.prehistory, { run: R.pre.run }) }) : cfg);
+    simulate({ cmd: 'run', cfg, preOf }, { say, fail, here, done: result => {
+      R = result; lastCfg = cfg;
       $('sGrow').disabled = false; $('sMsg').textContent = '';
       layout();
       st.phase = 'grow'; st.t = 0; st.gen = R.centuries; st.gloss = null; st.spread = null; $('treeHide').hidden = true; st.tab = 'words';
@@ -862,7 +891,7 @@ button.src { font-size: 12px; }
       const aboutNote = tr.mode === 'random' ? `This family ended with ${tr.alive} language${tr.alive === 1 ? '' : 's'}. ` : tr.mode === 'about' ? `You asked for about ${R.cfg.nLanguages} languages on average; this family ended with ${tr.alive}. ` : '';
       $('status').textContent = ''; st.note = tr.neverSurvived ? 'Every family died out with these rates, so this is a single language. Lower extinctions or raise splits in More settings.' : !tr.hit ? `Could not get exactly ${tr.target} languages; the closest was ${tr.alive}.` : aboutNote + (R.problems.length ? `Some words were skipped: ${R.problems.slice(0, 2).join('; ')}` : '');
       preOpen = false; st.pre = false; show('tree'); animate();
-    }, 20);
+    } });
   }
   // ---------- prehistory ----------
   // the tree the starting language came out of; clicking another living language starts over from that one
@@ -903,7 +932,7 @@ button.src { font-size: 12px; }
   function regenerate() {
     const P0 = R.pre, id = st.sel;
     $('regen').disabled = true; $('tCounter').textContent = 'Simulating…';
-    run(Object.assign({}, lastCfg, { seed: `${lastCfg.seed.split('/')[0]}/${++regens}`, table: R.cfg.table, prehistory: Object.assign({}, lastCfg.prehistory, { run: P0.run, node: id }) }));
+    run(Object.assign({}, lastCfg, { seed: `${lastCfg.seed.split('/')[0]}/${++regens}`, table: R.cfg.table, prehistory: Object.assign({}, lastCfg.prehistory, { node: id }) }), R.runId);
   }
   function leavePre() { if (!st.pre) return; st.pre = false; st.sel = st.back.sel; st.gen = st.back.gen; st.sentFor = null; }
   $('preBtn').addEventListener('click', () => { preOpen = !preOpen; if (!preOpen) leavePre(); st.editing = false; $('toName').setAttribute('aria-pressed', 'false'); renderExplore(); });
@@ -1096,25 +1125,29 @@ button.src { font-size: 12px; }
     $('keep').hidden = $('toName').hidden = !!st.pre; $('regen').hidden = !st.pre;
     if (st.pre) {
       const l = L(st.sel), ok = l.endType === 'alive';
-      $('regen').textContent = `Regenerate from ${l.name}`; $('regen').disabled = !ok; $('regen').title = ok ? '' : 'Only a language still spoken at the end of the prehistory can start a family';
+      $('regen').textContent = `Regenerate from ${l.name}`; $('regen').disabled = !ok || !!busy; $('regen').title = ok ? '' : 'Only a language still spoken at the end of the prehistory can start a family';
       return;
     }
     if (st.evo == null) st.evo = 0;
     const ids = livingUnder(st.evo);
     $('moreWho').textContent = T(st.evo).name;
-    $('moreGo').disabled = !ids.length; $('moreGo').title = ids.length ? '' : 'Nothing in this branch is still spoken';
+    $('moreGo').disabled = !ids.length || !!busy; $('moreGo').title = ids.length ? '' : 'Nothing in this branch is still spoken';
   }
   function keepEvolving(evoId) {
     const only = evoId == null || evoId === 0 ? null : livingUnder(evoId);
     const extra = Math.max(1, Math.min(50, +$('moreC').value || 10));
     const from = R.centuries, n0 = R.lineages.length;
     const roots = R.lineages.filter(l => l.endType === 'alive' && l.end === from && (only == null || only.includes(l.id))).map(l => l.id);
-    try { Sim.continueSim(R, { centuries: extra, only, seed: 'more' + Math.random() }); }
-    catch (err) { $('status').textContent = err.message; return; }
+    if (busy) return;
+    const opts = { centuries: extra, only, seed: 'more' + Math.random() }, say = t => { $('tCounter').textContent = t; };
+    $('moreGo').disabled = true; say('Simulating…');
+    simulate({ cmd: 'more', id: R.runId, names: R.lineages.map(l => l.name), opts }, { say, here: () => Sim.continueSim(R, opts), fail: err => { $('status').textContent = err.message; renderExplore(); }, done: result => {
+    R = result; st.pre = false; show('tree');
     const focus = new Set([...roots, ...R.lineages.slice(n0).map(l => l.id)]);
     layout(); st.phase = 'grow'; st.gloss = null; st.note = '';
     $('explore').hidden = true; $('labels').innerHTML = ''; $('labels').dataset.live = ''; $('treeCanvas').classList.remove('clickable'); $('status').textContent = '';
     animate({ from, focus, done: () => { stopAnim(); st.t = R.centuries; startExplore(); } });
+    } });
   }
   function startExplore() {
     st.editing = false;

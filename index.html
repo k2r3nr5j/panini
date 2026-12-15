@@ -579,7 +579,13 @@ P.parse = function parse(input) {
 };
 
 // ---------- Rendering ----------
-function renderC(s) {
+// The plain symbol for a place, manner and voicing, worked out once each.
+const BASE = {};
+function baseSym(s) {
+  const a = BASE[s.place] || (BASE[s.place] = {}), b = a[s.manner] || (a[s.manner] = [null, null]), v = s.voice ? 1 : 0;
+  return b[v] || (b[v] = findSym(s));
+}
+function findSym(s) {
   let sym = C_BY_KEY.get(`${s.place}|${s.manner}|${s.voice ? 1 : 0}`);
   if (!sym && s.manner === 'affr') {
     const st = C_BY_KEY.get(`${s.place}|stop|${s.voice ? 1 : 0}`) || C_BY_KEY.get(`alv|stop|${s.voice ? 1 : 0}`);
@@ -600,7 +606,10 @@ function renderC(s) {
       }
     }
   }
-  if (!sym) sym = '?';
+  return sym || '?';
+}
+function renderC(s) {
+  let sym = baseSym(s);
   if (s.prenas) sym = ({ lab: 'ᵐ', labdent: 'ᶬ', pal: 'ᶮ', vel: 'ᵑ', uvu: 'ᶰ', retro: 'ᶯ' }[s.place] || 'ⁿ') + sym;
   if (s.syl) sym += '̩';
   if (s.palz && s.place !== 'pal') sym += 'ʲ';
@@ -617,6 +626,10 @@ function renderV(s, showStress) {
 }
 P.renderSeg = (s, showStress) => s.t === 'V' ? renderV(s, showStress) : (renderC(s) + (showStress && s.syl && s.stress ? '́' : ''));
 P.phonemeKey = s => P.renderSeg(s, false);
+// The same, remembered: for words that are finished (a word's sounds are replaced, never edited, stress aside).
+const SEG_KEY = new WeakMap(), WORD_KEYS = new WeakMap();
+P.keyOf = s => { let k = SEG_KEY.get(s); if (k === undefined) { k = P.renderSeg(s, false); SEG_KEY.set(s, k); } return k; };
+P.keysOf = w => { let k = WORD_KEYS.get(w); if (!k) { k = w.map(P.keyOf); WORD_KEYS.set(w, k); } return k; };
 P.render = function render(segs, opts) {
   const nuclei = segs.filter(P.isNuc).length;
   const show = !(opts && opts.noStress) && nuclei > 1;
@@ -644,6 +657,16 @@ P.applyStress = function applyStress(segs, rule) {
   else target = nuc.length >= 2 ? nuc[nuc.length - 2] : nuc[0]; // penult
   segs[target].stress = true;
   return segs;
+};
+
+// The same for a finished word, which must not be edited: the word itself if its stress is already right,
+// else a copy with the stress moved.
+P.restress = function restress(segs, rule) {
+  const nuc = []; let on = 0; segs.forEach((s, i) => { if (P.isNuc(s)) { nuc.push(i); if (s.stress) on++; } });
+  if (!nuc.length) return segs;
+  const want = rule === 'free' ? -1 : rule === 'initial' ? nuc[0] : rule === 'final' ? nuc[nuc.length - 1] : nuc.length >= 2 ? nuc[nuc.length - 2] : nuc[0];
+  if (on === 1 && (want < 0 || segs[want].stress)) return segs;
+  return P.applyStress(segs.map(P.clone), rule);
 };
 
 // ---------- Feature distance (for loanword adaptation) ----------
@@ -1733,12 +1756,14 @@ const CATALOG = [
       }
       if (!best || bd > 4) return null;
       const ak = Ph.phonemeKey(a), bk = Ph.phonemeKey(best);
-      return segRule({
+      const merge = segRule({
         id: 'marginal-merger', family: 'merger', name: `Rare ${ak} merges with ${bk}`,
         desc: `${ak} has become rare in the language, and the words that still have it switch to the similar, common ${bk}.`,
-        target: s => Ph.phonemeKey(Object.assign(clone(s), { stress: false })) === ak,
+        target: s => Ph.keyOf(s) === ak,
         change: s => { const n = clone(best); delete n._n; n.stress = s.stress; return n; }, env: E.any,
-      });
+      }), all = merge.applyWord;
+      merge.applyWord = w => Ph.keysOf(w).includes(ak) ? all(w) : w; // few words have it
+      return merge;
     },
   },
 
@@ -1858,9 +1883,7 @@ function ctxOf(w, i, len) {
   const stress = s.t === 'V' ? (s.stress || w.filter(Ph.isNuc).length === 1 ? "'" : '') : '';
   return `${stress}${cls(w[i - 1])}_${cls(w[i + len])}`;
 }
-// segments are replaced, never edited, once in a word (stress aside, which the key ignores), so keys can be cached
-const KEY = new WeakMap();
-const keyOf = s => { let k = KEY.get(s); if (k === undefined) { k = Ph.phonemeKey(Object.assign({}, s, { stress: false })); KEY.set(s, k); } return k; };
+const keyOf = Ph.keyOf;
 const seqKey = (w, i, len) => { let k = ''; for (let j = i; j < i + len; j++) k += keyOf(w[j]); return k; };
 
 // ---------- the table, with back-off ----------
@@ -1982,23 +2005,41 @@ function synthCell(fam, a, ctx) {
 
 // ---------- drawing this century's rules ----------
 // opportunities: every (sound, context) the lexicon has, with how many times it occurs
-function opportunities(L) {
-  const T = data();
-  const opp = new Map();
-  for (const e of L.entries.values()) {
-    const w = e.form;
-    for (let i = 0; i < w.length; i++) {
+const WORD_OPP = new WeakMap(); // each finished word's own list
+function wordOpp(w) {
+  let o = WORD_OPP.get(w); if (o) return o;
+  const T = data(); o = [];
+  for (let i = 0; i < w.length; i++) {
       for (const len of [1, 2]) {
         if (i + len > w.length) continue;
         if (len === 2 && !(Ph.isV(w[i]) && (Ph.isV(w[i + 1]) || Ph.isGlide(w[i + 1])))) continue; // diphthongs only
         const a = seqKey(w, i, len);
         if (len === 2 && !(T && T.multi && T.multi[a])) continue;
-        const k = a + '|' + ctxOf(w, i, len);
-        opp.set(k, (opp.get(k) || 0) + 1);
-      }
+        o.push(a + '|' + ctxOf(w, i, len));
     }
   }
-  return opp;
+  WORD_OPP.set(w, o); return o;
+}
+// kept on the language (L._opp) until a word changes (touch() in engine.js clears it)
+function opportunities(L) {
+  if (L._opp) return L._opp;
+  const opp = new Map();
+  for (const e of L.entries.values()) for (const k of wordOpp(e.form)) opp.set(k, (opp.get(k) || 0) + 1);
+  return (L._opp = opp);
+}
+// the same, with each key split into sound and context, and the contexts of each sound
+const SPLIT = new Map();
+const split = k => { let s = SPLIT.get(k); if (!s) SPLIT.set(k, s = k.split('|')); return s; };
+// the cell of a split key, remembered per family table
+const CELLS = new Map();
+function cellAt(fam, k) {
+  let m = CELLS.get(fam); if (!m) { if (CELLS.size > 40) CELLS.clear(); CELLS.set(fam, m = new Map()); }
+  let c = m.get(k); if (c === undefined) { const [a, ctx] = split(k); c = cell(fam, a, ctx) || null; m.set(k, c); } return c;
+}
+function contexts(L) {
+  const opp = opportunities(L); if (L._ctx && L._ctx.opp === opp) return L._ctx.by;
+  const by = new Map(); for (const k of opp.keys()) { const [a, ctx] = split(k); if (!by.has(a)) by.set(a, []); by.get(a).push(ctx); }
+  L._ctx = { opp, by }; return by;
 }
 const pickOut = (rng, o) => { const tot = o.reduce((s, x) => s + x[1], 0); let r = rng() * tot; for (const x of o) { r -= x[1]; if (r <= 0) return x[0]; } return o[o.length - 1][0]; };
 function partnerOf(a) {
@@ -2017,14 +2058,14 @@ function drawRules(L, fam, rng, scale, one) {
   const fired = [], done = new Set();
   let pickCell = null;
   if (one) {
-    let t = 0; const cs = []; for (const [k] of opp) { const [a, ctx] = k.split('|'), c = cell(fam, a, ctx); if (!c || !c.o.length) continue; t += 1 - Math.exp(-c.h * scale); cs.push([k, t]); }
+    let t = 0; const cs = []; for (const [k] of opp) { const c = cellAt(fam, k); if (!c || !c.o.length) continue; t += 1 - Math.exp(-c.h * scale); cs.push([k, t]); }
     if (!cs.length) return []; const u = rng() * t; pickCell = cs.find(c => c[1] >= u)[0];
   }
   let expected = 0; // expected number of cells firing this century
   for (const [k] of opp) {
     if (one && k !== pickCell) continue;
-    const [a, ctx] = k.split('|');
-    const c = cell(fam, a, ctx); if (!c || !c.o.length) continue;
+    const [a, ctx] = split(k);
+    const c = cellAt(fam, k); if (!c || !c.o.length) continue;
     const pf = 1 - Math.exp(-c.h * scale);
     expected += pf;
     if (done.has(a)) continue;
@@ -2033,8 +2074,8 @@ function drawRules(L, fam, rng, scale, one) {
     const pb = (c.o.find(x => x[0] === b) || [0, 0])[1] * (1 - Math.exp(-c.h));
     // the rule's reach: the sound's other contexts where the same outcome is about as likely
     const ctxs = new Set([ctx]);
-    for (const [k2] of opp) {
-      const [a2, ctx2] = k2.split('|'); if (a2 !== a || ctx2 === ctx) continue;
+    for (const ctx2 of contexts(L).get(a)) {
+      if (ctx2 === ctx) continue;
       const c2 = cell(fam, a, ctx2); if (!c2) continue;
       const p2 = (c2.o.find(x => x[0] === b) || [0, 0])[1] * (1 - Math.exp(-c2.h));
       if (rng() < Math.min(1, p2 / (pb || 1e-9))) ctxs.add(ctx2);
@@ -2063,12 +2104,14 @@ function makeRule(parts, fam) {
   const verb = lost ? (parts.length > 1 ? 'are lost' : 'is lost') : (parts.length > 1 ? 'become ' : 'becomes ') + parts.map(p => p.b === '∅' ? 'nothing' : p.b).join(' and ');
   const all = [...parts[0].ctxs];
   const envText = all.length > 3 ? `${all.length} contexts` : all.join(', ');
+  const inputs = [...new Set(parts.map(p => Ph.parse(p.a).segs.map(keyOf)[0]))];
   return {
-    inputs: [...new Set(parts.map(p => Ph.parse(p.a).segs.map(keyOf)[0]))], // the first sound of each input
+    inputs, // the first sound of each input
     id: 'table', family: 'table', name: `${who} ${verb}${all.length <= 2 ? ' (' + all.map(CTX_TEXT).join('; ') + ')' : ''}`,
     desc: `${who} ${verb} in ${all.length === 1 ? 'one context' : all.length + ' contexts'}, drawn from ${fam.startsWith('synthetic') ? 'an invented family pattern, measured spread around ' + (/^synthetic:([^#]+)/.test(fam) ? fam.replace(/^synthetic:([^#]+).*/, '$1') : 'all measured families') : fam === 'all' ? 'changes measured in all measured families' : 'changes measured in the ' + fam + ' family'}.`,
     notation: `${lhs} > ${rhs} / ${envText}`,
     applyWord(w) {
+      const ks = Ph.keysOf(w); if (!inputs.some(k => ks.includes(k))) return w;
       let ch = false; const o = [];
       for (let i = 0; i < w.length;) {
         let hit = null;
@@ -2117,35 +2160,41 @@ const Ph = _r ? require('./phonology.js') : window.PaniniPhon;
 const Typ = _r ? (() => { try { return require('./typology.js'); } catch (_) { return null; } })() : (window.PaniniTypology || null);
 const DATA = _r ? (() => { try { return require('./stateprofiledata.js').STATE_PROFILE; } catch (_) { return null; } })() : ((window.PaniniStateProfile || {}).STATE_PROFILE || null);
 
-const KEY = new WeakMap();
-const keyOf = s => { let k = KEY.get(s); if (k === undefined) { k = Ph.phonemeKey(Object.assign({}, s, { stress: false })); KEY.set(s, k); } return k; };
 const QKEY = new WeakMap();
 const qualityOf = s => { let k = QKEY.get(s); if (k === undefined) { k = Ph.phonemeKey(Object.assign({}, s, { stress: false, long: false, nas: false })); QKEY.set(s, k); } return k; };
 const logit = (p, n) => { const e = 0.5 / Math.max(n, 1); const q = Math.min(1 - e, Math.max(e, p)); return Math.log(q / (1 - q)); };
 
+// what one word adds to the features, worked out once per finished word
+const PART = new WeakMap();
+function partOf(w) {
+  let p = PART.get(w); if (p) return p;
+  const ks = Ph.keysOf(w), qs = w.map(x => x.t === 'V' ? qualityOf(x) : null);
+  let run = 1, maxRun = 1, cl = 0, prev = null, sum = 0, n = 0;
+  w.forEach((x, i) => {
+    const k = ks[i]; if (prev !== null && k === prev) { run++; if (run > maxRun) maxRun = run; } else run = 1;
+    prev = k; if (x.t === 'C' && !x.syl) cl++; else { if (cl) { sum += cl; n++; } cl = 0; }
+  });
+  if (cl) { sum += cl; n++; }
+  PART.set(w, p = { key: ks.join(''), ks, qs, runs: maxRun >= 3 ? 1 : 0, sum, n, finalV: w[w.length - 1].t === 'V' ? 1 : 0 }); return p;
+}
 // words: array of segment arrays (the core vocabulary)
 function features(words) {
   words = words.filter(w => w.length);
   const n = words.length;
-  const keys = words.map(w => w.map(keyOf).join(''));
+  const parts = words.map(partOf), keys = parts.map(p => p.key);
   const count = new Map(); keys.forEach(k => count.set(k, (count.get(k) || 0) + 1));
   const lens = words.map(w => w.length);
   const meanLen = lens.reduce((a, b) => a + b, 0) / n;
   const sdLen = Math.sqrt(lens.reduce((a, b) => a + (b - meanLen) ** 2, 0) / n);
   const snd = new Map(); let nseg = 0, nv = 0; const vq = new Map(); const cons = new Map();
   let runs = 0, finalV = 0, clusterSum = 0, clusterN = 0;
-  for (const w of words) {
-    let run = 1, maxRun = 1, cl = 0, prev = null;
-    for (const x of w) {
-      const k = keyOf(x); snd.set(k, (snd.get(k) || 0) + 1); nseg++;
-      if (x.t === 'V') { nv++; const q = qualityOf(x); vq.set(q, (vq.get(q) || 0) + 1); } else cons.set(k, (cons.get(k) || 0) + 1);
-      if (prev !== null && k === prev) { run++; if (run > maxRun) maxRun = run; } else run = 1;
-      prev = k;
-      if (x.t === 'C' && !x.syl) cl++; else { if (cl) { clusterSum += cl; clusterN++; } cl = 0; }
+  for (const p of parts) {
+    const { ks, qs } = p;
+    for (let i = 0; i < ks.length; i++) {
+      const k = ks[i], q = qs[i]; snd.set(k, (snd.get(k) || 0) + 1);
+      if (q !== null) { nv++; vq.set(q, (vq.get(q) || 0) + 1); } else cons.set(k, (cons.get(k) || 0) + 1);
     }
-    if (cl) { clusterSum += cl; clusterN++; }
-    if (maxRun >= 3) runs++;
-    if (w[w.length - 1].t === 'V') finalV++;
+    nseg += ks.length; clusterSum += p.sum; clusterN += p.n; runs += p.runs; finalV += p.finalV;
   }
   let maxShare = 0, ent = 0;
   for (const c of snd.values()) { const p = c / nseg; if (p > maxShare) maxShare = p; ent -= p * Math.log(p); }
@@ -3061,7 +3110,7 @@ function coreEntries(L) { CORE_SET = CORE_SET || new Set(Object.keys(D.BASE_MEAN
 function statePass(L, rule, rng, beta) {
   if (!beta || !SP || !SP.data) return true;
   const core = coreEntries(L);
-  const before = SP.dist2(SP.features(core.map(e => e.form)));
+  const before = L._dist != null ? L._dist : (L._dist = SP.dist2(SP.features(core.map(e => e.form))));
   const after = SP.dist2(SP.features(core.map(e => rule.applyWord(e.form))));
   return rng() < Math.min(1, Math.exp(-beta / 2 * (after - before)));
 }
@@ -3133,7 +3182,9 @@ function parseLexicon(text) {
 
 // ---------- language objects ----------
 function ipa(segs) { return Ph.render(segs); }
-// Word forms are replaced, never edited in place, once they are in the lexicon, so a form's key can be cached.
+// Word forms are replaced, never edited in place, once they are in the lexicon, so a form's key and IPA can be cached.
+const IPAS = new WeakMap();
+function ipaOf(form) { let k = IPAS.get(form); if (k === undefined) { k = Ph.render(form); IPAS.set(form, k); } return k; }
 const KEYS = new WeakMap();
 function key(segs) { let k = KEYS.get(segs); if (k === undefined) { k = Ph.render(segs, { noStress: true }); KEYS.set(segs, k); } return k; }
 
@@ -3358,44 +3409,49 @@ function romanize(s) { return s.normalize('NFD').replace(/t͡ʃ/g, 'ch').replace
 // Real lexicons have few (Spanish: 5 of 32 sounds under 0.5%).
 const MARGINAL = 0.005;
 function summary(L) { return L._S || (L._S = summarize(L)); }
-function touch(L) { if (!L._held) L._S = null; }
+function touch(L) { if (!L._held) L._S = null; L._opp = null; L._dist = null; L._keys = null; } // everything cached about the lexicon as it stands
 // while many words are replaced one by one, the summary of the century's start is good enough (recounting is slow)
 function hold(L, f) { summary(L); L._held = true; try { return f(); } finally { L._held = false; touch(L); } }
+// what one finished word adds to the summary, worked out once
+const FACTS = new WeakMap();
+function factsOf(w) {
+  let f = FACTS.get(w); if (f) return f;
+  const ks = Ph.keysOf(w), nuc = w.filter(isNuc).length, n = w.length;
+  f = { ks, gem: false, nasStop: false, stopStop: false, maxCl: 0, initCl: false, initSC: false, finCl: false, diph: false, unstFull: false, finV: false, longW: nuc >= 3, back: false, vnc: false, hiatus: false };
+  for (let i = 0; i < n; i++) {
+    const s = w[i], x = w[i + 1];
+    if (isV(s)) {
+      if (!s.stress && !(s.h === 1 && s.b === 'c') && nuc > 1) f.unstFull = true;
+      if (s.b === 'b') f.back = true;
+      if (Ph.isGlide(x) && !isV(w[i + 2])) f.diph = true;
+      if (isV(x)) f.hiatus = true;
+      if (isC(x) && x.manner === 'nasal' && !x.syl && (i + 2 >= n || (isC(w[i + 2]) && !w[i + 2].syl))) f.vnc = true;
+    }
+    if (isC(s) && isC(x)) {
+      if (ks[i] === ks[i + 1]) f.gem = true;
+      if (s.manner === 'nasal' && !s.syl && isObs(x) && x.place !== s.place) f.nasStop = true;
+      if (s.manner === 'stop' && (x.manner === 'stop' || x.manner === 'affr') && ks[i] !== ks[i + 1]) f.stopStop = true;
+    }
+  }
+  let run = 0; for (const s of w) { if (isC(s) && !s.syl) { run++; f.maxCl = Math.max(f.maxCl, run); } else run = 0; }
+  if (isObs(w[0]) && isObs(w[1]) && n > 2) f.initCl = true;
+  if (isC(w[0]) && w[0].place === 'alv' && w[0].manner === 'fric' && isC(w[1]) && !w[1].syl) f.initSC = true;
+  if (n > 2 && isC(w[n - 1]) && isC(w[n - 2]) && !w[n - 1].syl && !w[n - 2].syl) f.finCl = true;
+  if (isV(w[n - 1]) && !w[n - 1].stress && !w[n - 1].long && nuc > 1) f.finV = true;
+  FACTS.set(w, f); return f;
+}
 function summarize(L) {
   const invMap = new Map();
   const finals = []; let gem = false, nasStop = false, stopStop = false, maxCl = 0, initCl = false, initSC = false, finCl = false;
   let diph = false, unstFull = false, finV = false, longW = false, back = false, vnc = false, hiatus = false;
-  const vowelCount = new Map();
   for (const e of L.entries.values()) {
-    const w = e.form;
-    for (let i = 0; i < w.length; i++) {
-      const s = w[i]; const k = Ph.phonemeKey(s);
-      if (!invMap.has(k)) invMap.set(k, { seg: s, n: 0 });
-      invMap.get(k).n++;
-      const n = w[i + 1];
-      if (isV(s)) {
-        vowelCount.set(k, (vowelCount.get(k) || 0) + 1);
-        if (!s.stress && !(s.h === 1 && s.b === 'c') && w.filter(isNuc).length > 1) unstFull = true;
-        if (s.b === 'b') back = true;
-        if (Ph.isGlide(n) && !isV(w[i + 2])) diph = true;
-        if (isV(n)) hiatus = true;
-        if (isC(n) && n.manner === 'nasal' && !n.syl && (i + 2 >= w.length || (isC(w[i + 2]) && !w[i + 2].syl))) vnc = true;
-      }
-      if (isC(s) && isC(n)) {
-        if (Ph.phonemeKey(s) === Ph.phonemeKey(n)) gem = true;
-        if (s.manner === 'nasal' && !s.syl && isObs(n) && n.place !== s.place) nasStop = true;
-        if (s.manner === 'stop' && (n.manner === 'stop' || n.manner === 'affr') && Ph.phonemeKey(s) !== Ph.phonemeKey(n)) stopStop = true;
-      }
-    }
-    let run = 0; for (const s of w) { if (isC(s) && !s.syl) { run++; maxCl = Math.max(maxCl, run); } else run = 0; }
-    if (isObs(w[0]) && isObs(w[1]) && w.length > 2) initCl = true;
-    if (isC(w[0]) && w[0].place === 'alv' && w[0].manner === 'fric' && isC(w[1]) && !w[1].syl) initSC = true;
-    const n = w.length;
-    if (n > 2 && isC(w[n - 1]) && isC(w[n - 2]) && !w[n - 1].syl && !w[n - 2].syl) finCl = true;
-    finals.push(w[n - 1]);
-    if (isV(w[n - 1]) && !w[n - 1].stress && !w[n - 1].long && w.filter(isNuc).length > 1) finV = true;
-    if (w.filter(isNuc).length >= 3) longW = true;
+    const w = e.form, f = factsOf(w), ks = f.ks;
+    for (let i = 0; i < ks.length; i++) { const x = invMap.get(ks[i]); if (x) x.n++; else invMap.set(ks[i], { seg: w[i], n: 1 }); }
+    gem = gem || f.gem; nasStop = nasStop || f.nasStop; stopStop = stopStop || f.stopStop; maxCl = Math.max(maxCl, f.maxCl); initCl = initCl || f.initCl; initSC = initSC || f.initSC; finCl = finCl || f.finCl;
+    diph = diph || f.diph; unstFull = unstFull || f.unstFull; finV = finV || f.finV; longW = longW || f.longW; back = back || f.back; vnc = vnc || f.vnc; hiatus = hiatus || f.hiatus;
+    finals.push(w[w.length - 1]);
   }
+  const vowelCount = new Map(); for (const [k, x] of invMap) if (isV(x.seg)) vowelCount.set(k, x.n);
   let common = null, cm = -1;
   for (const [k, n] of vowelCount) { const s = invMap.get(k).seg; if (!s.long && !s.nas && n > cm) { cm = n; common = s; } }
   common = common ? Object.assign(clone(common), { stress: false }) : { t: 'V', h: 3, b: 'c', r: false };
@@ -3430,18 +3486,19 @@ function ruleNotation(rule, S) {
 const TYP_REF = 0.03;
 const rarity = k => Math.min(0, Math.log(Typ.freq(k) / TYP_REF));
 function previewRule(L, rule) {
-  let affected = 0; const before = new Map(); const after = new Map();
+  let affected = 0;
+  // how many words have each form now (kept until a word changes), and what the rule would add and take away
+  const before = L._keys || (L._keys = (() => { const m = new Map(); for (const e of L.entries.values()) { const k = key(e.form); m.set(k, (m.get(k) || 0) + 1); } return m; })());
+  const delta = new Map(), add = (k, d) => delta.set(k, (delta.get(k) || 0) + d);
   const segDelta = Typ ? new Map() : null; // change in each sound's count, over the changed words
   const bump = (segs, d) => { for (const s of segs) { const k = Ph.phonemeKey(s); segDelta.set(k, (segDelta.get(k) || 0) + d); } };
   for (const e of L.entries.values()) {
-    const k0 = key(e.form); before.set(k0, (before.get(k0) || 0) + 1);
-    const out = rule.applyWord(e.form);
-    const k1 = key(out);
-    if (k1 !== k0) { affected++; if (segDelta) { bump(e.form, -1); bump(out, 1); } }
-    after.set(k1, (after.get(k1) || 0) + 1);
+    const out = rule.applyWord(e.form); if (out === e.form) continue;
+    const k0 = key(e.form), k1 = key(out);
+    if (k1 !== k0) { affected++; if (segDelta) { bump(e.form, -1); bump(out, 1); } add(k0, -1); add(k1, 1); }
   }
-  const homBefore = [...before.values()].reduce((s, n) => s + n - 1, 0);
-  const homAfter = [...after.values()].reduce((s, n) => s + n - 1, 0);
+  let moreForms = 0; // words sharing a form = words − different forms
+  for (const [k, d] of delta) { const n0 = before.get(k) || 0; if (!n0 && d > 0) moreForms++; else if (n0 && n0 + d <= 0) moreForms--; }
   // how much more (or less) typical the inventory becomes: PHOIBLE log-odds of each sound
   // the change brings in, minus those of each sound it removes completely
   let typDelta = 0;
@@ -3454,7 +3511,7 @@ function previewRule(L, rule) {
       else if (n0 > 0 && n0 + d <= 0) typDelta -= rarity(k);
     }
   }
-  return { affected, newHomophones: Math.max(0, homAfter - homBefore), typDelta };
+  return { affected, newHomophones: Math.max(0, -moreForms), typDelta };
 }
 
 function applyRule(L, rule, gen, rng, irregularity, only) {
@@ -3463,10 +3520,9 @@ function applyRule(L, rule, gen, rng, irregularity, only) {
   for (const e of (only || L.entries.values())) {
     let out = rule.applyWord(e.form);
     if (out === e.form) continue;
-    out = out.map(clone);
     if (!out.some(isNuc)) continue; // never leave a word with no vowel
-    Ph.applyStress(out, rule.newStressRule || L.stressRule);
-    const before = ipa(e.form), after = ipa(out);
+    out = Ph.restress(out, rule.newStressRule || L.stressRule);
+    const before = ipaOf(e.form), after = ipaOf(out);
     if (before === after) { e.form = out; touch(L); continue; }
     if (irregularity > 0 && rng() < irregularity) { exceptions.push(e.gloss); continue; }
     e.form = out; affected++; touch(L);
@@ -3493,7 +3549,7 @@ function soundChangeStep(L, gen, rng, opts, recent, tend, n) {
     // which words contain each sound, kept current as rules change words, so a rule only visits
     // the words it can change
     let index = null;
-    const keysOf = e => new Set(e.form.map(TC.keyOf));
+    const keysOf = e => new Set(Ph.keysOf(e.form));
     const reindex = () => { index = new Map(); for (const e of L.entries.values()) for (const k of keysOf(e)) { if (!index.has(k)) index.set(k, new Set()); index.get(k).add(e); } };
     if (rules.length) reindex();
     for (const first of rules) {
@@ -3506,7 +3562,7 @@ function soundChangeStep(L, gen, rng, opts, recent, tend, n) {
       const only = new Set(); for (const k of rule.inputs) for (const e of index.get(k) || []) only.add(e);
       const before = new Map([...only].map(e => [e, e.form]));
       const res = applyRule(L, rule, gen, rng, opts.irregularity, only);
-      for (const [e, f0] of before) if (e.form !== f0) { for (const k of new Set(f0.map(TC.keyOf))) index.get(k) && index.get(k).delete(e); for (const k of keysOf(e)) { if (!index.has(k)) index.set(k, new Set()); index.get(k).add(e); } }
+      for (const [e, f0] of before) if (e.form !== f0) { for (const k of new Set(Ph.keysOf(f0))) index.get(k) && index.get(k).delete(e); for (const k of keysOf(e)) { if (!index.has(k)) index.set(k, new Set()); index.get(k).add(e); } }
       if (res.affected) events.push({ gen, lin: L.id, kind: 'sound', id: rule.id, family: rule.family, name: rule.name, desc: rule.desc, notation, ...res });
     }
     // the hand-written leftovers keep their measured share of all changes
@@ -3862,7 +3918,11 @@ function originLabel(o) {
 function snapshot(L, gen, rates) {
   const words = {};
   const comp = { inherited: 0, derived: 0, shift: 0, compound: 0, loan: 0, coined: 0, other: 0 };
-  for (const e of L.entries.values()) { words[e.gloss] = [ipa(e.form), e.origin.type, originLabel(e.origin)]; comp[e.origin.type]++; }
+  for (const e of L.entries.values()) {
+    // an unchanged word keeps the same record from one century to the next, which keeps long runs small
+    if (!e._rec || e._recForm !== e.form || e._recOrigin !== e.origin) { e._rec = [ipaOf(e.form), e.origin.type, originLabel(e.origin)]; e._recForm = e.form; e._recOrigin = e.origin; }
+    words[e.gloss] = e._rec; comp[e.origin.type]++;
+  }
   return { gen, words, comp, stressRule: L.stressRule, rates, grammar: L.grammar ? Gr.copy(L.grammar) : null };
 }
 
@@ -3908,7 +3968,7 @@ const drift = (x, rng, sigma, theta = 0) => x - theta * x + sigma * gauss(rng);
 
 function copyLanguage(L) {
   const C = { name: L.name, short: L.short, stressRule: L.stressRule, grammar: L.grammar ? Gr.copy(L.grammar) : null, entries: new Map(), problems: [] };
-  for (const [g, e] of L.entries) C.entries.set(g, Object.assign({}, e, { form: e.form.map(clone), history: e.history.slice() }));
+  for (const [g, e] of L.entries) C.entries.set(g, Object.assign({}, e, { history: e.history.slice() }));
   return C;
 }
 
@@ -4295,6 +4355,39 @@ function nameFromWords(words, rng, taken) {
 const LANG_PROFILES = CD && CD.LANGS ? Object.fromEntries(Object.entries(CD.LANGS).map(([k, v]) => [k, v.label])) : {};
 const API = { get TABLE_FAMILIES() { return TC && TC.data() ? TC.FAMILY_NAMES() : []; }, PROFILES, LANG_PROFILES, profileShares, simulate, simulateSteps, continueSteps, continueSim, generateTree, nameFromWords, DEFAULTS, parseLexicon, randomLanguage, makeRng, summarize, makeLanguage, inventoryOf, ERA_IDS, PRE };
 if (typeof module !== 'undefined') module.exports = API; else window.Panini = API;
+
+})();
+</script>
+<script>/* worker.js */
+(function () {
+// Panini — runs the simulation in the background, so the page stays responsive.
+// The page builds a worker from the simulation's own inline scripts plus this file (see runWorker in ui.html).
+// Finished runs stay here, because a run's working state (random streams, living languages) can't be
+// sent to the page; the page gets a plain copy and refers to a run by its id.
+if (typeof document === 'undefined' && typeof module === 'undefined') {
+  const runs = new Map();
+  self.onmessage = ev => {
+    const m = ev.data;
+    if (m.table) { self.PaniniChangeTable = m.table; return; }
+    const progress = p => self.postMessage({ job: m.job, progress: p });
+    try {
+      let steps;
+      if (m.cmd === 'run') {
+        const cfg = m.cfg;
+        if (m.preOf != null) { const old = runs.get(m.preOf); if (!old) throw new Error('That prehistory is gone; grow a new family'); cfg.prehistory.run = old.pre.run; }
+        steps = self.Panini.simulateSteps(cfg);
+      } else {
+        const R = runs.get(m.id); if (!R) throw new Error('This run cannot be continued');
+        m.names.forEach((n, i) => { R.lineages[i].name = n; }); // names edited on the page
+        steps = self.Panini.continueSteps(R, m.opts);
+      }
+      let r = steps.next(); while (!r.done) { progress(r.value); r = steps.next(); }
+      const id = m.cmd === 'run' ? m.job : m.id;
+      runs.set(id, r.value); for (const k of runs.keys()) if (k !== id && k !== m.keep) runs.delete(k);
+      self.postMessage({ job: m.job, id, result: r.value });
+    } catch (err) { self.postMessage({ job: m.job, error: err.message }); }
+  };
+}
 
 })();
 </script>
@@ -4886,12 +4979,41 @@ if (typeof module !== 'undefined') module.exports = API; else window.PaniniSpeec
     if (!cfg.start.text.trim()) { $('sMsg').textContent = 'There are no words yet.'; return; }
     run(cfg);
   }
+  // Simulations run in a background worker made of the page's own simulation scripts (src/worker.js). It keeps the
+  // finished runs; the page holds copies. If a worker can't start, the run happens here and the page waits.
+  let worker = null, noWorker = false, sentTable = false, jobs = 0, busy = null; // busy: { job, done, fail, say }
+  const SIM_PARTS = /^\/\* (phonology|changes|lexdata|lexdata-ancient|lexdata-pie|lexdata-more|grammardata|changedata|typology|tablechange|stateprofiledata|stateprofile|semshiftdata|erasdata|routedata|ratedata|data|grammar|engine|worker)\.js \*\//;
+  function runWorker() {
+    if (worker || noWorker) return worker;
+    try {
+      const code = [...document.scripts].map(x => x.textContent).filter(t => SIM_PARTS.test(t));
+      const url = URL.createObjectURL(new Blob(['self.window = self;\n', code.join('\n')], { type: 'text/javascript' }));
+      worker = new Worker(url); sentTable = false;
+      worker.onmessage = ev => {
+        const m = ev.data, b = busy; if (!b || m.job !== b.job) return;
+        if (m.progress) { const p = m.progress; b.say(`Simulating${p.prehistory ? ' the prehistory' : ''}… century ${p.gen} of ${p.total}`); return; }
+        busy = null; if (m.error) b.fail(new Error(m.error)); else { m.result.runId = m.id; b.done(m.result); }
+      };
+      worker.onerror = ev => { ev.preventDefault(); console.error(ev.message); const b = busy; worker = null; noWorker = true; busy = null; if (b) { if (b.here) b.here(); else b.fail(new Error('The background run stopped')); } };
+    } catch (err) { worker = null; noWorker = true; }
+    return worker;
+  }
+  // here: the same work without a worker
+  function simulate(msg, { say, done, fail, here }) {
+    const direct = () => { busy = { job: ++jobs }; setTimeout(() => { let r; try { r = here(); } catch (err) { busy = null; fail(err); return; } busy = null; done(r); }, 20); };
+    const w = runWorker(); if (!w || (msg.cmd === 'more' && msg.id == null)) { direct(); return; }
+    if (!sentTable && window.PaniniChangeTable) { w.postMessage({ table: window.PaniniChangeTable }); sentTable = true; }
+    busy = { job: ++jobs, say, done, fail, here: msg.cmd === 'run' ? direct : null };
+    w.postMessage(Object.assign({ job: busy.job, keep: R ? R.runId : null }, msg));
+  }
   let lastCfg = null;
-  function run(cfg) {
-    $('sGrow').disabled = true; $('sMsg').textContent = 'Simulating…';
-    setTimeout(() => {
-      try { R = Sim.simulate(cfg); lastCfg = cfg; }
-      catch (err) { console.error(err); $('sMsg').textContent = 'The simulation stopped with an error: ' + err.message; $('sGrow').disabled = false; return; }
+  function run(cfg, preOf) {
+    if (busy) return;
+    $('sGrow').disabled = true; const say = t => { $('sMsg').textContent = t; if (!$('v-tree').hidden) $('tCounter').textContent = t; }; say('Simulating…');
+    const fail = err => { console.error(err); $('sGrow').disabled = false; say('The simulation stopped with an error: ' + err.message); syncMoreOne(); };
+    const here = () => Sim.simulate(preOf != null || cfg.prehistory && cfg.prehistory.node != null ? Object.assign({}, cfg, { prehistory: Object.assign({}, cfg.prehistory, { run: R.pre.run }) }) : cfg);
+    simulate({ cmd: 'run', cfg, preOf }, { say, fail, here, done: result => {
+      R = result; lastCfg = cfg;
       $('sGrow').disabled = false; $('sMsg').textContent = '';
       layout();
       st.phase = 'grow'; st.t = 0; st.gen = R.centuries; st.gloss = null; st.spread = null; $('treeHide').hidden = true; st.tab = 'words';
@@ -4903,7 +5025,7 @@ if (typeof module !== 'undefined') module.exports = API; else window.PaniniSpeec
       const aboutNote = tr.mode === 'random' ? `This family ended with ${tr.alive} language${tr.alive === 1 ? '' : 's'}. ` : tr.mode === 'about' ? `You asked for about ${R.cfg.nLanguages} languages on average; this family ended with ${tr.alive}. ` : '';
       $('status').textContent = ''; st.note = tr.neverSurvived ? 'Every family died out with these rates, so this is a single language. Lower extinctions or raise splits in More settings.' : !tr.hit ? `Could not get exactly ${tr.target} languages; the closest was ${tr.alive}.` : aboutNote + (R.problems.length ? `Some words were skipped: ${R.problems.slice(0, 2).join('; ')}` : '');
       preOpen = false; st.pre = false; show('tree'); animate();
-    }, 20);
+    } });
   }
   // ---------- prehistory ----------
   // the tree the starting language came out of; clicking another living language starts over from that one
@@ -4944,7 +5066,7 @@ if (typeof module !== 'undefined') module.exports = API; else window.PaniniSpeec
   function regenerate() {
     const P0 = R.pre, id = st.sel;
     $('regen').disabled = true; $('tCounter').textContent = 'Simulating…';
-    run(Object.assign({}, lastCfg, { seed: `${lastCfg.seed.split('/')[0]}/${++regens}`, table: R.cfg.table, prehistory: Object.assign({}, lastCfg.prehistory, { run: P0.run, node: id }) }));
+    run(Object.assign({}, lastCfg, { seed: `${lastCfg.seed.split('/')[0]}/${++regens}`, table: R.cfg.table, prehistory: Object.assign({}, lastCfg.prehistory, { node: id }) }), R.runId);
   }
   function leavePre() { if (!st.pre) return; st.pre = false; st.sel = st.back.sel; st.gen = st.back.gen; st.sentFor = null; }
   $('preBtn').addEventListener('click', () => { preOpen = !preOpen; if (!preOpen) leavePre(); st.editing = false; $('toName').setAttribute('aria-pressed', 'false'); renderExplore(); });
@@ -5137,25 +5259,29 @@ if (typeof module !== 'undefined') module.exports = API; else window.PaniniSpeec
     $('keep').hidden = $('toName').hidden = !!st.pre; $('regen').hidden = !st.pre;
     if (st.pre) {
       const l = L(st.sel), ok = l.endType === 'alive';
-      $('regen').textContent = `Regenerate from ${l.name}`; $('regen').disabled = !ok; $('regen').title = ok ? '' : 'Only a language still spoken at the end of the prehistory can start a family';
+      $('regen').textContent = `Regenerate from ${l.name}`; $('regen').disabled = !ok || !!busy; $('regen').title = ok ? '' : 'Only a language still spoken at the end of the prehistory can start a family';
       return;
     }
     if (st.evo == null) st.evo = 0;
     const ids = livingUnder(st.evo);
     $('moreWho').textContent = T(st.evo).name;
-    $('moreGo').disabled = !ids.length; $('moreGo').title = ids.length ? '' : 'Nothing in this branch is still spoken';
+    $('moreGo').disabled = !ids.length || !!busy; $('moreGo').title = ids.length ? '' : 'Nothing in this branch is still spoken';
   }
   function keepEvolving(evoId) {
     const only = evoId == null || evoId === 0 ? null : livingUnder(evoId);
     const extra = Math.max(1, Math.min(50, +$('moreC').value || 10));
     const from = R.centuries, n0 = R.lineages.length;
     const roots = R.lineages.filter(l => l.endType === 'alive' && l.end === from && (only == null || only.includes(l.id))).map(l => l.id);
-    try { Sim.continueSim(R, { centuries: extra, only, seed: 'more' + Math.random() }); }
-    catch (err) { $('status').textContent = err.message; return; }
+    if (busy) return;
+    const opts = { centuries: extra, only, seed: 'more' + Math.random() }, say = t => { $('tCounter').textContent = t; };
+    $('moreGo').disabled = true; say('Simulating…');
+    simulate({ cmd: 'more', id: R.runId, names: R.lineages.map(l => l.name), opts }, { say, here: () => Sim.continueSim(R, opts), fail: err => { $('status').textContent = err.message; renderExplore(); }, done: result => {
+    R = result; st.pre = false; show('tree');
     const focus = new Set([...roots, ...R.lineages.slice(n0).map(l => l.id)]);
     layout(); st.phase = 'grow'; st.gloss = null; st.note = '';
     $('explore').hidden = true; $('labels').innerHTML = ''; $('labels').dataset.live = ''; $('treeCanvas').classList.remove('clickable'); $('status').textContent = '';
     animate({ from, focus, done: () => { stopAnim(); st.t = R.centuries; startExplore(); } });
+    } });
   }
   function startExplore() {
     st.editing = false;

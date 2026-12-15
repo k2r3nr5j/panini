@@ -16,9 +16,7 @@ function ctxOf(w, i, len) {
   const stress = s.t === 'V' ? (s.stress || w.filter(Ph.isNuc).length === 1 ? "'" : '') : '';
   return `${stress}${cls(w[i - 1])}_${cls(w[i + len])}`;
 }
-// segments are replaced, never edited, once in a word (stress aside, which the key ignores), so keys can be cached
-const KEY = new WeakMap();
-const keyOf = s => { let k = KEY.get(s); if (k === undefined) { k = Ph.phonemeKey(Object.assign({}, s, { stress: false })); KEY.set(s, k); } return k; };
+const keyOf = Ph.keyOf;
 const seqKey = (w, i, len) => { let k = ''; for (let j = i; j < i + len; j++) k += keyOf(w[j]); return k; };
 
 // ---------- the table, with back-off ----------
@@ -140,23 +138,41 @@ function synthCell(fam, a, ctx) {
 
 // ---------- drawing this century's rules ----------
 // opportunities: every (sound, context) the lexicon has, with how many times it occurs
-function opportunities(L) {
-  const T = data();
-  const opp = new Map();
-  for (const e of L.entries.values()) {
-    const w = e.form;
-    for (let i = 0; i < w.length; i++) {
+const WORD_OPP = new WeakMap(); // each finished word's own list
+function wordOpp(w) {
+  let o = WORD_OPP.get(w); if (o) return o;
+  const T = data(); o = [];
+  for (let i = 0; i < w.length; i++) {
       for (const len of [1, 2]) {
         if (i + len > w.length) continue;
         if (len === 2 && !(Ph.isV(w[i]) && (Ph.isV(w[i + 1]) || Ph.isGlide(w[i + 1])))) continue; // diphthongs only
         const a = seqKey(w, i, len);
         if (len === 2 && !(T && T.multi && T.multi[a])) continue;
-        const k = a + '|' + ctxOf(w, i, len);
-        opp.set(k, (opp.get(k) || 0) + 1);
-      }
+        o.push(a + '|' + ctxOf(w, i, len));
     }
   }
-  return opp;
+  WORD_OPP.set(w, o); return o;
+}
+// kept on the language (L._opp) until a word changes (touch() in engine.js clears it)
+function opportunities(L) {
+  if (L._opp) return L._opp;
+  const opp = new Map();
+  for (const e of L.entries.values()) for (const k of wordOpp(e.form)) opp.set(k, (opp.get(k) || 0) + 1);
+  return (L._opp = opp);
+}
+// the same, with each key split into sound and context, and the contexts of each sound
+const SPLIT = new Map();
+const split = k => { let s = SPLIT.get(k); if (!s) SPLIT.set(k, s = k.split('|')); return s; };
+// the cell of a split key, remembered per family table
+const CELLS = new Map();
+function cellAt(fam, k) {
+  let m = CELLS.get(fam); if (!m) { if (CELLS.size > 40) CELLS.clear(); CELLS.set(fam, m = new Map()); }
+  let c = m.get(k); if (c === undefined) { const [a, ctx] = split(k); c = cell(fam, a, ctx) || null; m.set(k, c); } return c;
+}
+function contexts(L) {
+  const opp = opportunities(L); if (L._ctx && L._ctx.opp === opp) return L._ctx.by;
+  const by = new Map(); for (const k of opp.keys()) { const [a, ctx] = split(k); if (!by.has(a)) by.set(a, []); by.get(a).push(ctx); }
+  L._ctx = { opp, by }; return by;
 }
 const pickOut = (rng, o) => { const tot = o.reduce((s, x) => s + x[1], 0); let r = rng() * tot; for (const x of o) { r -= x[1]; if (r <= 0) return x[0]; } return o[o.length - 1][0]; };
 function partnerOf(a) {
@@ -175,14 +191,14 @@ function drawRules(L, fam, rng, scale, one) {
   const fired = [], done = new Set();
   let pickCell = null;
   if (one) {
-    let t = 0; const cs = []; for (const [k] of opp) { const [a, ctx] = k.split('|'), c = cell(fam, a, ctx); if (!c || !c.o.length) continue; t += 1 - Math.exp(-c.h * scale); cs.push([k, t]); }
+    let t = 0; const cs = []; for (const [k] of opp) { const c = cellAt(fam, k); if (!c || !c.o.length) continue; t += 1 - Math.exp(-c.h * scale); cs.push([k, t]); }
     if (!cs.length) return []; const u = rng() * t; pickCell = cs.find(c => c[1] >= u)[0];
   }
   let expected = 0; // expected number of cells firing this century
   for (const [k] of opp) {
     if (one && k !== pickCell) continue;
-    const [a, ctx] = k.split('|');
-    const c = cell(fam, a, ctx); if (!c || !c.o.length) continue;
+    const [a, ctx] = split(k);
+    const c = cellAt(fam, k); if (!c || !c.o.length) continue;
     const pf = 1 - Math.exp(-c.h * scale);
     expected += pf;
     if (done.has(a)) continue;
@@ -191,8 +207,8 @@ function drawRules(L, fam, rng, scale, one) {
     const pb = (c.o.find(x => x[0] === b) || [0, 0])[1] * (1 - Math.exp(-c.h));
     // the rule's reach: the sound's other contexts where the same outcome is about as likely
     const ctxs = new Set([ctx]);
-    for (const [k2] of opp) {
-      const [a2, ctx2] = k2.split('|'); if (a2 !== a || ctx2 === ctx) continue;
+    for (const ctx2 of contexts(L).get(a)) {
+      if (ctx2 === ctx) continue;
       const c2 = cell(fam, a, ctx2); if (!c2) continue;
       const p2 = (c2.o.find(x => x[0] === b) || [0, 0])[1] * (1 - Math.exp(-c2.h));
       if (rng() < Math.min(1, p2 / (pb || 1e-9))) ctxs.add(ctx2);
@@ -221,12 +237,14 @@ function makeRule(parts, fam) {
   const verb = lost ? (parts.length > 1 ? 'are lost' : 'is lost') : (parts.length > 1 ? 'become ' : 'becomes ') + parts.map(p => p.b === '∅' ? 'nothing' : p.b).join(' and ');
   const all = [...parts[0].ctxs];
   const envText = all.length > 3 ? `${all.length} contexts` : all.join(', ');
+  const inputs = [...new Set(parts.map(p => Ph.parse(p.a).segs.map(keyOf)[0]))];
   return {
-    inputs: [...new Set(parts.map(p => Ph.parse(p.a).segs.map(keyOf)[0]))], // the first sound of each input
+    inputs, // the first sound of each input
     id: 'table', family: 'table', name: `${who} ${verb}${all.length <= 2 ? ' (' + all.map(CTX_TEXT).join('; ') + ')' : ''}`,
     desc: `${who} ${verb} in ${all.length === 1 ? 'one context' : all.length + ' contexts'}, drawn from ${fam.startsWith('synthetic') ? 'an invented family pattern, measured spread around ' + (/^synthetic:([^#]+)/.test(fam) ? fam.replace(/^synthetic:([^#]+).*/, '$1') : 'all measured families') : fam === 'all' ? 'changes measured in all measured families' : 'changes measured in the ' + fam + ' family'}.`,
     notation: `${lhs} > ${rhs} / ${envText}`,
     applyWord(w) {
+      const ks = Ph.keysOf(w); if (!inputs.some(k => ks.includes(k))) return w;
       let ch = false; const o = [];
       for (let i = 0; i < w.length;) {
         let hit = null;

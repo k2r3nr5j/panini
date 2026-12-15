@@ -22,7 +22,7 @@ function coreEntries(L) { CORE_SET = CORE_SET || new Set(Object.keys(D.BASE_MEAN
 function statePass(L, rule, rng, beta) {
   if (!beta || !SP || !SP.data) return true;
   const core = coreEntries(L);
-  const before = SP.dist2(SP.features(core.map(e => e.form)));
+  const before = L._dist != null ? L._dist : (L._dist = SP.dist2(SP.features(core.map(e => e.form))));
   const after = SP.dist2(SP.features(core.map(e => rule.applyWord(e.form))));
   return rng() < Math.min(1, Math.exp(-beta / 2 * (after - before)));
 }
@@ -94,7 +94,9 @@ function parseLexicon(text) {
 
 // ---------- language objects ----------
 function ipa(segs) { return Ph.render(segs); }
-// Word forms are replaced, never edited in place, once they are in the lexicon, so a form's key can be cached.
+// Word forms are replaced, never edited in place, once they are in the lexicon, so a form's key and IPA can be cached.
+const IPAS = new WeakMap();
+function ipaOf(form) { let k = IPAS.get(form); if (k === undefined) { k = Ph.render(form); IPAS.set(form, k); } return k; }
 const KEYS = new WeakMap();
 function key(segs) { let k = KEYS.get(segs); if (k === undefined) { k = Ph.render(segs, { noStress: true }); KEYS.set(segs, k); } return k; }
 
@@ -319,44 +321,49 @@ function romanize(s) { return s.normalize('NFD').replace(/t͡ʃ/g, 'ch').replace
 // Real lexicons have few (Spanish: 5 of 32 sounds under 0.5%).
 const MARGINAL = 0.005;
 function summary(L) { return L._S || (L._S = summarize(L)); }
-function touch(L) { if (!L._held) L._S = null; }
+function touch(L) { if (!L._held) L._S = null; L._opp = null; L._dist = null; L._keys = null; } // everything cached about the lexicon as it stands
 // while many words are replaced one by one, the summary of the century's start is good enough (recounting is slow)
 function hold(L, f) { summary(L); L._held = true; try { return f(); } finally { L._held = false; touch(L); } }
+// what one finished word adds to the summary, worked out once
+const FACTS = new WeakMap();
+function factsOf(w) {
+  let f = FACTS.get(w); if (f) return f;
+  const ks = Ph.keysOf(w), nuc = w.filter(isNuc).length, n = w.length;
+  f = { ks, gem: false, nasStop: false, stopStop: false, maxCl: 0, initCl: false, initSC: false, finCl: false, diph: false, unstFull: false, finV: false, longW: nuc >= 3, back: false, vnc: false, hiatus: false };
+  for (let i = 0; i < n; i++) {
+    const s = w[i], x = w[i + 1];
+    if (isV(s)) {
+      if (!s.stress && !(s.h === 1 && s.b === 'c') && nuc > 1) f.unstFull = true;
+      if (s.b === 'b') f.back = true;
+      if (Ph.isGlide(x) && !isV(w[i + 2])) f.diph = true;
+      if (isV(x)) f.hiatus = true;
+      if (isC(x) && x.manner === 'nasal' && !x.syl && (i + 2 >= n || (isC(w[i + 2]) && !w[i + 2].syl))) f.vnc = true;
+    }
+    if (isC(s) && isC(x)) {
+      if (ks[i] === ks[i + 1]) f.gem = true;
+      if (s.manner === 'nasal' && !s.syl && isObs(x) && x.place !== s.place) f.nasStop = true;
+      if (s.manner === 'stop' && (x.manner === 'stop' || x.manner === 'affr') && ks[i] !== ks[i + 1]) f.stopStop = true;
+    }
+  }
+  let run = 0; for (const s of w) { if (isC(s) && !s.syl) { run++; f.maxCl = Math.max(f.maxCl, run); } else run = 0; }
+  if (isObs(w[0]) && isObs(w[1]) && n > 2) f.initCl = true;
+  if (isC(w[0]) && w[0].place === 'alv' && w[0].manner === 'fric' && isC(w[1]) && !w[1].syl) f.initSC = true;
+  if (n > 2 && isC(w[n - 1]) && isC(w[n - 2]) && !w[n - 1].syl && !w[n - 2].syl) f.finCl = true;
+  if (isV(w[n - 1]) && !w[n - 1].stress && !w[n - 1].long && nuc > 1) f.finV = true;
+  FACTS.set(w, f); return f;
+}
 function summarize(L) {
   const invMap = new Map();
   const finals = []; let gem = false, nasStop = false, stopStop = false, maxCl = 0, initCl = false, initSC = false, finCl = false;
   let diph = false, unstFull = false, finV = false, longW = false, back = false, vnc = false, hiatus = false;
-  const vowelCount = new Map();
   for (const e of L.entries.values()) {
-    const w = e.form;
-    for (let i = 0; i < w.length; i++) {
-      const s = w[i]; const k = Ph.phonemeKey(s);
-      if (!invMap.has(k)) invMap.set(k, { seg: s, n: 0 });
-      invMap.get(k).n++;
-      const n = w[i + 1];
-      if (isV(s)) {
-        vowelCount.set(k, (vowelCount.get(k) || 0) + 1);
-        if (!s.stress && !(s.h === 1 && s.b === 'c') && w.filter(isNuc).length > 1) unstFull = true;
-        if (s.b === 'b') back = true;
-        if (Ph.isGlide(n) && !isV(w[i + 2])) diph = true;
-        if (isV(n)) hiatus = true;
-        if (isC(n) && n.manner === 'nasal' && !n.syl && (i + 2 >= w.length || (isC(w[i + 2]) && !w[i + 2].syl))) vnc = true;
-      }
-      if (isC(s) && isC(n)) {
-        if (Ph.phonemeKey(s) === Ph.phonemeKey(n)) gem = true;
-        if (s.manner === 'nasal' && !s.syl && isObs(n) && n.place !== s.place) nasStop = true;
-        if (s.manner === 'stop' && (n.manner === 'stop' || n.manner === 'affr') && Ph.phonemeKey(s) !== Ph.phonemeKey(n)) stopStop = true;
-      }
-    }
-    let run = 0; for (const s of w) { if (isC(s) && !s.syl) { run++; maxCl = Math.max(maxCl, run); } else run = 0; }
-    if (isObs(w[0]) && isObs(w[1]) && w.length > 2) initCl = true;
-    if (isC(w[0]) && w[0].place === 'alv' && w[0].manner === 'fric' && isC(w[1]) && !w[1].syl) initSC = true;
-    const n = w.length;
-    if (n > 2 && isC(w[n - 1]) && isC(w[n - 2]) && !w[n - 1].syl && !w[n - 2].syl) finCl = true;
-    finals.push(w[n - 1]);
-    if (isV(w[n - 1]) && !w[n - 1].stress && !w[n - 1].long && w.filter(isNuc).length > 1) finV = true;
-    if (w.filter(isNuc).length >= 3) longW = true;
+    const w = e.form, f = factsOf(w), ks = f.ks;
+    for (let i = 0; i < ks.length; i++) { const x = invMap.get(ks[i]); if (x) x.n++; else invMap.set(ks[i], { seg: w[i], n: 1 }); }
+    gem = gem || f.gem; nasStop = nasStop || f.nasStop; stopStop = stopStop || f.stopStop; maxCl = Math.max(maxCl, f.maxCl); initCl = initCl || f.initCl; initSC = initSC || f.initSC; finCl = finCl || f.finCl;
+    diph = diph || f.diph; unstFull = unstFull || f.unstFull; finV = finV || f.finV; longW = longW || f.longW; back = back || f.back; vnc = vnc || f.vnc; hiatus = hiatus || f.hiatus;
+    finals.push(w[w.length - 1]);
   }
+  const vowelCount = new Map(); for (const [k, x] of invMap) if (isV(x.seg)) vowelCount.set(k, x.n);
   let common = null, cm = -1;
   for (const [k, n] of vowelCount) { const s = invMap.get(k).seg; if (!s.long && !s.nas && n > cm) { cm = n; common = s; } }
   common = common ? Object.assign(clone(common), { stress: false }) : { t: 'V', h: 3, b: 'c', r: false };
@@ -391,18 +398,19 @@ function ruleNotation(rule, S) {
 const TYP_REF = 0.03;
 const rarity = k => Math.min(0, Math.log(Typ.freq(k) / TYP_REF));
 function previewRule(L, rule) {
-  let affected = 0; const before = new Map(); const after = new Map();
+  let affected = 0;
+  // how many words have each form now (kept until a word changes), and what the rule would add and take away
+  const before = L._keys || (L._keys = (() => { const m = new Map(); for (const e of L.entries.values()) { const k = key(e.form); m.set(k, (m.get(k) || 0) + 1); } return m; })());
+  const delta = new Map(), add = (k, d) => delta.set(k, (delta.get(k) || 0) + d);
   const segDelta = Typ ? new Map() : null; // change in each sound's count, over the changed words
   const bump = (segs, d) => { for (const s of segs) { const k = Ph.phonemeKey(s); segDelta.set(k, (segDelta.get(k) || 0) + d); } };
   for (const e of L.entries.values()) {
-    const k0 = key(e.form); before.set(k0, (before.get(k0) || 0) + 1);
-    const out = rule.applyWord(e.form);
-    const k1 = key(out);
-    if (k1 !== k0) { affected++; if (segDelta) { bump(e.form, -1); bump(out, 1); } }
-    after.set(k1, (after.get(k1) || 0) + 1);
+    const out = rule.applyWord(e.form); if (out === e.form) continue;
+    const k0 = key(e.form), k1 = key(out);
+    if (k1 !== k0) { affected++; if (segDelta) { bump(e.form, -1); bump(out, 1); } add(k0, -1); add(k1, 1); }
   }
-  const homBefore = [...before.values()].reduce((s, n) => s + n - 1, 0);
-  const homAfter = [...after.values()].reduce((s, n) => s + n - 1, 0);
+  let moreForms = 0; // words sharing a form = words − different forms
+  for (const [k, d] of delta) { const n0 = before.get(k) || 0; if (!n0 && d > 0) moreForms++; else if (n0 && n0 + d <= 0) moreForms--; }
   // how much more (or less) typical the inventory becomes: PHOIBLE log-odds of each sound
   // the change brings in, minus those of each sound it removes completely
   let typDelta = 0;
@@ -415,7 +423,7 @@ function previewRule(L, rule) {
       else if (n0 > 0 && n0 + d <= 0) typDelta -= rarity(k);
     }
   }
-  return { affected, newHomophones: Math.max(0, homAfter - homBefore), typDelta };
+  return { affected, newHomophones: Math.max(0, -moreForms), typDelta };
 }
 
 function applyRule(L, rule, gen, rng, irregularity, only) {
@@ -424,10 +432,9 @@ function applyRule(L, rule, gen, rng, irregularity, only) {
   for (const e of (only || L.entries.values())) {
     let out = rule.applyWord(e.form);
     if (out === e.form) continue;
-    out = out.map(clone);
     if (!out.some(isNuc)) continue; // never leave a word with no vowel
-    Ph.applyStress(out, rule.newStressRule || L.stressRule);
-    const before = ipa(e.form), after = ipa(out);
+    out = Ph.restress(out, rule.newStressRule || L.stressRule);
+    const before = ipaOf(e.form), after = ipaOf(out);
     if (before === after) { e.form = out; touch(L); continue; }
     if (irregularity > 0 && rng() < irregularity) { exceptions.push(e.gloss); continue; }
     e.form = out; affected++; touch(L);
@@ -454,7 +461,7 @@ function soundChangeStep(L, gen, rng, opts, recent, tend, n) {
     // which words contain each sound, kept current as rules change words, so a rule only visits
     // the words it can change
     let index = null;
-    const keysOf = e => new Set(e.form.map(TC.keyOf));
+    const keysOf = e => new Set(Ph.keysOf(e.form));
     const reindex = () => { index = new Map(); for (const e of L.entries.values()) for (const k of keysOf(e)) { if (!index.has(k)) index.set(k, new Set()); index.get(k).add(e); } };
     if (rules.length) reindex();
     for (const first of rules) {
@@ -467,7 +474,7 @@ function soundChangeStep(L, gen, rng, opts, recent, tend, n) {
       const only = new Set(); for (const k of rule.inputs) for (const e of index.get(k) || []) only.add(e);
       const before = new Map([...only].map(e => [e, e.form]));
       const res = applyRule(L, rule, gen, rng, opts.irregularity, only);
-      for (const [e, f0] of before) if (e.form !== f0) { for (const k of new Set(f0.map(TC.keyOf))) index.get(k) && index.get(k).delete(e); for (const k of keysOf(e)) { if (!index.has(k)) index.set(k, new Set()); index.get(k).add(e); } }
+      for (const [e, f0] of before) if (e.form !== f0) { for (const k of new Set(Ph.keysOf(f0))) index.get(k) && index.get(k).delete(e); for (const k of keysOf(e)) { if (!index.has(k)) index.set(k, new Set()); index.get(k).add(e); } }
       if (res.affected) events.push({ gen, lin: L.id, kind: 'sound', id: rule.id, family: rule.family, name: rule.name, desc: rule.desc, notation, ...res });
     }
     // the hand-written leftovers keep their measured share of all changes
@@ -823,7 +830,11 @@ function originLabel(o) {
 function snapshot(L, gen, rates) {
   const words = {};
   const comp = { inherited: 0, derived: 0, shift: 0, compound: 0, loan: 0, coined: 0, other: 0 };
-  for (const e of L.entries.values()) { words[e.gloss] = [ipa(e.form), e.origin.type, originLabel(e.origin)]; comp[e.origin.type]++; }
+  for (const e of L.entries.values()) {
+    // an unchanged word keeps the same record from one century to the next, which keeps long runs small
+    if (!e._rec || e._recForm !== e.form || e._recOrigin !== e.origin) { e._rec = [ipaOf(e.form), e.origin.type, originLabel(e.origin)]; e._recForm = e.form; e._recOrigin = e.origin; }
+    words[e.gloss] = e._rec; comp[e.origin.type]++;
+  }
   return { gen, words, comp, stressRule: L.stressRule, rates, grammar: L.grammar ? Gr.copy(L.grammar) : null };
 }
 
@@ -869,7 +880,7 @@ const drift = (x, rng, sigma, theta = 0) => x - theta * x + sigma * gauss(rng);
 
 function copyLanguage(L) {
   const C = { name: L.name, short: L.short, stressRule: L.stressRule, grammar: L.grammar ? Gr.copy(L.grammar) : null, entries: new Map(), problems: [] };
-  for (const [g, e] of L.entries) C.entries.set(g, Object.assign({}, e, { form: e.form.map(clone), history: e.history.slice() }));
+  for (const [g, e] of L.entries) C.entries.set(g, Object.assign({}, e, { history: e.history.slice() }));
   return C;
 }
 

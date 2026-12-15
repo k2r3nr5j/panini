@@ -152,7 +152,13 @@ P.parse = function parse(input) {
 };
 
 // ---------- Rendering ----------
-function renderC(s) {
+// The plain symbol for a place, manner and voicing, worked out once each.
+const BASE = {};
+function baseSym(s) {
+  const a = BASE[s.place] || (BASE[s.place] = {}), b = a[s.manner] || (a[s.manner] = [null, null]), v = s.voice ? 1 : 0;
+  return b[v] || (b[v] = findSym(s));
+}
+function findSym(s) {
   let sym = C_BY_KEY.get(`${s.place}|${s.manner}|${s.voice ? 1 : 0}`);
   if (!sym && s.manner === 'affr') {
     const st = C_BY_KEY.get(`${s.place}|stop|${s.voice ? 1 : 0}`) || C_BY_KEY.get(`alv|stop|${s.voice ? 1 : 0}`);
@@ -173,7 +179,10 @@ function renderC(s) {
       }
     }
   }
-  if (!sym) sym = '?';
+  return sym || '?';
+}
+function renderC(s) {
+  let sym = baseSym(s);
   if (s.prenas) sym = ({ lab: 'ᵐ', labdent: 'ᶬ', pal: 'ᶮ', vel: 'ᵑ', uvu: 'ᶰ', retro: 'ᶯ' }[s.place] || 'ⁿ') + sym;
   if (s.syl) sym += '̩';
   if (s.palz && s.place !== 'pal') sym += 'ʲ';
@@ -190,6 +199,10 @@ function renderV(s, showStress) {
 }
 P.renderSeg = (s, showStress) => s.t === 'V' ? renderV(s, showStress) : (renderC(s) + (showStress && s.syl && s.stress ? '́' : ''));
 P.phonemeKey = s => P.renderSeg(s, false);
+// The same, remembered: for words that are finished (a word's sounds are replaced, never edited, stress aside).
+const SEG_KEY = new WeakMap(), WORD_KEYS = new WeakMap();
+P.keyOf = s => { let k = SEG_KEY.get(s); if (k === undefined) { k = P.renderSeg(s, false); SEG_KEY.set(s, k); } return k; };
+P.keysOf = w => { let k = WORD_KEYS.get(w); if (!k) { k = w.map(P.keyOf); WORD_KEYS.set(w, k); } return k; };
 P.render = function render(segs, opts) {
   const nuclei = segs.filter(P.isNuc).length;
   const show = !(opts && opts.noStress) && nuclei > 1;
@@ -217,6 +230,16 @@ P.applyStress = function applyStress(segs, rule) {
   else target = nuc.length >= 2 ? nuc[nuc.length - 2] : nuc[0]; // penult
   segs[target].stress = true;
   return segs;
+};
+
+// The same for a finished word, which must not be edited: the word itself if its stress is already right,
+// else a copy with the stress moved.
+P.restress = function restress(segs, rule) {
+  const nuc = []; let on = 0; segs.forEach((s, i) => { if (P.isNuc(s)) { nuc.push(i); if (s.stress) on++; } });
+  if (!nuc.length) return segs;
+  const want = rule === 'free' ? -1 : rule === 'initial' ? nuc[0] : rule === 'final' ? nuc[nuc.length - 1] : nuc.length >= 2 ? nuc[nuc.length - 2] : nuc[0];
+  if (on === 1 && (want < 0 || segs[want].stress)) return segs;
+  return P.applyStress(segs.map(P.clone), rule);
 };
 
 // ---------- Feature distance (for loanword adaptation) ----------

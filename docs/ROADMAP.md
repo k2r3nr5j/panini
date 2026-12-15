@@ -152,7 +152,11 @@ Plan step 1 below (word replacement) now has **CLICS 4 as its base and DatSemShi
 
 **Also done (2026-12-14, after that; local, not pushed):** an uncorrelated clock, a replacement mix that varies by family, the larger word list (MEASURED.md section 18), changes redirected rather than cancelled by the pull (section 10), and a split rate fitted to real families (section 19). On the page: sources in a word's history can be opened, and example sentences fit the words a language has.
 
-**Next**
+**Speed (2026-12-14).** Facts about finished words and unchanged languages are remembered (phonology.js `keysOf`, engine.js `factsOf` and `touch`), which roughly halves run time with identical results. The page simulates in a background worker (`src/worker.js`).
+
+**Order set by the owner (2026-12-14):** 1. penetrance, 2. grammar, 3. language contact, 4. audio input and output.
+
+**Open before or alongside**
 1. ~~A much larger starting word list~~ (done).
 2. **Homophony is still too high** in invented languages (23% against a real 11%; worse since sound change was brought up to the real pace): mostly short words merging. They start and end with too many words of 3 sounds or fewer.
 3. Then the rest of the plan below.

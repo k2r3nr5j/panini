@@ -1067,12 +1067,14 @@ const CATALOG = [
       }
       if (!best || bd > 4) return null;
       const ak = Ph.phonemeKey(a), bk = Ph.phonemeKey(best);
-      return segRule({
+      const merge = segRule({
         id: 'marginal-merger', family: 'merger', name: `Rare ${ak} merges with ${bk}`,
         desc: `${ak} has become rare in the language, and the words that still have it switch to the similar, common ${bk}.`,
-        target: s => Ph.phonemeKey(Object.assign(clone(s), { stress: false })) === ak,
+        target: s => Ph.keyOf(s) === ak,
         change: s => { const n = clone(best); delete n._n; n.stress = s.stress; return n; }, env: E.any,
-      });
+      }), all = merge.applyWord;
+      merge.applyWord = w => Ph.keysOf(w).includes(ak) ? all(w) : w; // few words have it
+      return merge;
     },
   },
 

@@ -274,6 +274,8 @@ Each century except the last, every living lineage:
 
 The defaults are λ = 0.17 and μ = 0.03 per lineage per century, the same for every family. λ is fitted to 10 groups descended from one language, from Romance to Goidelic (MEASURED.md section 19); μ is *chosen*. Real diversification is much less even than a constant rate implies (section 11).
 
+**One constant rate** (the owner's choice, 2026-12-14). λ is the same for every family, branch and century. Real families split in bursts, but language counts can't separate a changing rate from lost branches, so Panini doesn't assume one. Two cases set λ from something else, also constant within a run: *Exactly* and *About* choose it to reach the number of languages asked for, and the prehistory chooses it to reach about 10 languages from 4.
+
 ### 6.2 Conditioning and the number of languages
 
 The tree is generated before any language, so redrawing it is cheap. Every mode conditions on **survival**: a tree in which every lineage died out is always rejected and redrawn with a seed derived from the original. Results are therefore samples of families *that survived*, the standard conditioning in phylogenetic birth–death models. The number of languages at the end has four modes:

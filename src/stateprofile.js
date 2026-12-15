@@ -9,35 +9,41 @@ const Ph = _r ? require('./phonology.js') : window.PaniniPhon;
 const Typ = _r ? (() => { try { return require('./typology.js'); } catch (_) { return null; } })() : (window.PaniniTypology || null);
 const DATA = _r ? (() => { try { return require('./stateprofiledata.js').STATE_PROFILE; } catch (_) { return null; } })() : ((window.PaniniStateProfile || {}).STATE_PROFILE || null);
 
-const KEY = new WeakMap();
-const keyOf = s => { let k = KEY.get(s); if (k === undefined) { k = Ph.phonemeKey(Object.assign({}, s, { stress: false })); KEY.set(s, k); } return k; };
 const QKEY = new WeakMap();
 const qualityOf = s => { let k = QKEY.get(s); if (k === undefined) { k = Ph.phonemeKey(Object.assign({}, s, { stress: false, long: false, nas: false })); QKEY.set(s, k); } return k; };
 const logit = (p, n) => { const e = 0.5 / Math.max(n, 1); const q = Math.min(1 - e, Math.max(e, p)); return Math.log(q / (1 - q)); };
 
+// what one word adds to the features, worked out once per finished word
+const PART = new WeakMap();
+function partOf(w) {
+  let p = PART.get(w); if (p) return p;
+  const ks = Ph.keysOf(w), qs = w.map(x => x.t === 'V' ? qualityOf(x) : null);
+  let run = 1, maxRun = 1, cl = 0, prev = null, sum = 0, n = 0;
+  w.forEach((x, i) => {
+    const k = ks[i]; if (prev !== null && k === prev) { run++; if (run > maxRun) maxRun = run; } else run = 1;
+    prev = k; if (x.t === 'C' && !x.syl) cl++; else { if (cl) { sum += cl; n++; } cl = 0; }
+  });
+  if (cl) { sum += cl; n++; }
+  PART.set(w, p = { key: ks.join(''), ks, qs, runs: maxRun >= 3 ? 1 : 0, sum, n, finalV: w[w.length - 1].t === 'V' ? 1 : 0 }); return p;
+}
 // words: array of segment arrays (the core vocabulary)
 function features(words) {
   words = words.filter(w => w.length);
   const n = words.length;
-  const keys = words.map(w => w.map(keyOf).join(''));
+  const parts = words.map(partOf), keys = parts.map(p => p.key);
   const count = new Map(); keys.forEach(k => count.set(k, (count.get(k) || 0) + 1));
   const lens = words.map(w => w.length);
   const meanLen = lens.reduce((a, b) => a + b, 0) / n;
   const sdLen = Math.sqrt(lens.reduce((a, b) => a + (b - meanLen) ** 2, 0) / n);
   const snd = new Map(); let nseg = 0, nv = 0; const vq = new Map(); const cons = new Map();
   let runs = 0, finalV = 0, clusterSum = 0, clusterN = 0;
-  for (const w of words) {
-    let run = 1, maxRun = 1, cl = 0, prev = null;
-    for (const x of w) {
-      const k = keyOf(x); snd.set(k, (snd.get(k) || 0) + 1); nseg++;
-      if (x.t === 'V') { nv++; const q = qualityOf(x); vq.set(q, (vq.get(q) || 0) + 1); } else cons.set(k, (cons.get(k) || 0) + 1);
-      if (prev !== null && k === prev) { run++; if (run > maxRun) maxRun = run; } else run = 1;
-      prev = k;
-      if (x.t === 'C' && !x.syl) cl++; else { if (cl) { clusterSum += cl; clusterN++; } cl = 0; }
+  for (const p of parts) {
+    const { ks, qs } = p;
+    for (let i = 0; i < ks.length; i++) {
+      const k = ks[i], q = qs[i]; snd.set(k, (snd.get(k) || 0) + 1);
+      if (q !== null) { nv++; vq.set(q, (vq.get(q) || 0) + 1); } else cons.set(k, (cons.get(k) || 0) + 1);
     }
-    if (cl) { clusterSum += cl; clusterN++; }
-    if (maxRun >= 3) runs++;
-    if (w[w.length - 1].t === 'V') finalV++;
+    nseg += ks.length; clusterSum += p.sum; clusterN += p.n; runs += p.runs; finalV += p.finalV;
   }
   let maxShare = 0, ent = 0;
   for (const c of snd.values()) { const p = c / nseg; if (p > maxShare) maxShare = p; ent -= p * Math.log(p); }
