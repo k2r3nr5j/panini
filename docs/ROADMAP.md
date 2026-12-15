@@ -146,11 +146,11 @@ Plan step 1 below (word replacement) now has **CLICS 4 as its base and DatSemShi
 
 **Done** (MEASURED.md section 15): the family map, the link table `src/linkdata.js`, the family test (global table plus a family lean, κ = 16), and the shifted-or-built survey (73% shifts on average, kept by family).
 
-**Also done (2026-12-14, later; local, not pushed):** the forager list and eras, words arriving from the CLICS table, prehistory with a pick of starting language (MEASURED.md section 16, MODELS.md 4.6), and bursts and lulls in the clocks (MEASURED.md section 13 part 4). Rule from the owner: **the page never shows numbers from the underlying models**; they belong in the docs.
+**Also done (2026-12-14, later; pushed):** the forager list and eras, words arriving from the CLICS table, prehistory with a pick of starting language (MEASURED.md section 16, MODELS.md 4.6), and bursts and lulls in the clocks (MEASURED.md section 13 part 4). Rule from the owner: **the page never shows numbers from the underlying models**; they belong in the docs.
 
-**Also done (2026-12-14, last; local, not pushed):** word replacement rebuilt on measured rates and sources, several unrelated starting languages in the prehistory, real word lengths for invented languages (MEASURED.md section 17). This settles items 1.1 and 1.3–1.6 of the plan below, with CLICS in place of DatSemShift. Latent words for missing sources (1.2) are stood in for by "another word". Indo-Aryan's fast pace isn't reproduced.
+**Also done (2026-12-14, last; pushed):** word replacement rebuilt on measured rates and sources, several unrelated starting languages in the prehistory, real word lengths for invented languages (MEASURED.md section 17). This settles items 1.1 and 1.3–1.6 of the plan below, with CLICS in place of DatSemShift. Latent words for missing sources (1.2) are stood in for by "another word". Indo-Aryan's fast pace isn't reproduced.
 
-**Also done (2026-12-14, after that; local, not pushed):** an uncorrelated clock, a replacement mix that varies by family, the larger word list (MEASURED.md section 18), changes redirected rather than cancelled by the pull (section 10), and a split rate fitted to real families (section 19). On the page: sources in a word's history can be opened, and example sentences fit the words a language has.
+**Also done (2026-12-14, after that; pushed):** an uncorrelated clock, a replacement mix that varies by family, the larger word list (MEASURED.md section 18), changes redirected rather than cancelled by the pull (section 10), and a split rate fitted to real families (section 19). On the page: sources in a word's history can be opened, and example sentences fit the words a language has.
 
 **Speed (2026-12-14).** Facts about finished words and unchanged languages are remembered (phonology.js `keysOf`, engine.js `factsOf` and `touch`), which roughly halves run time with identical results. The page simulates in a background worker (`src/worker.js`).
 
@@ -165,9 +165,9 @@ Plan step 1 below (word replacement) now has **CLICS 4 as its base and DatSemShi
 
 The previous session's handoff (2026-11-30) follows this section; its "Next, in order" and "Also noted" lists are folded into the plan below.
 
-**Branches.** `origin/main` is aac9d7d (defaults: a family grows to any number of languages, over 10 centuries). Local `main` holds this session's model work on top, not pushed: the owner wants to check it first.
+**Branches.** This session's model work has since been pushed (2026-12-14); it was local on `main` when this was written, with `origin/main` at aac9d7d (defaults: a family grows to any number of languages, over 10 centuries).
 
-### Done this session (local unless marked)
+### Done this session (all since pushed)
 
 - **Clocks fitted** (MEASURED.md section 13; `tools/clock-spread.js`, `clock-relatedness.js`, `clock-fit.js`).
   - Rates are inherited at splits. Spread of log pace: sisters 0.12, the same branch 0.38, Indo-European cousins 0.45, unrelated families 0.67. Inheritance beats "all independent" by a likelihood ratio of 63.8.
@@ -198,7 +198,7 @@ The previous session's handoff (2026-11-30) follows this section; its "Next, in 
 
 ### Plan, in order
 
-1. **Word replacement, rebuilt around DatSemShift** (agreed in principle; not started).
+1. **Word replacement, rebuilt around DatSemShift** (mostly done 2026-12-14, with CLICS 4 as the base: items 1.1 and 1.3–1.6; see the top section. 1.2, the latent lexicon, is not built: "another word" stands in for it.)
    1. **Use far more of DatSemShift.** Derivation shifts as well as polysemy (2,207 derivations); single-family shifts weighted down, not dropped (4,397 of 6,176); better concept matching (senses and glosses, verbs only to verbs). Goal: most meanings have several weighted incoming routes.
    2. **A latent lexicon for sources outside the word list.** When a pathway's source meaning isn't in the language, take its root form (the real word if the starting list has it, else one generated from the run's seed in the root language's sound shapes) and **replay the lineage's rule history on it**. Every rule applies word by word, so the replay is exact. Exceptions (and later penetrance) are drawn from a seed tied to the word and the rule, so sisters stay consistent, and sisters making the same shift get cognate words. The word then joins the lexicon. Each lineage stores its own accepted rules and points to its parent.
    3. **Derivation from related words**, not only diminutives: a DatSemShift derivation X → Y builds the new word from the word for X plus a derivational affix that lives in the lexicon (and wears down) like the diminutive.
@@ -224,7 +224,7 @@ The previous session's handoff (2026-11-30) follows this section; its "Next, in 
 
 ## Where things stand (2026-11-30, end of session) (previous handoff)
 
-Branch `measured-changes` (not pushed, not merged). The full model, every constant and every test result: **docs/MEASURED.md** (sections 1–11).
+Branch `measured-changes` (since merged into `main` and pushed). The full model, every constant and every test result: **docs/MEASURED.md** (sections 1–11).
 
 **Done in this stretch**
 - Measured change table from about 170,000 inherited word pairs, 35 families (22 with a recorded ancestor), `src/changetable.js`, loaded lazily by the page.
