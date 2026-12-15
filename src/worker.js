@@ -12,7 +12,7 @@ if (typeof document === 'undefined' && typeof module === 'undefined') {
       let steps;
       if (m.cmd === 'run') {
         const cfg = m.cfg;
-        if (m.preOf != null) { const old = runs.get(m.preOf); if (!old) throw new Error('That prehistory is gone; grow a new family'); cfg.prehistory.run = old.pre.run; }
+        if (m.preOf != null) { const old = runs.get(m.preOf); if (old) cfg.prehistory.run = old.pre.run; /* else it is grown again from its seed */ }
         steps = self.Panini.simulateSteps(cfg);
       } else {
         const R = runs.get(m.id); if (!R) throw new Error('This run cannot be continued');

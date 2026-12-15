@@ -5,7 +5,7 @@ import urllib.parse
 from pathlib import Path
 
 ROOT = Path(__file__).parent
-MODULES = ["phonology.js", "changes.js", "lexdata.js", "lexdata-ancient.js", "lexdata-pie.js", "lexdata-more.js", "grammardata.js", "changedata.js", "typology.js", "tablechange.js", "stateprofiledata.js", "stateprofile.js", "semshiftdata.js", "erasdata.js", "routedata.js", "ratedata.js", "data.js", "grammar.js", "sentence.js", "engine.js", "worker.js", "speech.js"]
+MODULES = ["phonology.js", "changes.js", "lexdata.js", "lexdata-ancient.js", "lexdata-pie.js", "lexdata-more.js", "grammardata.js", "changedata.js", "typology.js", "tablechange.js", "stateprofiledata.js", "stateprofile.js", "semshiftdata.js", "erasdata.js", "routedata.js", "ratedata.js", "data.js", "grammar.js", "sentence.js", "engine.js", "worker.js", "share.js", "speech.js"]
 # third-party scripts inlined before the modules (they define globals such as Fuse)
 VENDOR = ["vendor/fuse/fuse.min.js"]
 

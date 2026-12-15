@@ -5,7 +5,7 @@ A language family simulator, named after Panini, the Sanskrit grammarian who des
 Give it a starting vocabulary: any of 151 real languages. That means 106 living ones from English to Japanese to Tamil (from [NorthEuraLex](https://northeuralex.org), about 1,000 words each) and 45 ancient or reconstructed ones, from Latin, Hittite, Vedic Sanskrit and Gothic to Old Chinese and Proto-Austronesian. You can also start from an invented language or your own words. Panini then simulates a whole language family century by century:
 
 - **Regular sound change.** Each century, every living branch draws changes from a table measured from about 170,000 real ancestor–descendant word pairs in 35 families (Latin > Romance, Sanskrit > Indo-Aryan, Proto-Germanic, Proto-Sami, Old Japanese > Japanese …), for the sounds it has, in their contexts, and applies each to **every word at once**. A language with no measured family (an invented one, or Basque, or Swahili) gets an invented family pattern of its own, varying around the measured families as much as real families do. A small hand-written catalog covers what the table can't express. See docs/MEASURED.md.
-- **Splitting and extinction.** Branches split and die out as a birth–death process (λ splits and μ extinctions per lineage per century, defaults 0.11 and 0.03). A cap limits how many branches are alive at once.
+- **Splitting and extinction.** Branches split and die out as a birth–death process (λ splits and μ extinctions per lineage per century, defaults 0.17 and 0.03). A cap limits how many branches are alive at once.
 - **A pull toward human languages.** Each sound change is checked against a profile of what real languages look like (word length, homophones, vowel inventory …) and is less likely to take hold the further it would push the language outside it, so long runs stay human-like.
 - **Relaxed-clock rates, measured.** Each branch's rates (sound changes, word replacement, irregularity, receptiveness to borrowing) are log-normal and drift along the branch with a weak pull back to the average. Daughters start at their parent's rates, so sisters start alike and drift apart, and close relatives stay closer in pace than distant ones. The drift and the pull are fitted to the paces of 83 real languages. An invented family also draws its own overall pace. Rates can be fixed in More settings.
 - **Shared leanings.** Related languages lean the same way (Sapir's "drift"): all languages of a family draw from the same measured table or invented pattern. The hand-written changes also carry an inherited weight per kind of change (lenition, palatalization …).
@@ -13,6 +13,7 @@ Give it a starting vocabulary: any of 151 real languages. That means 106 living 
 - **Word replacement.** Words are replaced through meaning shifts attested across language families (*see → know*, from the Database of Semantic Shifts), diminutives (Latin *auris → auricula*, which became French *oreille*), compounds, or new coinages. Homophones are replaced more often.
 - **Grammar.** Each language has a word order and grammatical markers (plural, articles, tense, negation, cases …). Real starting languages take theirs from WALS. Markers fuse, erode, get lost and are renewed from ordinary words over time. Type an English sentence and see it in every language of the family.
 - **Optional contact.** An outside language can lend words to every living branch (borrowing), or reshape their sound systems (language shift).
+- **Saving and sharing.** *Copy link* makes a link that regrows the same family, with your words, settings, later centuries and names inside it (nothing is uploaded). Links are exact until the model itself changes; the page says so when a family no longer matches. *Download words* saves the language on view, at the century on view, as a spreadsheet file.
 - **Pronunciation.** Every form has a ▶ button. It uses [eSpeak NG](https://github.com/espeak-ng/espeak-ng) with its French voice, chosen after probing which voice accepts the most phoneme codes. Panini forms are converted to eSpeak's codes, and the few sounds eSpeak lacks map to their nearest neighbors. When the engine cannot load (for example when `index.html` is opened straight from disk), a rough built-in synthesizer is used instead.
 
 ## Using it
@@ -41,6 +42,8 @@ src/engine.js      the simulation loop, word replacement, contact and loanword a
 src/grammar.js     word order, grammatical markers, their change over time, and rendering a clause
 src/sentence.js    reading an English sentence (tagged by compromise) into a clause
 src/grammardata.js generated: starting grammars from WALS and hand sketches
+src/worker.js      runs the simulation in the background
+src/share.js       links that reopen a family, and the word list file
 src/speech.js      IPA to eSpeak conversion and playback
 vendor/espeak-ng/  eSpeak NG compiled to WebAssembly (GPL-3.0); the .wasm is split in two parts
 src/ui.html        the page template (build.py inlines the scripts into index.html)

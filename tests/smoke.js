@@ -115,6 +115,20 @@ for (const era of ['paleo', ...E.ERA_IDS]) {
   check(R.lineages.filter(l => l.endType === 'alive' && l.end === 15).length >= 0, 'continue: frozen branches');
   console.log(`continue: ${R.lineages.length} lineages after two continuations`);
 }
+// sharing: a regenerated family grows again from its recipe alone, and links survive a round trip but not bad values
+{
+  const Sh = require('../src/share.js'), base = { centuries: 4, start: { text: '', random: true }, nMode: 'about', nLanguages: 3 };
+  const a = E.simulate(Object.assign({ seed: 'sh', prehistory: { era: 'farming', centuries: 12 } }, base)), other = a.pre.run.lineages.filter(l => l.endType === 'alive' && l.id !== a.pre.node)[0];
+  if (other) {
+    const cfg = { seed: 'sh/1', table: a.cfg.table }, pre = { era: 'farming', centuries: 12, node: other.id };
+    const b = E.simulate(Object.assign({}, base, cfg, { prehistory: Object.assign({ run: a.pre.run }, pre) })), c = E.simulate(Object.assign({}, base, cfg, { prehistory: Object.assign({ seed: 'sh' }, pre) }));
+    check(Sh.check(b) === Sh.check(c) && Sh.check(a) !== Sh.check(b), 'sharing: a regenerated family did not grow again from its seed');
+  }
+  const known = { tables: ['synthetic'], profiles: ['all'], languages: ['lat'], eras: E.ERA_IDS, fields: [] };
+  const r = Sh.clean({ v: 1, lang: 'xx', cfg: { seed: 's', table: 'synthetic#s', centuries: 1e9, start: { name: '<img src=x>', text: 'water = <b>wa' } }, names: { 1: '<i>A', x: 'B' } }, known);
+  check(r.lang === null && r.cfg.centuries === 80 && !/[<>]/.test(JSON.stringify(r)) && Object.keys(r.names).length === 1, 'sharing: bad values got through');
+  Sh.pack(r).then(Sh.unpack).then(x => check(JSON.stringify(x) === JSON.stringify(r), 'sharing: round trip')).catch(err => check(false, 'sharing: ' + err.message));
+}
 // every starting language loads and parses cleanly; a few of them simulate
 const E2 = E; let loaded = 0;
 for (const m of D.LANGUAGES) {
@@ -132,5 +146,7 @@ for (const m of D.LANGUAGES) {
   });
 }
 console.log(`${loaded} starting languages loaded`);
-console.log(failures ? `${failures} failure(s)` : 'all checks passed');
-process.exit(failures ? 1 : 0);
+setTimeout(() => { // after the link round trip
+  console.log(failures ? `${failures} failure(s)` : 'all checks passed');
+  process.exit(failures ? 1 : 0);
+}, 200);

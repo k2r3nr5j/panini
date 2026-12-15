@@ -46,7 +46,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .muted { color: var(--muted); }
 .hint { color: var(--muted); font-size: 13px; margin: 0; }
 .more-ctl { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; flex: 1 1 100%; }
-.more-ctl #toName { margin-left: auto; } /* the pen sits at the end of the row */
+.more-ctl #share { margin-left: auto; } /* sharing and the pen sit at the end of the row */
 .keep { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
 .keep input[type=number] { width: 56px; padding: 4px 6px; }
 .keep .chk { display: inline-flex; gap: 4px; align-items: center; }
@@ -391,6 +391,12 @@ button.src { font-size: 12px; }
   </div>
 </section>
 
+<!-- OPEN: a shared link regrowing its family -->
+<section id="v-open" class="narrow" hidden>
+  <div class="topbar"><button class="brand" data-go="home" type="button">Panini</button></div>
+  <p id="openMsg" role="status"></p>
+</section>
+
 <!-- TREE: grow, name, explore -->
 <section id="v-tree" class="wrap" hidden>
   <div class="topbar"><button class="brand" data-go="home" type="button"><svg class="logo-sm" viewBox="0 14 160 108" aria-hidden="true" focusable="false"><polygon points="16,118 42,112 124,20 98,28" fill="currentColor"/><polygon points="2,62 142,34 150,20 10,46 2,62 2,72 142,44 142,34" fill="currentColor" stroke="var(--bg)" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/><polygon points="110,118 136,112 62,20 36,28" fill="currentColor" stroke="var(--bg)" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/></svg>Panini</button><button class="link" data-go="setup" type="button">← settings</button></div>
@@ -418,7 +424,7 @@ button.src { font-size: 12px; }
 <script>
 (function () {
   const $ = id => document.getElementById(id);
-  const D = window.PaniniData, Sim = window.Panini, P = window.PaniniPhon, Sp = window.PaniniSpeech, Gram = window.PaniniGrammar, Sent = window.PaniniSentence;
+  const D = window.PaniniData, Sim = window.Panini, P = window.PaniniPhon, Sp = window.PaniniSpeech, Gram = window.PaniniGrammar, Sent = window.PaniniSentence, Share = window.PaniniShare;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const PLAY = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1.2v7.6L8.6 5z" fill="currentColor"/></svg>';
   const say = s => `<button class="say sm" type="button" data-ipa="${esc(s)}" aria-label="Play ${esc(s)}" title="Hear it">${PLAY}</button>`;
@@ -479,7 +485,7 @@ button.src { font-size: 12px; }
   $('themeSel').addEventListener('change', () => setTheme($('themeSel').value));
 
   // ---------- views ----------
-  const VIEWS = ['home', 'words', 'list', 'setup', 'tree'];
+  const VIEWS = ['home', 'words', 'list', 'setup', 'tree', 'open'];
   function show(v) { if (v !== 'tree') stopAnim(); VIEWS.forEach(x => { $('v-' + x).hidden = x !== v; }); window.scrollTo(0, 0); if (v === 'words') renderCard(true); if (v === 'home') { homeSub(); $('langQ').value = ''; $('langMsg').textContent = ''; pk.sel = 0; } }
   document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => b.dataset.go === 'setup' ? goSetup() : show(b.dataset.go)));
 
@@ -714,7 +720,7 @@ button.src { font-size: 12px; }
     openPicker(false); $('langQ').value = m.name; $('langMsg').textContent = '';
     const use = (spec, origin, name) => { S.family = m.family || null; S.langId = m.id || null; S.words = toWords(spec.text); S.stress = spec.stress || null; S.grammar = spec.grammar || null; S.origin = origin; S.spelled = {}; S.custom = {}; S.name = name; persist(); goSetup(); };
     if (m.id === 'surprise') { const real = D.LANGUAGES; choose(real[Math.floor(Math.random() * real.length)]); return; }
-    if (m.id === 'random') { const spec = Sim.randomLanguage(Sim.makeRng(String(Math.random())), null, 'paleo'); use(spec, 'random', ''); return; }
+    if (m.id === 'random') { S.born = Math.random().toString(36).slice(2, 10); use(bornSpec(S.born), 'random', ''); return; }
     $('langMsg').textContent = 'Loading ' + m.name + '…';
     D.loadLanguage(m.id, (err, spec) => {
       if (err) { $('langMsg').textContent = err.message + '. If you opened index.html straight from disk, try serving the folder instead.'; return; }
@@ -729,6 +735,9 @@ button.src { font-size: 12px; }
   $('era').value = S.era && (S.era === 'paleo' || Sim.ERA_IDS.includes(S.era)) ? S.era : 'towns';
   $('era').addEventListener('change', () => { S.era = $('era').value; persist(); });
   const invented = () => S.origin === 'random';
+  // an invented starting language, from its own seed (S.born)
+  function bornSpec(born) { return Sim.randomLanguage(Sim.makeRng(born), null, 'paleo'); }
+  const FORAGER = new Set([...D.ERA.CORE, ...D.ERA.WIDE]);
   function goSetup2() { $('eraRow').hidden = !invented(); document.querySelectorAll('.preset').forEach(el => { el.hidden = !invented(); }); $('sName').placeholder = invented() ? 'Named from its own words' : 'My language'; $('sBackTree').hidden = !(typeof R !== 'undefined' && R); $('sName').value = S.name; $('sMsg').textContent = ''; $('sBackWords').hidden = !(S.origin === 'words' || S.origin === 'list'); show('setup'); }
   $('sBackWords').addEventListener('click', () => show(S.origin === 'words' ? 'words' : 'list'));
   // from the tree, settings is a detour: the family stays and you can go back to it
@@ -805,14 +814,13 @@ button.src { font-size: 12px; }
   function config(donorSpec) {
     const donor = donorSpec || { random: true };
     const name = $('sName').value.trim() || (invented() ? '' : 'My language');
-    const forager = new Set([...D.ERA.CORE, ...D.ERA.WIDE]);
     return {
       seed: $('seed').value.trim() || ('s' + Math.floor(Math.random() * 1e6)), centuries: Math.max(2, Math.min(80, num('centuries') || 30)),
       lambda: num('lambda'), mu: num('mu'), nLanguages: Math.max(1, Math.min(40, num('nLanguages') || 10)), nMode: nModeVal(), spread: num('spread'), customFields: S.custom,
       burstProb: num('burstProb'), fixedRates: $('fixedRates').checked, sigma: num('sigma'),
       table: $('profile').value === 'auto' ? autoTable() : $('profile').value, profile: autoProfile(), strictness: strictVal(),
       soundRate: num('soundRate'), lexRate: num('lexRate'), irregularity: num('irregularity'),
-      start: { name, short: name, text: Object.entries(S.words).filter(([g]) => !invented() || forager.has(g)).map(([g, f]) => `${g} = ${f}`).join('\n'), stress: S.stress || undefined, grammar: S.origin && S.origin.startsWith('lang:') ? S.grammar : undefined },
+      start: { name, short: name, text: Object.entries(S.words).filter(([g]) => !invented() || FORAGER.has(g)).map(([g, f]) => `${g} = ${f}`).join('\n'), stress: S.stress || undefined, grammar: S.origin && S.origin.startsWith('lang:') ? S.grammar : undefined },
       prehistory: invented() ? { era: $('era').value, centuries: Math.max(12, Math.min(60, num('preC') || Sim.PRE.centuries)) } : undefined,
       contact: { enabled: $('contactOn').checked, donor, windows: [{ from: Math.min(num('cFrom'), num('cTo')), to: Math.max(num('cFrom'), num('cTo')), intensity: num('cInt'), kind: $('cKind').value }] },
     };
@@ -843,7 +851,7 @@ button.src { font-size: 12px; }
   function growWith(donorSpec) {
     const cfg = config(donorSpec);
     if (!cfg.start.text.trim()) { $('sMsg').textContent = 'There are no words yet.'; return; }
-    run(cfg);
+    run(cfg, null, { lang: S.langId || null, born: invented() ? S.born : null, donor: cfg.contact.enabled && donorSpec ? $('donorPreset').value : null });
   }
   // Simulations run in a background worker made of the page's own simulation scripts (src/worker.js). It keeps the
   // finished runs; the page holds copies. If a worker can't start, the run happens here and the page waits.
@@ -873,14 +881,72 @@ button.src { font-size: 12px; }
     w.postMessage(Object.assign({ job: busy.job, keep: R ? R.runId : null }, msg));
   }
   let lastCfg = null;
-  function run(cfg, preOf) {
+  // ---------- sharing (src/share.js) ----------
+  // what a link needs to grow this family again; a language from the catalog goes in by id if its words are unchanged
+  let lastSrc = { lang: null, donor: null };
+  function recipeOf(cfg, src) {
+    const c = JSON.parse(JSON.stringify(cfg)); let lang = null; if (c.prehistory) delete c.prehistory.run; delete c.contact.donor;
+    if (src.lang) D.loadLanguage(src.lang, (err, spec) => { // already loaded, so this answers at once
+      if (!err && startText(spec) === cfg.start.text && (spec.stress || undefined) === cfg.start.stress && JSON.stringify(spec.grammar || undefined) === JSON.stringify(cfg.start.grammar)) lang = src.lang;
+    });
+    const spec = src.born && bornSpec(src.born), born = spec && bornText(spec) === cfg.start.text && (spec.stress || undefined) === cfg.start.stress ? src.born : null;
+    if (lang || born) c.start = { name: c.start.name };
+    return { v: 1, cfg: c, lang, born, donor: src.donor, more: [], names: {} };
+  }
+  const startText = spec => Object.entries(toWords(spec.text)).map(([g, f]) => `${g} = ${f}`).join('\n');
+  const bornText = spec => Object.entries(toWords(spec.text)).filter(([g]) => FORAGER.has(g)).map(([g, f]) => `${g} = ${f}`).join('\n');
+  let link = null; // a promise of the current family's, started early because copying must happen right at the click
+  function makeLink() {
+    link = null; const of = R; if (!of || !of.recipe) return; of.recipe.check = of.recipe.check || Share.check(of);
+    link = Share.pack(of.recipe); link.catch(err => console.error(err));
+  }
+  // the address shows a link only while it matches the family on the page
+  const setHash = h => { try { history.replaceState(null, '', location.pathname + location.search + h); } catch (_) {} };
+  async function copyLink() {
+    const b = $('share'), h = await link; if (!h) return; setHash(h);
+    const url = (location.protocol === 'file:' ? 'https://k2r3nr5j.github.io/panini/' : location.origin + location.pathname) + h;
+    let ok = true; try { await navigator.clipboard.writeText(url); } catch (_) { ok = false; }
+    b.textContent = ok ? 'Copied' : 'Link is in the address bar'; setTimeout(() => { b.textContent = 'Copy link'; }, 2000);
+  }
+  const loadLang = id => new Promise((res, rej) => D.loadLanguage(id, (err, spec) => err ? rej(err) : res(spec)));
+  async function openLink() {
+    const say = t => { $('openMsg').textContent = t; }; show('open'); say('Opening a shared family…');
+    try {
+      if (!window.PaniniChangeTable) await new Promise((res, rej) => { const t0 = Date.now(), t = setInterval(() => { if (window.PaniniChangeTable) { clearInterval(t); res(); } else if (Date.now() - t0 > 60000) { clearInterval(t); rej(new Error('The sound change table did not load')); } }, 50); });
+      const r = Share.clean(await Share.unpack(location.hash), { tables: Object.keys(TABLE_NAMES), profiles: ['hand', ...Sim.PROFILES, ...Object.keys(Sim.LANG_PROFILES).map(k => 'lang:' + k)], languages: D.LANGUAGES.map(l => l.id), eras: Sim.ERA_IDS, fields: Object.keys(D.FIELDS) });
+      if (r.lang) { const spec = await loadLang(r.lang); Object.assign(r.cfg.start, { text: startText(spec), stress: spec.stress || undefined, grammar: spec.grammar || undefined }); }
+      else if (r.born) { const spec = bornSpec(r.born); Object.assign(r.cfg.start, { text: bornText(spec), stress: spec.stress || undefined }); }
+      if (r.donor) r.cfg.contact.donor = await loadLang(r.donor);
+      const step = msg => new Promise((done, fail) => simulate(msg, { say, done, fail, here: () => msg.cmd === 'run' ? Sim.simulate(msg.cfg) : Sim.continueSim(R, msg.opts) }));
+      const recipe = recipeOf(r.cfg, r);
+      R = await step({ cmd: 'run', cfg: r.cfg });
+      for (const opts of r.more) R = await step({ cmd: 'more', id: R.runId, names: R.lineages.map(l => l.name), opts });
+      R.recipe = Object.assign(recipe, { more: r.more, names: r.names }); lastCfg = r.cfg; lastSrc = { lang: r.lang, born: r.born, donor: r.donor };
+      for (const [id, n] of Object.entries(r.names)) if (R.lineages[id]) R.lineages[id].name = n;
+      present(Share.check(R) === r.check ? '' : 'Panini has changed since this link was made, so this family may not match the original.');
+    } catch (err) { console.error(err); R = null; say('This link could not be opened. It may be incomplete.'); }
+  }
+  window.addEventListener('hashchange', () => { if (/^#f[01]\./.test(location.hash)) location.reload(); });
+  function downloadWords(l, sn) {
+    const root = Root(), rw = root.snaps[0].words, rows = [['Meaning', l.name, ...(l === root ? [] : [root.name]), 'Origin']];
+    for (const [g, w] of Object.entries(sn.words)) if (!Gram.isMarker(g)) rows.push([g, w[0], ...(l === root ? [] : [rw[g] ? rw[g][0] : '']), ORIGIN[w[1]] || w[1]]);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([Share.csv(rows)], { type: 'text/csv' }));
+    a.download = `${l.name.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'language'}, century ${st.gen}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+  // from: the family whose prehistory is used again
+  function run(cfg, from, src) {
     if (busy) return;
     $('sGrow').disabled = true; const say = t => { $('sMsg').textContent = t; if (!$('v-tree').hidden) $('tCounter').textContent = t; }; say('Simulating…');
     const fail = err => { console.error(err); $('sGrow').disabled = false; say('The simulation stopped with an error: ' + err.message); syncMoreOne(); };
-    const here = () => Sim.simulate(preOf != null || cfg.prehistory && cfg.prehistory.node != null ? Object.assign({}, cfg, { prehistory: Object.assign({}, cfg.prehistory, { run: R.pre.run }) }) : cfg);
-    simulate({ cmd: 'run', cfg, preOf }, { say, fail, here, done: result => {
-      R = result; lastCfg = cfg;
+    const here = () => Sim.simulate(from ? Object.assign({}, cfg, { prehistory: Object.assign({}, cfg.prehistory, { run: from.pre.run }) }) : cfg);
+    simulate({ cmd: 'run', cfg, preOf: from ? from.runId : null }, { say, fail, here, done: result => {
+      R = result; lastCfg = cfg; lastSrc = src; R.recipe = recipeOf(cfg, src); setHash('');
       $('sGrow').disabled = false; $('sMsg').textContent = '';
+      present('');
+    } });
+  }
+  // show R from the start; warn goes before the notes at the end
+  function present(warn) {
       layout();
       st.phase = 'grow'; st.t = 0; st.gen = R.centuries; st.gloss = null; st.spread = null; $('treeHide').hidden = true; st.tab = 'words';
       st.sel = (R.lineages.find(l => l.endType === 'alive') || R.lineages[0]).id; st.evo = 0; st.sentence = '';
@@ -889,9 +955,8 @@ button.src { font-size: 12px; }
       $('explore').hidden = true; $('labels').innerHTML = ''; $('labels').dataset.live = ''; $('treeCanvas').classList.remove('clickable');
       const tr = R.tree;
       const aboutNote = tr.mode === 'random' ? `This family ended with ${tr.alive} language${tr.alive === 1 ? '' : 's'}. ` : tr.mode === 'about' ? `You asked for about ${R.cfg.nLanguages} languages on average; this family ended with ${tr.alive}. ` : '';
-      $('status').textContent = ''; st.note = tr.neverSurvived ? 'Every family died out with these rates, so this is a single language. Lower extinctions or raise splits in More settings.' : !tr.hit ? `Could not get exactly ${tr.target} languages; the closest was ${tr.alive}.` : aboutNote + (R.problems.length ? `Some words were skipped: ${R.problems.slice(0, 2).join('; ')}` : '');
+      $('status').textContent = ''; st.note = tr.neverSurvived ? 'Every family died out with these rates, so this is a single language. Lower extinctions or raise splits in More settings.' : !tr.hit ? `Could not get exactly ${tr.target} languages; the closest was ${tr.alive}.` : (warn ? warn + ' ' : '') + aboutNote + (R.problems.length ? `Some words were skipped: ${R.problems.slice(0, 2).join('; ')}` : '');
       preOpen = false; st.pre = false; show('tree'); animate();
-    } });
   }
   // ---------- prehistory ----------
   // the tree the starting language came out of; clicking another living language starts over from that one
@@ -928,11 +993,11 @@ button.src { font-size: 12px; }
     box.querySelectorAll('[data-node]').forEach(el => el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); see(+el.dataset.node, C); } }));
   }
   // a new family from the prehistoric language on view; the prehistory itself stays
-  let regens = 0;
   function regenerate() {
     const P0 = R.pre, id = st.sel;
     $('regen').disabled = true; $('tCounter').textContent = 'Simulating…';
-    run(Object.assign({}, lastCfg, { seed: `${lastCfg.seed.split('/')[0]}/${++regens}`, table: R.cfg.table, prehistory: Object.assign({}, lastCfg.prehistory, { node: id }) }), R.runId);
+    const seed = lastCfg.prehistory.seed != null ? lastCfg.prehistory.seed : lastCfg.seed; // the prehistory keeps its own
+    run(Object.assign({}, lastCfg, { seed: `${seed}/${Math.floor(Math.random() * 1e6)}`, table: R.cfg.table, prehistory: Object.assign({}, lastCfg.prehistory, { node: id, seed }) }), R, lastSrc);
   }
   function leavePre() { if (!st.pre) return; st.pre = false; st.sel = st.back.sel; st.gen = st.back.gen; st.sentFor = null; }
   $('preBtn').addEventListener('click', () => { preOpen = !preOpen; if (!preOpen) leavePre(); st.editing = false; $('toName').setAttribute('aria-pressed', 'false'); renderExplore(); });
@@ -1108,7 +1173,7 @@ button.src { font-size: 12px; }
     }).join('');
     if (editable) $('labels').querySelectorAll('.lbl').forEach(el => {
       el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
-      el.addEventListener('blur', () => { const v = el.textContent.trim(); const l = T(+el.dataset.id); if (v) l.name = v; else el.textContent = l.name; if (l.id === 0) $('tTitle').textContent = `The ${l.name} family`; });
+      el.addEventListener('blur', () => { const v = el.textContent.trim(); const l = T(+el.dataset.id); if (v && v !== l.name) { l.name = v; R.recipe.names[l.id] = v; setHash(''); makeLink(); } else el.textContent = l.name; if (l.id === 0) $('tTitle').textContent = `The ${l.name} family`; });
     });
     if (st.phase === 'explore' && !st.editing) $('labels').querySelectorAll('.lbl').forEach(el => { el.style.cursor = 'pointer'; el.addEventListener('click', () => { st.pre = false; const l = T(+el.dataset.id); st.sel = l.id; st.evo = st.evo === l.id ? 0 : l.id; if (!visibleAt(l, st.gen)) st.gen = l.end; renderExplore(); }); });
   }
@@ -1142,7 +1207,7 @@ button.src { font-size: 12px; }
     const opts = { centuries: extra, only, seed: 'more' + Math.random() }, say = t => { $('tCounter').textContent = t; };
     $('moreGo').disabled = true; say('Simulating…');
     simulate({ cmd: 'more', id: R.runId, names: R.lineages.map(l => l.name), opts }, { say, here: () => Sim.continueSim(R, opts), fail: err => { $('status').textContent = err.message; renderExplore(); }, done: result => {
-    R = result; st.pre = false; show('tree');
+    const recipe = R.recipe; R = result; R.recipe = Object.assign(recipe, { check: null }); recipe.more.push(opts); setHash(''); st.pre = false; show('tree');
     const focus = new Set([...roots, ...R.lineages.slice(n0).map(l => l.id)]);
     layout(); st.phase = 'grow'; st.gloss = null; st.note = '';
     $('explore').hidden = true; $('labels').innerHTML = ''; $('labels').dataset.live = ''; $('treeCanvas').classList.remove('clickable'); $('status').textContent = '';
@@ -1152,10 +1217,11 @@ button.src { font-size: 12px; }
   function startExplore() {
     st.editing = false;
     st.phase = 'explore'; st.gen = R.centuries;
-    $('tCtl').innerHTML = `<span class="hint">Click the tree to pick a language and a moment in time. Pick a word to compare it across the family.</span><span class="more-ctl"><button class="btn small solid" id="regen" type="button" hidden></button><span class="keep" id="keep"><button class="btn small solid" id="moreGo" type="button">Keep evolving</button><span id="moreWho"></span> for <input type="number" id="moreC" min="1" max="50" value="10" aria-label="Centuries"> centuries</span><button class="iconbtn pen" id="toName" type="button" aria-pressed="false" aria-label="Edit names" title="Edit names"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z M13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button></span>`;
+    $('tCtl').innerHTML = `<span class="hint">Click the tree to pick a language and a moment in time. Pick a word to compare it across the family.</span><span class="more-ctl"><button class="btn small solid" id="regen" type="button" hidden></button><span class="keep" id="keep"><button class="btn small solid" id="moreGo" type="button">Keep evolving</button><span id="moreWho"></span> for <input type="number" id="moreC" min="1" max="50" value="10" aria-label="Centuries"> centuries</span><button class="btn small" id="share" type="button">Copy link</button><button class="iconbtn pen" id="toName" type="button" aria-pressed="false" aria-label="Edit names" title="Edit names"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z M13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button></span>`;
     $('toName').addEventListener('click', () => { st.editing = !st.editing; $('toName').setAttribute('aria-pressed', String(st.editing)); if (st.editing) renderTree(); else renderExplore(); });
     $('moreGo').addEventListener('click', () => keepEvolving(st.evo));
     $('regen').addEventListener('click', regenerate);
+    $('share').addEventListener('click', copyLink); makeLink();
     syncMoreOne();
     $('treeCanvas').classList.add('clickable');
     $('explore').hidden = false;
@@ -1179,7 +1245,8 @@ button.src { font-size: 12px; }
     $('tCounter').textContent = `Showing century ${st.gen} · about ${(st.gen * 100).toLocaleString()} years after ${Root().name}`;
     const total = Object.values(sn.comp).reduce((a, b) => a + b, 0) || 1;
     // the language's name and facts sit above the sentence box
-    $('langHead').innerHTML = `<h3>${esc(l.name)}</h3><div class="meta"><span>${l.parent == null ? 'The ancestor of the family' : `Split from ${esc(L(l.parent).name)} in century ${l.born}`}</span><span>${l.endType === 'extinct' ? `Died out in century ${l.end}` : l.endType === 'split' ? `Split in century ${l.end}` : 'Still spoken'}</span><span>${Math.round(100 * sn.comp.inherited / total)}% inherited words</span></div>`;
+    $('langHead').innerHTML = `<h3>${esc(l.name)}</h3><div class="meta"><span>${l.parent == null ? 'The ancestor of the family' : `Split from ${esc(L(l.parent).name)} in century ${l.born}`}</span><span>${l.endType === 'extinct' ? `Died out in century ${l.end}` : l.endType === 'split' ? `Split in century ${l.end}` : 'Still spoken'}</span><span>${Math.round(100 * sn.comp.inherited / total)}% inherited words</span><button class="link" id="dlWords" type="button">Download words</button></div>`;
+    $('dlWords').addEventListener('click', () => downloadWords(l, sn));
     let h = `<div class="tabs" role="tablist">${[['words', 'Words'], ['laws', 'Sound laws'], ['sounds', 'Sounds'], ['grammar', 'Grammar']].map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${st.tab === k}">${t}</button>`).join('')}</div>`;
     if (st.tab === 'words') {
       const root = Root().snaps[0].words;
@@ -1323,6 +1390,6 @@ button.src { font-size: 12px; }
   // no sound: say why, where the person is looking (the status line on the tree, the message on word cards)
   if (Sp) Sp.onFallback = () => { const msg = 'No sound here: open the page at k2r3nr5j.github.io/panini, or serve the folder (python3 -m http.server).'; $('wMsg').textContent = msg; $('status').textContent = msg; };
   setTheme(curTheme());
-  show('home');
+  if (/^#f[01]\./.test(location.hash)) openLink(); else show('home');
 })();
 </script>

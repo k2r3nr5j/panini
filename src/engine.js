@@ -1088,7 +1088,8 @@ function* simulateSteps(userCfg) {
 // An invented language doesn't begin with words for iron and markets: a forager language (the paleo
 // list) is grown into a family first, the later eras arriving on the way, and one language alive at the
 // chosen era becomes the start of the run. cfg.prehistory: { era: 'paleo' | 'farming' | 'towns' |
-// 'modern', centuries (25), starters (4 unrelated languages), languages (10, on average), node (a lineage id; random if left out), run (an
+// 'modern', centuries (25), starters (4 unrelated languages), languages (10, on average), node (a lineage id; random if left out), seed (the
+// prehistory's own seed, if it isn't the run's: the same seed and node give the same language again), run (an
 // earlier result's pre.run, to pick another language from it) }.
 const PRE = { centuries: 25, languages: 10, starters: 4 };
 function eraPlan(era, centuries, rng) { // the eras up to `era`, evenly spaced
@@ -1096,7 +1097,9 @@ function eraPlan(era, centuries, rng) { // the eras up to `era`, evenly spaced
   return eras.map((e, i) => ({ era: e, label: ERA.ERAS[e].label, at: Math.max(1, Math.round(centuries * (i + 1) / (eras.length + 1))), words: ERA.ERAS[e].words.filter(w => rng() < w[2]).map(w => [w[0], w[1]]) }));
 }
 function* prehistorySteps(cfg, seed) {
-  const P = Object.assign({}, PRE, cfg.prehistory), era = P.era || 'farming', rng = makeRng(seed + '|pre');
+  const P = Object.assign({}, PRE, cfg.prehistory), era = P.era || 'farming';
+  const runSeed = seed; if (P.seed != null) seed = P.seed;
+  const rng = makeRng(seed + '|pre');
   cfg.era = era;
   let run = P.run;
   if (!run) {
@@ -1109,7 +1112,7 @@ function* prehistorySteps(cfg, seed) {
     run = r.value;
   }
   const living = run.lineages.filter(l => l.endType === 'alive');
-  const node = living.some(l => l.id === P.node) ? P.node : pick(makeRng(seed + '|node'), living).id;
+  const node = living.some(l => l.id === P.node) ? P.node : pick(makeRng(runSeed + '|node'), living).id;
   return { run, node, era, centuries: run.centuries, arrivals: run.cfg.arrivals };
 }
 // the picked language as the start of a new run: its words count as inherited from here on, and their
