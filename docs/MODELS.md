@@ -195,30 +195,31 @@ The table shows the original eleven fields; section 9 adds four more (mind, abst
 
 Per word, per century:
 
-`p = lexRate × e^(x_lex) × (1.7 − 1.6 s)`
+`p = lexRate × e^(x_lex) × s_m / 1.075`
 
-- `lexRate` defaults to 0.01 (*heuristic*). The factor `1.7 − 1.6 s` makes the least stable field (0.30) about 7 times as likely to be replaced as the most stable (0.95). Pagel et al. (2007) report a much wider spread across meanings, about a hundredfold, so this compresses it.
-- `p` is ×1.75 if the word has become identical to another word: homophony creates pressure to replace one of the words. Measured on IE-CoR: accidental homophones in 23 attested ancestors were replaced 1.75 times as fast as other words in their descendants (95% 0.48–5.63, so the evidence is weak; MEASURED.md section 14). Until 2026-12-01 it was 2.5, taken from the `conlang` package.
+- `s_m` is the meaning's own measured rate (`src/ratedata.js`): fitted on IE-CoR for 167 meanings, predicted for the others from CLICS sister languages, the field and WOLD (MEASURED.md section 17). Median 2.9% per century. `lexRate` is a multiplier, 1 by default. The stabilities above no longer set the rate.
+- `p` is ×1.75 if the word is identical to another word, by accident or because one was stretched. Measured: ×1.75 for accidental homophones (95% 0.48–5.63; MEASURED.md section 14), ×1.55 for stretched ones (0.90–2.75). The division by 1.075 offsets this for the average word.
 - During contact, `I × b × 0.22` is added (×0.35 during language shift), where `I` is the contact intensity.
 - A word replaced in the last 3 centuries is not replaced again.
 
 ### 4.3 Where the new word comes from
 
-One source is chosen by weight:
+First, a loan: from the contact language with weight `I × b × 8` (×0.35 during language shift) against 2, or from a language spoken at the same time, with the meaning's borrowed share in WOLD, if that language's word is clearly different. Otherwise one of these, by weight:
 
 | Source | Weight | What happens |
 |---|---|---|
-| Borrowing | `I × b × 8` (×0.35 during language shift) | the contact language's word, adapted (section 5) |
-| Meaning shift | 1.2, if a pathway exists | another word extends to this meaning, along a pathway from the Database of Semantic Shifts (Zalizniak et al. 2024): 289 directed polysemies seen in at least two language families (moon → month, silver → money, see → know, fall → die …). A meaning's pathways are picked in proportion to their families. |
-| Compound | 0.7, if a recipe exists | two existing words joined (eye + water → tear, big + man → king …) |
-| Derivation | 1.1, for body, animal, nature, kin, material and quality words | the old word plus the language's diminutive suffix, like Latin *auris* → *auricula*, which became French *oreille* |
-| New coinage | 0.2 | a new word fitting the language's word shapes |
+| Stretched | 33 | the word for a linked meaning takes over (CLICS 4, 3+ families). With probability 0.4 the old meaning gets a new word at once. |
+| Built | 28 | a linked word plus a word-making suffix |
+| Another word | 32 | an existing word outside Panini's list, drawn in the language's own word shapes. Also used when a drawn way has no source. |
+| Compound | 4 | two linked words joined |
+| New | 2 | an invented word |
+| Diminutive | 1 | the old word plus the diminutive, like Latin *auris* → *auricula* (body, animal, nature, kin and material words) |
 
-The diminutive suffix is made the first time a language needs one, from common consonants and vowels in its inventory. It is kept in the lexicon ("~DIM"), so sound change wears it down like any word. With probability 0.003 per century a new one replaces it, as Latin -ulus gave way to -ittus (*heuristic*). A meaning shift that would leave the word unchanged is skipped, and so is re-borrowing a word from the same contact language within 6 centuries of the last loan.
+Suffixes are made the first time a language needs one and kept in the lexicon ("~DIM", "~N1", "~V1" …), so sound change wears them down. With probability 0.003 per century a new diminutive replaces the old, as Latin -ulus gave way to -ittus (*heuristic*). A word already covering two meanings is not stretched to a third. Sources and evidence: MEASURED.md section 17.
 
 ### 4.4 Your own meanings
 
-A meaning that isn't on Panini's list (one you invent, added under "Add a word of your own" or in a pasted list) takes the stability and borrowability of the field you pick for it. A pasted list doesn't ask, so unknown meanings default to "farming and household" (stability 0.5, borrowability 0.35). Panini has no meaning-shift pathways or compound recipes for invented meanings, so they are replaced only by derivation or a new coinage.
+A meaning that isn't on Panini's list (one you invent, added under "Add a word of your own" or in a pasted list) takes the stability and borrowability of the field you pick for it. A pasted list doesn't ask, so unknown meanings default to "farming and household" (stability 0.5, borrowability 0.35). Its replacement rate is the average of that field. Panini has no links for invented meanings, so they are replaced by another word, a new one or (rarely) a diminutive.
 
 ### 4.5 New meanings
 
@@ -229,7 +230,7 @@ Meanings missing from a language, mostly cultural vocabulary, can arrive:
 
 ### 4.6 Eras and prehistory (`arrivalStep`, `prehistorySteps`)
 
-An **invented** language doesn't start with words for iron. Panini first grows a forager language (about 700 words) into a family over 25 centuries, aiming for about 8 languages. The eras up to the one you choose arrive on the way, evenly spaced, and bring their words: borrowed from a neighbour, stretched from an old word, or built (MEASURED.md section 16). One language alive at the end, picked at random, starts the main tree with its words, grammar and rates.
+An **invented** language doesn't start with words for iron. Panini first grows four unrelated forager languages (about 700 words each), side by side, into families over 25 centuries, aiming for about 10 languages in all. The eras up to the one you choose arrive on the way, evenly spaced, and bring their words: borrowed from a neighbour, stretched from an old word, or built (MEASURED.md section 16). One language alive at the end, picked at random, starts the main tree with its words, grammar and rates.
 
 - The **…** at the root opens the prehistory. Any language and century in it can be viewed like the rest; **Regenerate** starts a new family from the one on view.
 - Real languages, and words you type yourself, are taken as they are and have no prehistory.

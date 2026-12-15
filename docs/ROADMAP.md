@@ -148,13 +148,15 @@ Plan step 1 below (word replacement) now has **CLICS 4 as its base and DatSemShi
 
 **Also done (2026-12-14, later; local, not pushed):** the forager list and eras, words arriving from the CLICS table, prehistory with a pick of starting language (MEASURED.md section 16, MODELS.md 4.6), and bursts and lulls in the clocks (MEASURED.md section 13 part 4). Rule from the owner: **the page never shows numbers from the underlying models**; they belong in the docs.
 
+**Also done (2026-12-14, last; local, not pushed):** word replacement rebuilt on measured rates and sources, several unrelated starting languages in the prehistory, real word lengths for invented languages (MEASURED.md section 17). This settles items 1.1 and 1.3–1.6 of the plan below, with CLICS in place of DatSemShift. Latent words for missing sources (1.2) are stood in for by "another word". Indo-Aryan's fast pace isn't reproduced.
+
 **Next**
 1. **A much larger starting word list** (asked for 2026-12-14). Now: about 1,015 meanings for modern languages, about 160 for most ancient ones. Sizes from `tools/draft/wordlist-size.js` and raw/wiktionary:
    - Add the roughly 900 CLICS meanings Panini lacks (vomit, rope, fruit, lightning …), each with a field, part of speech and stability.
    - Modern languages: CLICS itself adds 300+ words to 35 of 106; the rest need Wiktionary dictionaries that aren't downloaded yet.
    - Ancient languages: Wiktionary files already here (lemmas: Latin 38,000, Ancient Greek 16,700, Old English 14,200, Sanskrit 10,200, Old Armenian 5,500, Old Norse 4,300, Old Irish 2,900), matched by gloss. Several lack IPA and need converting from spelling (the converters in `tools/edges.js`).
    - Check speed: a run's cost grows with the list.
-2. **Use the table for ordinary replacement too** (arrivals already do): shift, build or (rarely) invent, with the family's split; latent words for sources a language lacks.
+2. **Homophony is still too high** in invented languages (16% against a real 9.5%): mostly short words merging. They start and end with too many words of 3 sounds or fewer.
 3. Then the rest of the plan below.
 
 ## Where things stand (2026-12-01, end of session) (previous handoff)

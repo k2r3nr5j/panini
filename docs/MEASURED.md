@@ -462,7 +462,7 @@ IE-CoR's etymologies, read independently, give about 72% for Indo-European (60�
 
 **Caveats.** "Recognisably the same word" is the first two consonant classes, crude for short words. A list gives each meaning one or two words, so near-synonyms are undercounted. These are shares of replacements, not rates per century: CLICS has no dates. Compounds are found only when both parts stand unchanged.
 
-## 16. A forager word list, and words for later things (`tools/paleo-scores.py`, `tools/import-eras.js`, `tools/import-arrivals.js`)
+## 16. A forager word list, and words for later things (`tools/paleo-scores.py`, `tools/import-eras.js`, `tools/import-routes.js`)
 
 **The paleo list.** The words an invented language begins with: what any forager society would have a word for.
 - *Evidence:* the World Loanword Database (WOLD, 41 languages). A meaning qualifies if at least 4 of its 6 languages of foraging peoples (Ket, Oroqen, Ceq Wong, Gurindji, Hup, Wichí) have a native word for it (Borrowed score ≤ .25) and it is borrowed in no more than 45% of WOLD's languages on average.
@@ -480,3 +480,42 @@ IE-CoR's etymologies, read independently, give about 72% for Indo-European (60�
 **What comes out** (20 runs to the metal age, 10,240 arrivals): 29% borrowed, 29% stretched, 34% built, 7% invented. WOLD's mean borrowed share for these meanings is 42%; runs fall short because someone has to have the word first. Of the home-made words that had both routes 57% were stretched, below the intended 73%, because the language often lacks a free source. 130 of the 197 later meanings can be stretched into and 163 built; 26 have no route (train, hospital, holy …).
 
 **Known problem.** At the end of a 25-century prehistory 24% of words share their form with another. About half of that is there without any arrivals (12–13% in a forager-only run); the rest is partly the stretching itself, which is what colexification is.
+
+*Since section 17: the table is `src/routedata.js` and serves ordinary replacement too; the prehistory starts from four unrelated languages. Arrivals over 20 runs are now 35% borrowed (29% before), and 15% are the first in their world (32% before).*
+
+## 17. How often words are replaced, and by what (`tools/meaning-turnover.js`, `tools/replacement-rates.js`, `tools/shift-sources.js`, `tools/short-words.js` → `src/ratedata.js`)
+
+**Why.** Replacement was about ×4.8 too slow, and nearly half of home-made replacements were the old word plus the diminutive suffix, stacked again each time.
+
+**Rates.**
+1. *IE-CoR*: 167 meanings, 69 ancestor–descendant pairs with the dataset's own dates, 11,148 rows. P(kept) = exp(−s·pace·T). The eight branches count equally, and their average pace is 1. Paces: Indo-Aryan 1.88, Greek 1.17, Germanic 1.07, Romance 1.06, Celtic 0.93, Iranian 0.88, Slavic 0.71, Armenian 0.68.
+2. *Other meanings* are predicted by ridge regression from how often sister languages in CLICS 4 differ (247 families, 3,580 pairs, 1,122 meanings), the field, and WOLD's borrowed share. Held out, the prediction correlates at r 0.52 with the IE-CoR rates, with an error of 0.78 log units (a factor of about 2.2). The old formula managed 0.39.
+3. Median per century: 2.2% for IE-CoR meanings, 2.9% for all (old formula 0.6%). Slowest: numerals, *name, ear, tongue, hand, I, louse, tooth*. Fastest: *throw, dirty, fork, push, think*.
+
+The rates are averages over real words, of which about 10% share a form with another, so the engine divides by 1.075 before applying the homophone factor. A bootstrap of the rates has not been done.
+
+**Check** (the same data as the fit, so it tests the engine, not the prediction). Share of the ancestor's basic words kept, real / simulated, 4 runs each:
+
+| | centuries | real | simulated | old model |
+|---|---|---|---|---|
+| Latin → Romance (6) | 20 | 60–66% | 63% | 90% |
+| Ancient Greek → Greek | 24 | 59% | 61% | |
+| Old English → English | 11 | 69% | 75% | |
+| Middle Persian → Persian | 15 | 73% | 70% | |
+| OCS → Bulgarian, Russian | 11 | 80%, 77% | 73% | |
+| Old Irish → Irish | 12 | 84% | 74% | |
+| Vedic → Hindi, Bengali | 32 | 29%, 28% | 43% | 81% |
+
+English after 50 centuries keeps about 17% of its whole list (6 runs, up to 5 languages).
+
+**Where the new word comes from.** A neighbour's word first, with the meaning's borrowed share in WOLD. Home-made ones use these weights: stretched 33, built on another word with a suffix 28, another existing word outside the list 32, compound 4, invented 2, diminutive 1. They blend IE-CoR's etymologies (705 internal replacements: derivation 26%, shifts 18%, synonyms 10%, compounds 3%, expressive 1%, diminutives 1%, the rest unclassified or without a listed source) with CLICS sister pairs (48 families: 28% shifted, 11% built). The exact split is a judgement. When a drawn way has no source in the language, another existing word is used, so in practice about 45% of all replacements end up there. Word-making suffixes other than the diminutive (three for nouns, two for verbs, two for qualities) live in the lexicon and wear down; their number and shares are *heuristic*.
+
+**Does the old meaning keep a word that moved?** In 58 families of CLICS, a still has the very same word for the old meaning in 27% of detected shifts (95% 21–34). A pair can't show which language shifted, and shifts in the other language never count as kept, so the true share is about 2 × 0.27 / 1.27 = 43%, assuming both directions are equally common. The engine gives the old meaning a new word at once with probability 0.4, which reproduces 43%.
+
+**Not used.**
+- *Short words.* Words half the average length are replaced ×0.82 as fast (exponent −0.28, 95% −0.64 to 0.03). Short words are not replaced sooner, so there is no such rule.
+- *Stretched words.* Words sharing a form through a stretched meaning are replaced ×1.55 as fast (95% 0.90–2.75), close to the ×1.75 for accidental homophones, so one factor serves both.
+
+**Starting words of invented languages.** Each copies the syllable-count shares of one of 21 real languages (every fifth of 107 ordered by their share of one-syllable words). Mean length 5.1 sounds (real 5.3, before 4.6).
+
+**Homophony** on the same 540 or so meanings after a 25-century prehistory: 16% (19% before; real median 9.5%, 90th percentile 15.3%). Still too high. About 42% of it is accidental mergers of words averaging 3.2 sounds; invented languages start with 25% of words at 3 sounds or fewer and end with 27%, against 17% in real ones.

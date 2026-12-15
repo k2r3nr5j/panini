@@ -35,7 +35,17 @@ const LEFTOVER = new Set(['degemination', 'stress-shift', 'metathesis', 'umlaut'
 const LEFTOVER_SHARE = 0.072;
 const D = _req ? require('./data.js') : window.PaniniData;
 const ERA = D.ERA; // the paleo list and the later eras (tools/import-eras.js)
-const ARR = _req ? (() => { try { return require('./arrivaldata.js'); } catch (_) { return null; } })() : window.PaniniArrivals;
+const RT = _req ? require('./routedata.js') : window.PaniniRoutes; // ways to make a word from others (CLICS 4)
+const { RATES, BOR } = _req ? require('./ratedata.js') : window.PaniniRates; // measured replacement per meaning, and shares borrowed (MEASURED.md section 17)
+const ROUTE_AT = new Map(RT.names.map((g, i) => [g, i])), ROUTE_CACHE = new Map();
+function routes(g) { // { shift: [[source, p]], part: [[base, p]], compound: [[first, second, p]] }
+  if (ROUTE_CACHE.has(g)) return ROUTE_CACHE.get(g);
+  const r = RT.r[ROUTE_AT.get(g)] || [[], [], []], cut = (l, n) => { const o = []; for (let i = 0; i < l.length; i += n) o.push([...l.slice(i, i + n - 1).map(k => RT.names[k]), l[i + n - 1]]); return o; };
+  const out = { shift: cut(r[0], 2), part: cut(r[1], 2), compound: cut(r[2], 3) }; ROUTE_CACHE.set(g, out); return out;
+}
+const FIELD_RATE = {}; { const n = {}; for (const g in RATES) { const f = D.MEANINGS[g] && D.MEANINGS[g][0]; if (!f) continue; FIELD_RATE[f] = (FIELD_RATE[f] || 0) + RATES[g]; n[f] = (n[f] || 0) + 1; } for (const f in n) FIELD_RATE[f] /= n[f]; }
+const turnover = e => (RATES[e.gloss] || FIELD_RATE[e.field] || 300) / 1e4; // chance per century that its word is replaced
+const borrowedShare = e => BOR[e.gloss] != null ? BOR[e.gloss] / 100 : e.borrow;
 const Gr = _req ? require('./grammar.js') : window.PaniniGrammar;
 const CD = _req ? (() => { try { return require('./changedata.js').CHANGE_DATA; } catch (_) { return null; } })() : (window.PaniniChangeData || {}).CHANGE_DATA;
 // how common each sound is across the world's languages (PHOIBLE), if built; see tools/import-phoible.js
@@ -194,15 +204,37 @@ function diminutive(L, rng, gen) {
   if (!L.entries.has('~DIM')) { const sf = makeSuffix(L, rng); L.entries.set('~DIM', newEntry('~DIM', sf.segs, { type: 'inherited', gen }, gen, 'a diminutive suffix comes into use')); touch(L); }
   return L.entries.get('~DIM');
 }
-// The suffix that makes a noun for a new thing out of another word ("~NOM"), kept the same way.
-function nounMaker(L, rng, gen) {
-  if (!L.entries.has('~NOM')) {
-    const dim = L.entries.get('~DIM'); let sf = makeSuffix(L, rng);
-    for (let t = 0; dim && t < 8 && key(sf.segs) === key(dim.form); t++) sf = makeSuffix(L, rng);
-    L.entries.set('~NOM', newEntry('~NOM', sf.segs, { type: 'inherited', gen }, gen, 'a noun-making suffix comes into use')); touch(L);
+// Word-making suffixes other than the diminutive, two or three for nouns, two for verbs, two for
+// qualities ("~N1" …), kept in the lexicon the same way. Each is made the first time it is drawn; the
+// first of a kind is the commonest. The numbers are chosen, not measured.
+const AFFIXES = { N: ['~N1', '~N2', '~N3'], V: ['~V1', '~V2'], A: ['~A1', '~A2'] }, AFFIX_W = [5, 3, 2];
+const affixKind = g => { const p = D.POS[g], f = (D.MEANINGS[g] || [])[0]; return p === 'V' || !p && f === 'action' ? 'V' : p === 'A' || !p && f === 'quality' ? 'A' : 'N'; };
+function affix(L, g, rng, gen) {
+  const id = weighted(rng, AFFIXES[affixKind(g)].map((a, i) => ({ a, w: AFFIX_W[i] }))).a;
+  if (!L.entries.has(id)) {
+    const taken = new Set([...L.entries.values()].filter(e => e.gloss[0] === '~').map(e => key(e.form)));
+    let sf = makeSuffix(L, rng); for (let t = 0; t < 12 && taken.has(key(sf.segs)); t++) sf = makeSuffix(L, rng);
+    L.entries.set(id, newEntry(id, sf.segs, { type: 'inherited', gen }, gen, 'a word-making suffix comes into use')); touch(L);
   }
-  return L.entries.get('~NOM');
+  return L.entries.get(id);
 }
+function withSuffix(L, base, suffix) {
+  const f = [...base, ...suffix].map(clone).map(s => Object.assign(s, { stress: false }));
+  if (L.stressRule === 'free') { const st = base.findIndex(s => s.stress); if (st >= 0) f[st].stress = true; }
+  return Ph.applyStress(f, L.stressRule);
+}
+function joined(L, a, b) {
+  const f = [...a, ...b].map(clone).map(s => Object.assign(s, { stress: false }));
+  if (L.stressRule === 'free') { const st = a.findIndex(s => s.stress); if (st >= 0) f[st].stress = true; }
+  return Ph.applyStress(f, L.stressRule === 'free' && f.some(s => s.stress) ? 'free' : L.stressRule);
+}
+// words already covering two meanings by stretching: not stretched to a third
+function stretchedWords(L) {
+  const out = new Set();
+  for (const e of L.entries.values()) { const o = e.origin, src = o.type === 'shift' && L.entries.get(o.from); if (src && key(src.form) === key(e.form)) { out.add(e.gloss); out.add(o.from); } }
+  return out;
+}
+
 function grammarStep(L, gen, rng) {
   if (!L.grammar) return [];
   const ev = [];
@@ -242,6 +274,9 @@ function eraMeanings(era) { // the words of a language at an era, less about hal
   return [...ERA.CORE, ...ERA.WIDE, ...ERA_IDS.slice(0, n).flatMap(e => ERA.ERAS[e].words.map(w => w[0]))];
 }
 const REGIONAL = ERA ? new Set(ERA_IDS.flatMap(e => ERA.ERAS[e].words.filter(w => w[2] < 1).map(w => w[0]))) : new Set();
+// shares of words with 1, 2, 3, 4 and 5+ syllables in 21 real languages, every fifth of 107 ordered by
+// their one-syllable share (Panini's word lists, forager meanings): an invented language copies one
+const WORD_LENGTHS = [[0, 38, 29, 19, 14], [3, 38, 37, 17, 4], [4, 70, 24, 2, 0], [5, 44, 39, 10, 2], [7, 41, 31, 16, 4], [9, 40, 23, 18, 10], [12, 60, 22, 5, 0], [17, 59, 20, 3, 1], [19, 58, 21, 2, 0], [19, 65, 13, 2, 1], [21, 58, 19, 2, 1], [23, 51, 21, 4, 1], [25, 54, 15, 6, 1], [27, 58, 14, 2, 0], [29, 56, 9, 4, 1], [31, 38, 22, 7, 2], [33, 49, 16, 2, 0], [34, 42, 17, 7, 0], [39, 50, 9, 3, 0], [43, 47, 9, 1, 0], [50, 39, 8, 2, 0]];
 function randomLanguage(rng, name, era) {
   const nC = 10 + Math.floor(rng() * 11);
   const pool = RC.map((s, i) => ({ s, w: RC_W[i] }));
@@ -264,7 +299,8 @@ function randomLanguage(rng, name, era) {
     if (codas.length && rng() < codaP) s += pick(rng, codas);
     return s;
   };
-  const word = () => { const n = weighted(rng, [{ n: 1, w: 3 }, { n: 2, w: 5 }, { n: 3, w: 2 }]).n; let w = ''; for (let i = 0; i < n; i++) w += syl(); return w; };
+  const lengths = pick(rng, WORD_LENGTHS).map((w, i) => ({ n: i + 1, w }));
+  const word = () => { const n = weighted(rng, lengths).n; let w = ''; for (let i = 0; i < n; i++) w += syl(); return w; };
   const used = new Set();
   const lines = [];
   for (const g of ERA ? eraMeanings(era) : Object.keys(D.MEANINGS)) {
@@ -283,7 +319,9 @@ function romanize(s) { return s.normalize('NFD').replace(/t͡ʃ/g, 'ch').replace
 // Real lexicons have few (Spanish: 5 of 32 sounds under 0.5%).
 const MARGINAL = 0.005;
 function summary(L) { return L._S || (L._S = summarize(L)); }
-function touch(L) { L._S = null; }
+function touch(L) { if (!L._held) L._S = null; }
+// while many words are replaced one by one, the summary of the century's start is good enough (recounting is slow)
+function hold(L, f) { summary(L); L._held = true; try { return f(); } finally { L._held = false; touch(L); } }
 function summarize(L) {
   const invMap = new Map();
   const finals = []; let gem = false, nasStop = false, stopStop = false, maxCl = 0, initCl = false, initSC = false, finCl = false;
@@ -565,7 +603,20 @@ function adaptLoan(donorForm, L, rng, keepForeign) {
 // ancestors in IE-CoR and their descendants, 1.75 (95% 0.48–5.63; tools/homophone-replacement.js,
 // docs/MEASURED.md section 14). Few homophones, so a wide interval.
 const HOMOPHONE_FACTOR = 1.75;
-function lexicalStep(L, gen, rng, opts, contact) {
+// The measured rates are averages over real words, about 10% of which share their form with another
+// (median of 103 languages), so the ordinary word's rate is a little below the average.
+const HOMOPHONE_BASE = 1 / (1 + 0.1 * (HOMOPHONE_FACTOR - 1));
+// Where home-made replacements come from (MEASURED.md section 17): IE-CoR's etymologies and the sister
+// languages of CLICS. 'other': an existing word outside Panini's list, whose form is drawn in the
+// language's own word shapes; also the way out when a drawn way has no source in the language.
+const HOME = [{ way: 'shift', w: 33 }, { way: 'derived', w: 28 }, { way: 'compound', w: 4 }, { way: 'other', w: 32 }, { way: 'new', w: 2 }, { way: 'diminutive', w: 1 }];
+// When a word takes over another meaning, its old meaning often gets a new word at once: set so that the
+// old meaning still has the same word in about 43% of shifts, as between sister languages (tools/shift-sources.js).
+const SOURCE_RENAMED = 0.4;
+// different enough to count as another word: borrowing a cousin's near-identical word changes nothing
+function unlike(a, b) { const x = new Set(a.filter(isC).map(Ph.phonemeKey)), y = b.filter(isC).map(Ph.phonemeKey); const n = y.filter(k => x.has(k)).length; return n / Math.max(1, x.size, y.length) < 0.5; }
+function lexicalStep(L, gen, rng, opts, contact) { return hold(L, () => lexicalStep1(L, gen, rng, opts, contact)); }
+function lexicalStep1(L, gen, rng, opts, contact) {
   const events = [];
   const homo = new Map();
   for (const e of L.entries.values()) { if (Gr.isMarker(e.gloss)) continue; const k = key(e.form); if (!homo.has(k)) homo.set(k, []); homo.get(k).push(e.gloss); }
@@ -573,59 +624,56 @@ function lexicalStep(L, gen, rng, opts, contact) {
   const donor = contact ? contact.donor : null;
   const loanScale = contact && contact.kind === 'shift' ? 0.35 : 1;
 
+  const near = opts.near || [], stretched = stretchedWords(L);
+  // Where the new word comes from. A loan first: from the contact language by its intensity, or from a
+  // language spoken alongside with the meaning's borrowed share in WOLD. Otherwise one of HOME.
   const replace = (e, homophoneWith) => {
-    const opts2 = [];
-    const de = donor && donor.entries.get(e.gloss);
-    if (de) opts2.push({ w: I * e.borrow * 8 * loanScale, type: 'loan' });
-    const paths = D.PATHWAYS.filter(([src, tgt]) => tgt === e.gloss && L.entries.has(src));
-    if (paths.length) opts2.push({ w: 1.2, type: 'shift', path: weighted(rng, paths.map(p => ({ w: p[2], p }))).p }); // pathways weighted by how many families show them
-    const comp = D.COMPOUNDS[e.gloss];
-    if (comp && comp.every(p => L.entries.has(p))) opts2.push({ w: 0.7, type: 'compound', parts: comp });
-    if (['body', 'animal', 'nature', 'kin', 'material', 'quality'].includes(e.field)) opts2.push({ w: 1.1, type: 'derived' });
-    opts2.push({ w: 0.2, type: 'coined' });
-    const ch = weighted(rng, opts2);
-    const old = ipa(e.form);
-    if (ch.type === 'shift' && ipa(L.entries.get(ch.path[0]).form) === old) return;
-    if (ch.type === 'loan' && e.origin.type === 'loan' && e.origin.source === donor.short && gen - e.origin.gen < 6) return;
+    const old = ipa(e.form), here = key(e.form);
     const why = homophoneWith ? ` (its old word ${old} had become identical to the word for ‘${homophoneWith}’)` : '';
-    let note, origin, form;
-    if (ch.type === 'loan') {
-      const a = adaptLoan(de.form, L, rng, contact.keepForeign);
-      form = a.form; origin = { type: 'loan', gen, source: donor.short, sourceForm: ipa(de.form) };
-      note = `borrowed from ${donor.short} ${ipa(de.form)}`;
-      events.push({ gen, kind: 'loan', gloss: e.gloss, from: old, to: ipa(form), source: donor.short, sourceForm: ipa(de.form), foreign: a.foreign, replaced: true, why });
-    } else if (ch.type === 'shift') {
-      const [src] = ch.path;
-      form = L.entries.get(src).form.map(clone); origin = { type: 'shift', gen, from: src };
-      note = `the word for ‘${src}’ took over this meaning`;
-      events.push({ gen, kind: 'shift', gloss: e.gloss, from: old, to: ipa(form), src, why });
-    } else if (ch.type === 'compound') {
-      form = [...L.entries.get(ch.parts[0]).form, ...L.entries.get(ch.parts[1]).form].map(clone).map(s => Object.assign(s, { stress: false }));
-      Ph.applyStress(form, L.stressRule === 'free' ? 'free' : L.stressRule);
-      origin = { type: 'compound', gen, parts: ch.parts };
-      note = `new compound of ‘${ch.parts[0]}’ + ‘${ch.parts[1]}’`;
-      events.push({ gen, kind: 'compound', gloss: e.gloss, from: old, to: ipa(form), parts: ch.parts, why });
-    } else if (ch.type === 'derived') {
-      const dim = diminutive(L, rng, gen); // a lexicon entry, so it changes with the language
-      const sufIpa = key(dim.form);
-      form = [...e.form.map(clone), ...dim.form.map(clone)].map(s => Object.assign(s, { stress: false }));
-      if (L.stressRule === 'free') { const nuc = Ph.nucleusIdx(e.form); const st = e.form.findIndex(s => s.stress); if (st >= 0) form[st].stress = true; }
-      Ph.applyStress(form, L.stressRule);
-      origin = { type: 'derived', gen, base: old, suffix: sufIpa };
-      note = `the diminutive ${old} + -${sufIpa} replaced the plain word`;
-      events.push({ gen, kind: 'derived', gloss: e.gloss, from: old, to: ipa(form), suffix: sufIpa, why });
-    } else {
-      form = coinWord(L, rng); origin = { type: 'coined', gen, like: lastCoinModel };
-      note = `a novel word, shaped like ‘${lastCoinModel}’`;
-      events.push({ gen, kind: 'coined', gloss: e.gloss, from: old, to: ipa(form), why });
+    let note, origin, form, vacated = null;
+    const take = (d, from, keepForeign) => {
+      const a = adaptLoan(from, L, rng, keepForeign), name = d.short || d.name;
+      form = a.form; origin = { type: 'loan', gen, source: name, sourceForm: ipa(from) }; note = `borrowed from ${name} ${ipa(from)}`;
+      events.push({ gen, kind: 'loan', gloss: e.gloss, from: old, to: ipa(form), source: name, sourceForm: ipa(from), foreign: a.foreign, replaced: true, why });
+    };
+    const de = donor && donor.entries.get(e.gloss), wD = de ? I * e.borrow * 8 * loanScale : 0;
+    if (wD && rng() < wD / (wD + 2) && !(e.origin.type === 'loan' && e.origin.source === donor.short && gen - e.origin.gen < 6)) take(donor, de.form, contact.keepForeign);
+    else {
+      const lenders = near.filter(d => d.entries.has(e.gloss) && unlike(d.entries.get(e.gloss).form, e.form));
+      if (lenders.length && rng() < borrowedShare(e)) { const d = pick(rng, lenders); take(d, d.entries.get(e.gloss).form, 0.1); }
     }
+    if (!form) {
+      const A = routes(e.gloss), has = g => L.entries.has(g) && key(L.entries.get(g).form) !== here;
+      let way = weighted(rng, HOME).way;
+      if (way === 'diminutive' && !['body', 'animal', 'nature', 'kin', 'material'].includes(e.field)) way = 'derived';
+      if (way === 'shift') {
+        const r = weighted(rng, A.shift.filter(r => has(r[0]) && !stretched.has(r[0])).map(r => ({ w: r[1], r })));
+        if (r) { const src = r.r[0]; form = L.entries.get(src).form.map(clone); origin = { type: 'shift', gen, from: src }; note = `the word for ‘${src}’ took over this meaning`; stretched.add(src); stretched.add(e.gloss); if (rng() < (opts.renamed ?? SOURCE_RENAMED)) vacated = src; events.push({ gen, kind: 'shift', gloss: e.gloss, from: old, to: ipa(form), src, why }); }
+      } else if (way === 'compound') {
+        const own = (D.COMPOUNDS[e.gloss] ? [[...D.COMPOUNDS[e.gloss], 100]] : []).concat(A.compound), r = weighted(rng, own.filter(r => has(r[0]) && has(r[1])).map(r => ({ w: r[2], r })));
+        if (r) { const parts = r.r.slice(0, 2); form = joined(L, L.entries.get(parts[0]).form, L.entries.get(parts[1]).form); origin = { type: 'compound', gen, parts }; note = `new compound of ‘${parts[0]}’ + ‘${parts[1]}’`; events.push({ gen, kind: 'compound', gloss: e.gloss, from: old, to: ipa(form), parts, why }); } else way = 'derived';
+      }
+      if (!form && way === 'derived') {
+        const r = weighted(rng, A.part.filter(r => has(r[0])).map(r => ({ w: r[1], r })));
+        if (r) { const src = r.r[0], sf = affix(L, e.gloss, rng, gen), si = key(sf.form); form = withSuffix(L, L.entries.get(src).form, sf.form); origin = { type: 'derived', gen, from: src, suffix: si }; note = `a word built on ‘${src}’ with -${si} took over`; events.push({ gen, kind: 'derived', gloss: e.gloss, from: old, to: ipa(form), src, suffix: si, why }); }
+      } else if (!form && way === 'diminutive') {
+        const dim = diminutive(L, rng, gen), si = key(dim.form); form = withSuffix(L, e.form, dim.form); origin = { type: 'derived', gen, base: old, suffix: si }; note = `the diminutive ${old} + -${si} replaced the plain word`; events.push({ gen, kind: 'derived', gloss: e.gloss, from: old, to: ipa(form), suffix: si, why });
+      }
+      if (!form) {
+        const fresh = way === 'new'; form = coinWord(L, rng); origin = { type: fresh ? 'coined' : 'other', gen };
+        note = fresh ? 'a newly invented word' : 'another word of the language, not on Panini’s list, took over';
+        events.push({ gen, kind: 'coined', gloss: e.gloss, from: old, to: ipa(form), why });
+      }
+    }
+    if (key(form) === here) return;
     e.form = form; e.origin = origin; touch(L);
     e.history.push({ gen, ipa: ipa(form), note, origin, replaced: old });
+    if (vacated) replace(L.entries.get(vacated), e.gloss);
   };
 
   for (const e of shuffle(rng, [...L.entries.values()])) {
-    if (Gr.isMarker(e.gloss)) continue; // grammar changes through grammarStep, not by replacement
-    let r = opts.lexRate * (1.7 - 1.6 * e.stab);
+    if (Gr.isMarker(e.gloss)) continue; // markers and suffixes change through grammarStep, not by replacement
+    let r = opts.lexRate * turnover(e) * HOMOPHONE_BASE;
     const k = key(e.form);
     const others = (homo.get(k) || []).filter(g => g !== e.gloss);
     if (others.length) r *= HOMOPHONE_FACTOR;
@@ -683,21 +731,16 @@ function nameNewThing(L, g, borrowed, sources, gen, rng, shiftShare, keepForeign
     const d = pick(rng, sources), from = d.entries.get(g).form, a = adaptLoan(from, L, rng, keepForeign), name = d.short || d.name;
     return enter(a.form, { type: 'loan', source: name, sourceForm: ipa(from) }, `borrowed from ${name} ${ipa(from)} along with the thing itself`, { kind: 'loan', source: name, sourceForm: ipa(from), foreign: a.foreign });
   }
-  const A = ARR && ARR[g] || { shift: [], part: [], compound: [] };
-  // how many meanings each word has been stretched over so far; one that covers two isn't stretched to a third
-  const root = x => { const e = L.entries.get(x); return e.origin.type === 'shift' && has(e.origin.from) && key(form(e.origin.from)) === key(e.form) ? e.origin.from : x; };
-  const stretched = new Set(); for (const e of L.entries.values()) if (e.origin.type === 'shift' && root(e.gloss) !== e.gloss) { stretched.add(e.gloss); stretched.add(e.origin.from); }
-  const shifts = A.shift.filter(r => has(r[0]) && !stretched.has(r[0])).map(r => ({ w: r[1], r, type: 'shift' }));
+  const A = routes(g), taken = stretchedWords(L);
+  const shifts = A.shift.filter(r => has(r[0]) && !taken.has(r[0])).map(r => ({ w: r[1], r, type: 'shift' }));
   const builds = [...A.part.filter(r => has(r[0])).map(r => ({ w: r[1], r, type: 'part' })), ...A.compound.filter(r => has(r[0]) && has(r[1])).map(r => ({ w: r[2], r, type: 'compound' }))];
   const first = rng() < shiftShare ? shifts : builds, ch = weighted(rng, first.length ? first : first === shifts ? builds : shifts);
-  if (!ch) { const f = coinWord(L, rng); return enter(f, { type: 'coined', like: lastCoinModel }, `a novel word for a new thing, shaped like ‘${lastCoinModel}’`, { kind: 'coined' }); }
+  if (!ch) return enter(coinWord(L, rng), { type: 'coined' }, 'a new word for a new thing', { kind: 'coined' });
   if (ch.type === 'shift') return enter(form(ch.r[0]), { type: 'shift', from: ch.r[0] }, `the word for ‘${ch.r[0]}’ was stretched to the new thing`, { kind: 'shift', src: ch.r[0] });
-  const two = ch.type === 'compound', base = L.entries.get(ch.r[0]).form, tail = two ? null : nounMaker(L, rng, gen).form;
-  const f = [...base, ...(two ? L.entries.get(ch.r[1]).form : tail)].map(clone).map(s => Object.assign(s, { stress: false }));
-  if (L.stressRule === 'free') { const st = base.findIndex(s => s.stress); if (st >= 0) f[st].stress = true; }
-  Ph.applyStress(f, L.stressRule);
-  if (two) return enter(f, { type: 'compound', parts: [ch.r[0], ch.r[1]] }, `new word for a new thing: ‘${ch.r[0]}’ + ‘${ch.r[1]}’`, { kind: 'compound', parts: [ch.r[0], ch.r[1]] });
-  return enter(f, { type: 'derived', base: ipa(base), from: ch.r[0], suffix: key(tail) }, `new word for a new thing, built on ‘${ch.r[0]}’ with -${key(tail)}`, { kind: 'derived', src: ch.r[0], suffix: key(tail) });
+  const base = L.entries.get(ch.r[0]).form;
+  if (ch.type === 'compound') { const parts = ch.r.slice(0, 2); return enter(joined(L, base, L.entries.get(parts[1]).form), { type: 'compound', parts }, `new word for a new thing: ‘${parts[0]}’ + ‘${parts[1]}’`, { kind: 'compound', parts }); }
+  const sf = affix(L, g, rng, gen), si = key(sf.form);
+  return enter(withSuffix(L, base, sf.form), { type: 'derived', base: ipa(base), from: ch.r[0], suffix: si }, `new word for a new thing, built on ‘${ch.r[0]}’ with -${si}`, { kind: 'derived', src: ch.r[0], suffix: si });
 }
 // One century of arrivals over all the languages alive. ctx.cfg.arrivals: [{ era, at, words: [[meaning, share borrowed]] }]
 function arrivalStep(ctx, gen, alive, donor) {
@@ -711,11 +754,13 @@ function arrivalStep(ctx, gen, alive, donor) {
         if (lin.L.entries.has(g) || rng() >= p) continue;
         const near = alive.filter(l => l !== lin && l.L.entries.has(g)).map(l => ({ name: l.name, entries: l.L.entries }));
         if (donor && donor.entries.has(g)) near.push(donor);
+        if (!lin.L._held) { summary(lin.L); lin.L._held = true; }
         const ev = nameNewThing(lin.L, g, borrowed, near, gen, rng, share, 0.1);
         ev.lin = lin.id; lin.events.push(ev);
       }
     }
   }
+  for (const lin of alive) if (lin.L._held) { lin.L._held = false; touch(lin.L); }
 }
 
 // ---------- substrate / language-shift effects on sound ----------
@@ -757,13 +802,14 @@ function originLabel(o) {
     case 'shift': return `from ‘${o.from}’`;
     case 'compound': return o.parts ? `‘${o.parts[0]}’ + ‘${o.parts[1]}’` : 'compound';
     case 'derived': return o.from ? `‘${o.from}’ + -${o.suffix}` : o.suffix ? `diminutive -${o.suffix}` : 'derived';
-    case 'coined': return 'novel';
+    case 'coined': return 'new';
+    case 'other': return 'another word';
     default: return '';
   }
 }
 function snapshot(L, gen, rates) {
   const words = {};
-  const comp = { inherited: 0, derived: 0, shift: 0, compound: 0, loan: 0, coined: 0 };
+  const comp = { inherited: 0, derived: 0, shift: 0, compound: 0, loan: 0, coined: 0, other: 0 };
   for (const e of L.entries.values()) { words[e.gloss] = [ipa(e.form), e.origin.type, originLabel(e.origin)]; comp[e.origin.type]++; }
   return { gen, words, comp, stressRule: L.stressRule, rates, grammar: L.grammar ? Gr.copy(L.grammar) : null };
 }
@@ -794,7 +840,7 @@ const DEFAULTS = {
   lambda: 0.11, mu: 0.03,                           // birth-death: splits and extinctions per lineage per century
   nLanguages: 10, nMode: 'random',                  // languages alive at the end: 'exactly' N (conditioned), 'about' N (expected value), 'atmost' N (cap) or 'random' (any)
   spread: 1,                                        // 'about' mode: 1 = the natural birth-death spread; smaller = tighter around N
-  soundRate: 1.5, lexRate: 0.01, irregularity: 0.03, // rates for a lineage whose clock sits at the mean (soundRate: hand-written changes per century, used only with the table off)
+  soundRate: 1.5, lexRate: 1, irregularity: 0.03, // rates for a lineage whose clock sits at the mean (lexRate: 1 = the measured replacement rates; soundRate: hand-written changes per century, used only with the table off)
   typicality: 0.5,                                  // pull away from sounds rare in the world's languages (PHOIBLE; 0 = off, see previewRule)
   statePull: 4,                                     // strength β of the pull toward real languages' profile (0 = off; fitted, MEASURED.md section 10)
   table: 'synthetic', tableScale: 0.13,               // measured change table: a family, 'synthetic[:base]' (an invented family pattern, MEASURED.md section 12) or 'off' (the hand-written catalog only); fitted pace (docs/MEASURED.md)
@@ -843,8 +889,8 @@ function nameFrom(L, rng, taken) {
 //              used, whatever its size (redrawn only if it would exceed MAX_ALIVE, for speed).
 function growOnce(rng, cfg, lambda, cap, abortAbove) {
   const pDie = 1 - Math.exp(-cfg.mu);
-  const T = [{ id: 0, parent: null, born: 0, end: null, endType: null, children: [] }];
-  let living = 1;
+  const T = Array.from({ length: cfg.starters || 1 }, (_, id) => ({ id, parent: null, born: 0, end: null, endType: null, children: [] }));
+  let living = T.length;
   for (let gen = 1; gen < cfg.centuries && living > 0; gen++) {
     for (const lin of T.filter(l => l.end == null)) {
       if (rng() < pDie) { lin.end = gen; lin.endType = 'extinct'; living--; continue; }
@@ -877,7 +923,7 @@ function meanSurvivors(lambda, cfg, M) {
   return n ? sum / n : 0;
 }
 function calibrateLambda(E, cfg) {
-  const key = [E, cfg.mu, cfg.centuries].join('|');
+  const key = [E, cfg.mu, cfg.centuries, cfg.starters || 1].join('|');
   if (CAL_CACHE.has(key)) return CAL_CACHE.get(key);
   let lo = 0.001, hi = 1.2;
   for (let it = 0; it < 22; it++) {
@@ -971,7 +1017,18 @@ function* simulateSteps(userCfg) {
   // a rate is the slow inherited drift times the current episode (a burst or a lull; its mean effect is 1)
   const rate = (lin, k) => Math.exp(lin.clocks[k] + (lin.clocks['~' + k] != null ? lin.clocks['~' + k] - cfg.episode ** 2 / 2 : 0));
   const ratesOf = lin => ({ sound: rate(lin, 'sound'), lex: rate(lin, 'lex'), irr: rate(lin, 'irr'), borrow: rate(lin, 'borrow') });
+  root.table = node ? node.table : cfg.table;
   root.snaps.push(snapshot(L0, 0, ratesOf(root)));
+  // unrelated languages next door, each with its own words, grammar, family pattern and pace
+  for (const o of lineages.slice(1).filter(l => l.parent == null)) {
+    const spec = randomLanguage(makeRng(`${seed}|starter${o.id}`), null, cfg.era);
+    const named = nameFromWords(Object.fromEntries(parseLexicon(spec.text).words.map(w => [w.gloss, [w.input]])), makeRng(`${seed}|starter-name${o.id}`), taken);
+    o.name = 'Proto-' + (named || spec.short); spec.name = spec.short = o.name;
+    o.L = makeLanguage(spec, makeRng(`${seed}|L0|${o.id}`)); o.L.id = o.id;
+    o.table = synthBase ? `${cfg.table}~${o.id}` : cfg.table;
+    o.clocks = Object.fromEntries(CLOCKS.map(k => [k, k === 'sound' ? tau * gauss(clockRng) : 0])); o.tend = Object.assign({}, root.tend);
+    o.snaps.push(snapshot(o.L, 0, ratesOf(o)));
+  }
 
   let Dn = null; const donorOut = { events: [], snaps: [] };
   const drng = makeRng(seed + '|donor');
@@ -1005,9 +1062,9 @@ function* simulateSteps(userCfg) {
 // An invented language doesn't begin with words for iron and markets: a forager language (the paleo
 // list) is grown into a family first, the later eras arriving on the way, and one language alive at the
 // chosen era becomes the start of the run. cfg.prehistory: { era: 'paleo' | 'farming' | 'towns' |
-// 'modern', centuries (25), languages (8, on average), node (a lineage id; random if left out), run (an
+// 'modern', centuries (25), starters (4 unrelated languages), languages (10, on average), node (a lineage id; random if left out), run (an
 // earlier result's pre.run, to pick another language from it) }.
-const PRE = { centuries: 25, languages: 8 };
+const PRE = { centuries: 25, languages: 10, starters: 4 };
 function eraPlan(era, centuries, rng) { // the eras up to `era`, evenly spaced
   const eras = era === 'paleo' ? [] : ERA_IDS.slice(0, ERA_IDS.indexOf(era) + 1);
   return eras.map((e, i) => ({ era: e, label: ERA.ERAS[e].label, at: Math.max(1, Math.round(centuries * (i + 1) / (eras.length + 1))), words: ERA.ERAS[e].words.filter(w => rng() < w[2]).map(w => [w[0], w[1]]) }));
@@ -1021,7 +1078,7 @@ function* prehistorySteps(cfg, seed) {
     const share = Math.min(SHIFT_SHARE.max, Math.max(SHIFT_SHARE.min, SHIFT_SHARE.mean + SHIFT_SHARE.sd * gauss(rng)));
     const { prehistory, contact, ...rest } = cfg, start = cfg.start.text ? cfg.start : randomLanguage(makeRng(seed + '|pre-root'), null, 'paleo');
     const named = nameFromWords(Object.fromEntries(parseLexicon(start.text).words.map(w => [w.gloss, [w.input]])), makeRng(seed + '|pre-name'), new Set());
-    const it = simulateSteps(Object.assign(rest, { seed: seed + '|pre', start: Object.assign({}, start, { name: P.name || 'Proto-' + (named || 'language') }), era: 'paleo', centuries, nMode: 'about', nLanguages: P.languages, spread: 0.3, arrivals: eraPlan(era, centuries, rng), shiftShare: share }));
+    const it = simulateSteps(Object.assign(rest, { seed: seed + '|pre', start: Object.assign({}, start, { name: P.name || 'Proto-' + (named || 'language') }), era: 'paleo', starters: P.starters, centuries, nMode: 'about', nLanguages: P.languages, spread: 0.3, arrivals: eraPlan(era, centuries, rng), shiftShare: share }));
     let r = it.next();
     while (!r.done) { yield Object.assign({ prehistory: true }, r.value); r = it.next(); }
     run = r.value;
@@ -1061,7 +1118,7 @@ function centuryStep(ctx, gen, alive, withDonor) {
     }
     for (const f of FAMILIES) lin.tend[f] = drift(lin.tend[f] || 0, rng, cfg.tendSigma);
     const r = ratesOf(lin);
-    const opts = { rate: cfg.soundRate * r.sound, lexRate: cfg.lexRate * r.lex, irregularity: Math.min(0.3, cfg.irregularity * r.irr), weights: ctx.weights, regularize: cfg.regularize, typicality: cfg.typicality, table: cfg.table, tableScale: cfg.tableScale, statePull: cfg.statePull, clock: r.sound, unknown: ctx.unknown };
+    const opts = { rate: cfg.soundRate * r.sound, lexRate: cfg.lexRate * r.lex, irregularity: Math.min(0.3, cfg.irregularity * r.irr), weights: ctx.weights, regularize: cfg.regularize, typicality: cfg.typicality, table: lin.table || cfg.table, tableScale: cfg.tableScale, statePull: cfg.statePull, clock: r.sound, unknown: ctx.unknown };
     let extra = 0;
     if (lin.burstPending) { extra = poisson(rng, cfg.burstChanges); opts.lexRate *= cfg.burstLex; lin.burstPending = false; }
     let contact = null;
@@ -1072,6 +1129,7 @@ function centuryStep(ctx, gen, alive, withDonor) {
     opts.extra = extra;
     const ev = soundChangeStep(lin.L, gen, rng, opts, lin.recent, lin.tend, poisson(rng, opts.rate) + extra);
     if (extra) ev.forEach(e => { e.burst = true; });
+    opts.near = alive.filter(l => l !== lin).map(l => ({ name: l.name, entries: l.L.entries }));
     ev.push(...lexicalStep(lin.L, gen, rng, opts, contact));
     if (contact && contact.kind === 'shift') ev.push(...substrateStep(lin.L, gen, rng, contact));
     ev.push(...grammarStep(lin.L, gen, rng));
@@ -1093,7 +1151,7 @@ function centuryStep(ctx, gen, alive, withDonor) {
       child.L = copyLanguage(lin.L); child.L.id = cid;
       // daughters start at their parent's rates (an autocorrelated clock)
       child.clocks = Object.assign({}, lin.clocks);
-      child.tend = Object.assign({}, lin.tend);
+      child.tend = Object.assign({}, lin.tend); child.table = lin.table;
       child.name = nameFrom(child.L, child.rng, ctx.taken); child.L.name = child.name;
       child.snaps.push(Object.assign({}, lin.snaps[lin.snaps.length - 1], { rates: ratesOf(child) }));
     }

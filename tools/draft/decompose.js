@@ -20,7 +20,7 @@ const CASES=[
  ['chu',100,'Proto-Slavic',[['bul',15,11],['rus',60,11]]],
  ['pal',178,'Proto-Iranian',[['pes',54,15]]],
  ['ang',298,'English',[['eng',22,11]]],
- ['grc',110,'synthetic:Indo-European',[['ell',32,24]]],
+ ['grc',110,'Ancient Greek',[['ell',32,24]]],
 ];
 const RUNS=4;
 console.log('retention = share of meanings still continuing the ancestor\'s word; sound = distance on those (cognates only)');
