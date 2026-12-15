@@ -12,8 +12,9 @@
 // Usage: node --max-old-space-size=8000 tools/import-clics.js
 const fs = require('fs');
 const path = require('path');
-const { raw, ROOT } = require('./clics-lib.js');
+const { raw, ROOT, concepts } = require('./clics-lib.js');
 const J = JSON.parse(fs.readFileSync(raw('clics', 'links.json'), 'utf8'));
+for (const [id, c] of concepts()) if (J.concepts[id]) J.concepts[id].gs = c.gs; // the meaning list may have grown since links.json was made
 const M = require('./clics-families.json');
 const KAPPA = 16, site = new Map(Object.values(M).map(m => [m.family, m.familyName]));
 const has = Object.fromEntries(Object.entries(J.concepts).map(([c, x]) => [c, new Set(x.langs)]));

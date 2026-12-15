@@ -50,8 +50,12 @@ function buildIndex(D) {
 let INDEX = null;
 Sent.lookup = function lookup(D, word, want) {
   if (!INDEX) INDEX = buildIndex(D);
-  const c = INDEX.get((word || '').toLowerCase());
-  if (!c) return null;
+  const all = INDEX.get((word || '').toLowerCase());
+  if (!all) return null;
+  // of the meanings an English word can have, those the languages at hand have a word for (Sent.known, a
+  // test), and the long-standing list before the forager list's additions
+  let c = Sent.known ? all.filter(x => Sent.known(x.key)) : []; if (!c.length) c = all;
+  const old = D.ERA ? c.filter(x => !D.ERA.NEW[x.key]) : c; if (old.length) c = old;
   const hit = c.find(x => x.pos === want) || (want === 'N' && c.find(x => x.pos === 'PRN')) || c[0];
   return hit.key;
 };

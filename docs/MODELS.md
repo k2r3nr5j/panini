@@ -225,7 +225,15 @@ A meaning that isn't on Panini's list (one you invent, added under "Add a word o
 Meanings missing from a language, mostly cultural vocabulary, can arrive:
 
 - **with contact:** probability `I × b × 0.6` per century (×0.6 during language shift)
-- **at home:** probability 0.006 per century, and only as a compound
+- **at home:** probability 0.006 per century, and only as a compound (never for a thing of a later era)
+
+### 4.6 Eras and prehistory (`arrivalStep`, `prehistorySteps`)
+
+An **invented** language doesn't start with words for iron. Panini first grows a forager language (about 700 words) into a family over 25 centuries, aiming for about 8 languages. The eras up to the one you choose arrive on the way, evenly spaced, and bring their words: borrowed from a neighbour, stretched from an old word, or built (MEASURED.md section 16). One language alive at the end, picked at random, starts the main tree with its words, grammar and rates.
+
+- The **…** at the root opens the prehistory. Any language and century in it can be viewed like the rest; **Regenerate** starts a new family from the one on view.
+- Real languages, and words you type yourself, are taken as they are and have no prehistory.
+- The spacing is for the story, not a chronology: real farming came thousands of years before metal.
 
 ---
 
@@ -315,6 +323,8 @@ an Ornstein–Uhlenbeck process: drift with a weak pull back to the average.
 - **Fixed rates** turn the drift off (x stays where it starts). σ is in More settings; θ is not, since it is fitted.
 - *History:* until 2026-11-30, θ was a setting with default 0, and daughters drew fresh rates at each split. On 2026-12-01 the fresh draw was removed (rates are inherited, 7.2), then θ came back with its fitted value.
 
+**Bursts and lulls.** On top of the slow drift, each clock has an episode: a second process that forgets itself in about 2 centuries, with spread 0.36 on the log rate (fitted to sister languages, MEASURED.md section 13 part 4; the 2 centuries are chosen). The rate is `base × e^(x + y − 0.36²/2)`, so episodes don't change the long-run average. Daughters inherit the episode under way. On the page, colors compare a language with its own family's average pace, not the world's.
+
 ### 7.2 Clocks at a split, and a family's pace
 
 **At a split, daughters start at their parent's rates** (an autocorrelated clock, Thorne et al. 1998), then drift apart. Measured on 123 daughters on a common scale, the difference in pace grows with how distantly two languages are related: sisters 0.12, the same branch 0.38, Indo-European cousins 0.45, unrelated families 0.67 (MEASURED.md section 13). An uncorrelated clock, in which every daughter draws fresh rates, would make sisters differ as much as unrelated languages.
@@ -363,7 +373,7 @@ When eSpeak silently switches to English because the text isn't in the selected 
   - **The Austronesian Comparative Dictionary** (Blust, Trussel & Smith): Proto-Austronesian, Proto-Malayo-Polynesian and Proto-Oceanic, about 250–330 meanings each.
     - Meanings are matched by the first sense of the English gloss. "to …" glosses match only verbs, and affixes are skipped.
     - Blust's letters are read phonetically: \*C t͡s, \*S s, \*N ʎ, \*R ʁ, \*D ɖ, \*Z ɟ, \*j gʲ, \*q q, \*e ə. Proto-Oceanic \*j is read as d͡ʒ and \*R as r. Several of these values are debated, like PIE's laryngeals.
-- **Random languages** now get a word for every meaning (about 1,000), except that 60% of cultural words are left out, as before.
+- **Invented languages** get the forager list and a prehistory (section 4.6). A random *contact* language has the words of the same era, or all eras if the main language is a real one.
 - **Meanings.** NorthEuraLex concepts that Panini's core list already had keep their old key (with *human* → person, *thou* → you, *town* → city). The rest get the NorthEuraLex name. A name used for two senses gets a distinguishing key, such as "nail (metal)" or "you (plural)".
 - **Fields.** NorthEuraLex orders its concepts by topic, so nouns get the field of the topic block they sit in. Verbs are actions, adjectives qualities, and pronouns and question words grammar. Adverbs, prepositions and conjunctions get a new **function** field (stability 0.6, borrowability 0.12). Three other fields are new: **mind** (thought, feeling, speech: 0.55, 0.15), **abstract** (shapes, places, amounts: 0.5, 0.15) and **time** (0.6, 0.2). Month and weekday names count as culture, because they are often borrowed. All of these values are *heuristic*.
 - **Converting transcriptions.** NorthEuraLex is richer than Panini's feature system, so the importer simplifies:

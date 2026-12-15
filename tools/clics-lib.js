@@ -38,6 +38,7 @@ const ALSO = { everything: 'all', living: 'live' }; // pairs Panini lists twice
 const isVerb = g => D.POS[g] ? D.POS[g] === 'V' : (D.MEANINGS[g] || [])[0] === 'action';
 function concepts() {
   const keys = JSON.parse(fs.readFileSync(path.join(__dirname, 'concept-keys.json'), 'utf8'));
+  for (const [g, [, , id]] of Object.entries(D.ERA ? D.ERA.NEW : {})) if (!keys[id]) keys[id] = g; // meanings added for the paleo list and the later eras
   const list = csv(raw('clics', 'parameters.csv'));
   const ids = new Map(list.map(c => [c.Concepticon_Gloss, c.Concepticon_ID]));
   const base = csvIds();

@@ -28,10 +28,10 @@ const cases = [
 ];
 // clocks: daughters inherit their parent's rates; with no drift every language keeps the family pace
 {
-  const R = E.simulate({ seed: 'clock-check', start: D.PRESETS.latin, table: 'synthetic', sigma: 0, theta: 0, nLanguages: 4, centuries: 10 });
+  const R = E.simulate({ seed: 'clock-check', start: D.PRESETS.latin, table: 'synthetic', sigma: 0, episode: 0, theta: 0, nLanguages: 4, centuries: 10 });
   const rates = R.lineages.map(l => l.snaps[l.snaps.length - 1].rates.sound);
   check(rates.every(r => Math.abs(r - rates[0]) < 1e-9), 'clocks: without drift or pull, every language should keep the root pace');
-  const R2 = E.simulate({ seed: 'clock-check', start: D.PRESETS.latin, table: 'Latin', sigma: 0, nLanguages: 2, centuries: 5 });
+  const R2 = E.simulate({ seed: 'clock-check', start: D.PRESETS.latin, table: 'Latin', sigma: 0, episode: 0, nLanguages: 2, centuries: 5 });
   check(R2.lineages.every(l => Math.abs(l.snaps[l.snaps.length - 1].rates.sound - 1) < 1e-9), 'clocks: a measured family has no extra pace');
 }
 for (const [name, extra] of cases) {
@@ -59,6 +59,24 @@ for (const [name, extra] of cases) {
   const leaf = L.find(l => l.endType === 'alive');
   for (const [w] of Object.values(leaf.snaps.at(-1).words).slice(0, 10)) { const c = Sp.toEspeak(P.parse(w).segs); check(c && !/[\u0300-\u036f]/.test(c), `${name}: eSpeak codes for ${w}`); } // ? in the codes is eSpeak's glottal stop
   console.log(`${name}: ${L.length} lineages (${L.filter(l => l.endType === 'alive').length} alive, ${L.filter(l => l.endType === 'extinct').length} extinct), ${Date.now() - t0} ms`);
+}
+// prehistory: eras arrive on the way, one living language becomes the start, and another can be picked
+for (const era of ['paleo', ...E.ERA_IDS]) {
+  const cfg = { seed: 'pre-' + era, centuries: 8, start: { random: true }, prehistory: { era } };
+  const r = E.simulate(cfg), P0 = r.pre, words = r.lineages[0].snaps[0].words, tips = P0.run.lineages.filter(l => l.endType === 'alive');
+  const at = E.ERA_IDS.indexOf(era), has = new Set(Object.keys(words));
+  check(r.problems.length === 0 && P0.run.problems.length === 0, `prehistory ${era}: parse problems`);
+  check(P0.arrivals.length === at + 1 && P0.arrivals.every(a => a.words.every(([g]) => tips.every(l => g in l.snaps[l.snaps.length - 1].words))), `prehistory ${era}: a word never arrived`);
+  E.ERA_IDS.slice(at + 1).forEach(e => check(D.ERA.ERAS[e].words.every(([g]) => r.lineages.every(l => !(g in l.snaps[l.snaps.length - 1].words))), `prehistory ${era}: words of ${e} came too early`));
+  check(Object.values(words).every(w => w[1] === 'inherited' && w[0] && !w[0].includes('?')), `prehistory ${era}: the start's words should count as inherited`);
+  check(tips.some(l => l.id === P0.node), `prehistory ${era}: the start is not a living language`);
+  const w0 = tips.find(l => l.id === P0.node).snaps.at(-1).words; check([...has].every(g => w0[g] && w0[g][0] === words[g][0]), `prehistory ${era}: the start differs from the picked language`);
+  check(JSON.stringify(E.simulate(cfg).lineages[0].snaps.at(-1).words) === JSON.stringify(r.lineages[0].snaps.at(-1).words), `prehistory ${era}: not reproducible`);
+  if (tips.length > 1) {
+    const other = tips.find(l => l.id !== P0.node), r2 = E.simulate(Object.assign({}, cfg, { prehistory: { era, run: P0.run, node: other.id } }));
+    check(r2.pre.node === other.id && r2.lineages[0].name === other.name, `prehistory ${era}: could not pick another language`);
+  }
+  console.log(`prehistory ${era}: ${tips.length} languages, ${has.size} words at the start`);
 }
 // grammar and sentences: every preset parses, and renders in every language of an English family
 {

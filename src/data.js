@@ -350,9 +350,11 @@ const LEX = (typeof module !== 'undefined') ? (() => { try { return require('./l
 const GRD = (typeof module !== 'undefined') ? (() => { try { return require('./grammardata.js'); } catch (_) { return null; } })() : window.PaniniGrammarData;
 const PIEN = (typeof module !== 'undefined') ? (() => { try { return require('./lexdata-pie.js').PIE_WORDS; } catch (_) { return null; } })() : (window.PaniniPie || {}).PIE_WORDS;
 const ANC = (typeof module !== 'undefined') ? (() => { try { return require('./lexdata-ancient.js'); } catch (_) { return null; } })() : window.PaniniAncient;
+const ERA = (typeof module !== 'undefined') ? (() => { try { return require('./erasdata.js'); } catch (_) { return null; } })() : window.PaniniEras;
 const MEANINGS = Object.assign({}, BASE_MEANINGS);
 const POS = {}; // part of speech for NorthEuraLex meanings (N, V, A, ADV, PRP, PRN, CNJ, NUM ...)
 if (LEX) for (const [k, field, pos] of LEX.NEW_MEANINGS) { MEANINGS[k] = [field]; POS[k] = pos; }
+if (ERA) for (const [k, [field, pos]] of Object.entries(ERA.NEW)) if (!MEANINGS[k]) { MEANINGS[k] = [field]; POS[k] = pos; } // forager and later meanings (tools/import-eras.js)
 
 // Every starting language. Modern ones come from NorthEuraLex (word lists in data/langs/);
 // PIE is hand-made; Latin is the hand-made list with NorthEuraLex filling the meanings it lacks.
@@ -388,5 +390,5 @@ function loadLanguage(id, cb) {
   document.head.appendChild(s);
 }
 
-const EXPORTS = { FIELDS, BASE_MEANINGS, MEANINGS, POS, PATHWAYS, COMPOUNDS, PRESETS, LANGUAGES, loadLanguage };
+const EXPORTS = { FIELDS, BASE_MEANINGS, MEANINGS, POS, PATHWAYS, COMPOUNDS, PRESETS, LANGUAGES, loadLanguage, ERA };
 if (typeof module !== 'undefined') module.exports = EXPORTS; else window.PaniniData = EXPORTS;

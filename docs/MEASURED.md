@@ -399,6 +399,20 @@ Sisters ÷ unrelated: 0.17 (0–0.37). **Pace is inherited**: an uncorrelated cl
 
 **What the engine does with it** (since 2026-12-01). Daughters start at their parent's rates; clocks follow the fitted process (σ = 0.094, θ = 0.0055). The fresh draw at splits is gone. The difference between families is a family's pace: a measured family's table carries its own, and an invented family pattern draws one at the root, with the spread τ fitted in section 12.
 
+**4. Bursts and lulls** (`tools/clock-episodes.js`, 2026-12-14). Every pace above is an average over 8–28 centuries, so it can't show anything faster. With σ alone, a rate typically moves by only ×1.2 in 10 centuries. But among sisters the spread is *larger* over short spans than long ones, which slow drift can't produce and short episodes can, since they average out (variance 2s²m/T for episodes of spread s lasting about m centuries). Fitted to the 14 sister sets:
+
+| episodes last (m) | s, σ also fitted | 2Δl against drift only | s with σ = 0.094 | 2Δl against no episodes |
+|---|---|---|---|---|
+| 1 century | 0.76 (0.00–0.92) | 22.9 | 0.50 | 16.7 |
+| 2 | 0.56 (0.18–0.70) | 22.7 | 0.36 | 16.3 |
+| 3 | 0.46 (0.24–0.58) | 22.4 | 0.32 | 15.8 |
+| 5 | 0.40 (0.12–0.48) | 21.8 | 0.26 | 15.1 |
+
+- Episodes are well supported. How long they last is not: only s²·m is determined. **The engine uses m = 2 (chosen) and s = 0.36 (fitted given m and σ).**
+- Sisters alone would put σ at 0, but the levels above sisters (part 2) need the slow inherited drift, so σ stays at its part 3 value.
+- The fit allows an error of 0.08 in each set's spread (chosen). With 0.04 or 0.12, s doesn't move and 2Δl (σ kept) is 20.9 or 11.3.
+- It leans on a few short-span sets (Old Norse, Proto-Slavic against Old East Slavic), so more sets with short spans would test it best.
+
 **Caveats.**
 - On a common base, a family's flavour leaks into its pace: a family whose changes fall in cells the base rates as slow looks fast. That inflates the levels above sisters, "unrelated" most. τ (section 12) is fitted with flavour modelled separately, so it doesn't have this problem.
 - Data problems sit at the slow end: Proto-Malayo-Polynesian (45 centuries, saturation), Ancient Greek (learned words), Old Georgian.
@@ -447,3 +461,22 @@ Sisters ÷ unrelated: 0.17 (0–0.37). **Pace is inherited**: an uncorrelated cl
 IE-CoR's etymologies, read independently, give about 72% for Indo-European (60–70% existing words against 25% derived). So the split between shifting and building is worth keeping by family, shrunk toward 73%.
 
 **Caveats.** "Recognisably the same word" is the first two consonant classes, crude for short words. A list gives each meaning one or two words, so near-synonyms are undercounted. These are shares of replacements, not rates per century: CLICS has no dates. Compounds are found only when both parts stand unchanged.
+
+## 16. A forager word list, and words for later things (`tools/paleo-scores.py`, `tools/import-eras.js`, `tools/import-arrivals.js`)
+
+**The paleo list.** The words an invented language begins with: what any forager society would have a word for.
+- *Evidence:* the World Loanword Database (WOLD, 41 languages). A meaning qualifies if at least 4 of its 6 languages of foraging peoples (Ket, Oroqen, Ceq Wong, Gurindji, Hup, Wichí) have a native word for it (Borrowed score ≤ .25) and it is borrowed in no more than 45% of WOLD's languages on average.
+- *Core* (258): those that are also on a Swadesh or Leipzig–Jakarta list, or in 120 or more of the Hunter-Gatherer Language Database lists inside CLICS 4. These are also what "Word by word" asks for, most basic first.
+- *Wide* (447 more): the rest, for generated languages.
+- *By hand:* about 45 words removed that pass only because native words can be recent (iron, read, pillow), near-duplicates merged, and about 50 added that fail for other reasons (brother and sister split by age; snow and sea are regional).
+
+**Later eras** (which word belongs to which era is chosen by hand; borrowing shares are WOLD's): farming and herding 89 words, metal and towns 84, modern 24. Things tied to one region (horse, rice, coffee) exist in a run with probability 0.5 (chosen).
+
+**How a word arrives.** Each thing reaches each language at a century of its own, spread evenly over 3 centuries (chosen). Then:
+1. If another living language, or the contact language, has a word for it, it is borrowed with WOLD's share for that meaning (chicken .37, king .53, school .69), adapted to the language's sounds.
+2. Otherwise an existing word is stretched, or a longer one is built, in the run's own proportion: drawn from the spread between families in section 15 (mean 73% stretched, sd 12 points, kept within 40–90%). The route is drawn in proportion to its CLICS probability (3+ families; for built words 0.5% or more, since short words turn up inside others by chance). A word already covering two things isn't stretched to a third.
+3. With no route of that kind, the other kind is tried, then a new word is invented.
+
+**What comes out** (20 runs to the metal age, 10,240 arrivals): 29% borrowed, 29% stretched, 34% built, 7% invented. WOLD's mean borrowed share for these meanings is 42%; runs fall short because someone has to have the word first. Of the home-made words that had both routes 57% were stretched, below the intended 73%, because the language often lacks a free source. 130 of the 197 later meanings can be stretched into and 163 built; 26 have no route (train, hospital, holy …).
+
+**Known problem.** At the end of a 25-century prehistory 24% of words share their form with another. About half of that is there without any arrivals (12–13% in a forager-only run); the rest is partly the stretching itself, which is what colexification is.

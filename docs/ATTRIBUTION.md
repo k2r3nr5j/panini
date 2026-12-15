@@ -26,9 +26,12 @@ Zalizniak, A. A., et al. (2024). *Database of Semantic Shifts*. Moscow: Institut
 - **Replaced:** the earlier list of 39 pathways, 6 of them from the `conlang` package and 33 Panini's own, unsourced (until 2026-12-01).
 
 ### 2.1b CLICS 4 and Glottolog (CC BY 4.0)
-Tjuka, A., Forkel, R., Rzymski, C., & List, J.-M. (2026). *CLICS⁴: An Improved Database of Cross-Linguistic Colexifications* [Dataset, Version 1.0]. Passau: MCL Chair at the University of Passau. https://doi.org/10.5281/zenodo.16900179. The table of word links between meanings, `src/linkdata.js` (CC BY 4.0 too), is counted from its word lists by `tools/clics-links.js` and `tools/import-clics.js`: Panini's own counts, not CLICS's network or communities. Not yet used by the engine. The "word inside a word" links follow List, J.-M. (2023), Inference of partial colexifications from multilingual wordlists, *Frontiers in Psychology* 14.
+Tjuka, A., Forkel, R., Rzymski, C., & List, J.-M. (2026). *CLICS⁴: An Improved Database of Cross-Linguistic Colexifications* [Dataset, Version 1.0]. Passau: MCL Chair at the University of Passau. https://doi.org/10.5281/zenodo.16900179. The table of word links between meanings, `src/linkdata.js` (CC BY 4.0 too), is counted from its word lists by `tools/clics-links.js` and `tools/import-clics.js`: Panini's own counts, not CLICS's network or communities. The engine uses the part that ends in later things (`src/arrivaldata.js`). The "word inside a word" links follow List, J.-M. (2023), Inference of partial colexifications from multilingual wordlists, *Frontiers in Psychology* 14.
 
 Families and branches come from Glottolog 5.1 (Hammarström, Forkel, Haspelmath & Bank), in its CLDF edition: https://github.com/glottolog/glottolog-cldf.
+
+### 2.1c World Loanword Database (CC BY 3.0 DE) and concept lists
+Haspelmath, M., & Tadmor, U. (Eds.) (2009). *World Loanword Database*. Leipzig: Max Planck Institute for Evolutionary Anthropology. https://wold.clld.org. `src/erasdata.js` uses its Borrowed scores, averaged by meaning, as the share of a later thing's words that are borrowed, and its six languages of foraging peoples for the forager word list. The core of that list also uses the Swadesh lists (1952, 1955) and the Leipzig–Jakarta list (Tadmor 2009), read through Concepticon (List et al., https://concepticon.clld.org), and the Hunter-Gatherer Language Database lists in CLICS 4.
 
 ### 2.2 eSpeak NG (GPL-3.0-or-later), via the npm package `espeak-ng` 1.0.2
 Sources: https://github.com/espeak-ng/espeak-ng and https://www.npmjs.com/package/espeak-ng (an Emscripten build by Ian Armour). License: [`licenses/espeak-ng-GPL-3.0.txt`](../licenses/espeak-ng-GPL-3.0.txt). **Because Panini bundles it, Panini as a whole is GPL-3.0.**

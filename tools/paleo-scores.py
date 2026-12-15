@@ -1,5 +1,5 @@
-# Draft of a "paleo" core list: meanings any forager society would have a word for.
-# Evidence: (a) native (not borrowed) words in the forager languages of WOLD, (b) the Hunter-Gatherer
+# How native each WOLD meaning is in forager languages, for the "paleo" word list (tools/import-eras.js).
+# Meanings any forager society would have a word for. Evidence: (a) native (not borrowed) words in the forager languages of WOLD, (b) the Hunter-Gatherer
 # Database lists inside CLICS 4, (c) Swadesh and Leipzig-Jakarta lists, (d) WOLD borrowing and age scores.
 import csv,collections,json,sys
 F=['Gurindji','Ket','Oroqen','Wichi','Hup','CeqWong']

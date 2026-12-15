@@ -34,6 +34,8 @@ const LEFTOVER = new Set(['degemination', 'stress-shift', 'metathesis', 'umlaut'
 // their share of all classified changes in Index Diachronica (558 of 7,758, degemination's 53 included)
 const LEFTOVER_SHARE = 0.072;
 const D = _req ? require('./data.js') : window.PaniniData;
+const ERA = D.ERA; // the paleo list and the later eras (tools/import-eras.js)
+const ARR = _req ? (() => { try { return require('./arrivaldata.js'); } catch (_) { return null; } })() : window.PaniniArrivals;
 const Gr = _req ? require('./grammar.js') : window.PaniniGrammar;
 const CD = _req ? (() => { try { return require('./changedata.js').CHANGE_DATA; } catch (_) { return null; } })() : (window.PaniniChangeData || {}).CHANGE_DATA;
 // how common each sound is across the world's languages (PHOIBLE), if built; see tools/import-phoible.js
@@ -192,6 +194,15 @@ function diminutive(L, rng, gen) {
   if (!L.entries.has('~DIM')) { const sf = makeSuffix(L, rng); L.entries.set('~DIM', newEntry('~DIM', sf.segs, { type: 'inherited', gen }, gen, 'a diminutive suffix comes into use')); touch(L); }
   return L.entries.get('~DIM');
 }
+// The suffix that makes a noun for a new thing out of another word ("~NOM"), kept the same way.
+function nounMaker(L, rng, gen) {
+  if (!L.entries.has('~NOM')) {
+    const dim = L.entries.get('~DIM'); let sf = makeSuffix(L, rng);
+    for (let t = 0; dim && t < 8 && key(sf.segs) === key(dim.form); t++) sf = makeSuffix(L, rng);
+    L.entries.set('~NOM', newEntry('~NOM', sf.segs, { type: 'inherited', gen }, gen, 'a noun-making suffix comes into use')); touch(L);
+  }
+  return L.entries.get('~NOM');
+}
 function grammarStep(L, gen, rng) {
   if (!L.grammar) return [];
   const ev = [];
@@ -224,7 +235,14 @@ function newEntry(gloss, form, origin, gen, note) {
 // ---------- random language generator ----------
 const RC = ['p', 't', 'k', 'm', 'n', 's', 'l', 'j', 'w', 'b', 'd', 'g', 'r', 'h', 'ŋ', 'f', 'ʃ', 't͡ʃ', 'z', 'x', 'ʔ', 'ɲ', 't͡s', 'v', 'q', 'kʷ', 'ɾ', 'd͡ʒ', 'pʰ', 'tʰ', 'kʰ', 'ɬ', 'χ', 'β', 'ð', 'θ'];
 const RC_W = [10, 10, 10, 10, 10, 9, 8, 8, 8, 7, 7, 7, 6, 6, 5, 5, 5, 4, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1];
-function randomLanguage(rng, name) {
+// `era`: the latest era whose words it has ('paleo' = the forager list only; default: all of them)
+const ERA_IDS = ERA ? Object.keys(ERA.ERAS) : [];
+function eraMeanings(era) { // the words of a language at an era, less about half of the things tied to one region
+  const n = era === 'paleo' ? 0 : era ? ERA_IDS.indexOf(era) + 1 : ERA_IDS.length;
+  return [...ERA.CORE, ...ERA.WIDE, ...ERA_IDS.slice(0, n).flatMap(e => ERA.ERAS[e].words.map(w => w[0]))];
+}
+const REGIONAL = ERA ? new Set(ERA_IDS.flatMap(e => ERA.ERAS[e].words.filter(w => w[2] < 1).map(w => w[0]))) : new Set();
+function randomLanguage(rng, name, era) {
   const nC = 10 + Math.floor(rng() * 11);
   const pool = RC.map((s, i) => ({ s, w: RC_W[i] }));
   const cons = [];
@@ -249,8 +267,8 @@ function randomLanguage(rng, name) {
   const word = () => { const n = weighted(rng, [{ n: 1, w: 3 }, { n: 2, w: 5 }, { n: 3, w: 2 }]).n; let w = ''; for (let i = 0; i < n; i++) w += syl(); return w; };
   const used = new Set();
   const lines = [];
-  for (const g of Object.keys(D.MEANINGS)) {
-    if (D.MEANINGS[g][0] === 'culture' && rng() < 0.6) continue;
+  for (const g of ERA ? eraMeanings(era) : Object.keys(D.MEANINGS)) {
+    if (ERA ? REGIONAL.has(g) && rng() < 0.5 : D.MEANINGS[g][0] === 'culture' && rng() < 0.6) continue;
     let w = word(), tries = 0; while (used.has(w) && tries++ < 5) w = word();
     used.add(w); lines.push(`${g} = ${w}`);
   }
@@ -577,10 +595,10 @@ function lexicalStep(L, gen, rng, opts, contact) {
       note = `borrowed from ${donor.short} ${ipa(de.form)}`;
       events.push({ gen, kind: 'loan', gloss: e.gloss, from: old, to: ipa(form), source: donor.short, sourceForm: ipa(de.form), foreign: a.foreign, replaced: true, why });
     } else if (ch.type === 'shift') {
-      const [src, , fams] = ch.path, kind = `a shift seen in ${fams} language families`;
-      form = L.entries.get(src).form.map(clone); origin = { type: 'shift', gen, from: src, kind };
-      note = `the word for ‘${src}’ took over this meaning (${kind})`;
-      events.push({ gen, kind: 'shift', gloss: e.gloss, from: old, to: ipa(form), src, pathway: kind, why });
+      const [src] = ch.path;
+      form = L.entries.get(src).form.map(clone); origin = { type: 'shift', gen, from: src };
+      note = `the word for ‘${src}’ took over this meaning`;
+      events.push({ gen, kind: 'shift', gloss: e.gloss, from: old, to: ipa(form), src, why });
     } else if (ch.type === 'compound') {
       form = [...L.entries.get(ch.parts[0]).form, ...L.entries.get(ch.parts[1]).form].map(clone).map(s => Object.assign(s, { stress: false }));
       Ph.applyStress(form, L.stressRule === 'free' ? 'free' : L.stressRule);
@@ -621,6 +639,7 @@ function lexicalStep(L, gen, rng, opts, contact) {
   const allGlosses = new Set([...(donor ? donor.entries.keys() : []), ...Object.keys(D.MEANINGS)]);
   for (const g of allGlosses) {
     if (L.entries.has(g)) continue;
+    if (opts.unknown && opts.unknown.has(g)) continue; // a thing of a later era
     const mi = meaningInfo(g);
     const de = donor && donor.entries.get(g);
     if (de && rng() < I * mi.borrow * 0.6 * (contact.kind === 'shift' ? 0.6 : 1)) {
@@ -640,6 +659,63 @@ function lexicalStep(L, gen, rng, opts, contact) {
     }
   }
   return events;
+}
+
+// ---------- things of a new era, and their words ----------
+// When an era begins (cfg.arrivals), each of its things reaches each language at a century of its own,
+// evenly spread over ARRIVAL_SPAN centuries. If another language alive (or the contact language) has a
+// word for it, the word is borrowed with the share WOLD found borrowed; otherwise it is made at home from
+// the CLICS routes: an old word stretched (a shift) or a longer word built, in the run's own proportion,
+// each route weighted by how often the world's languages show it. No route: the other method, then a
+// new word. docs/MEASURED.md section 16.
+const ARRIVAL_SPAN = 3;
+// share of new meanings named by stretching a word rather than building one: mean and spread over the 12
+// families with enough data (tools/clics-mechanism.js: Austronesian .90 … Tai-Kadai .40)
+const SHIFT_SHARE = { mean: 0.73, sd: 0.12, min: 0.4, max: 0.9 };
+function nameNewThing(L, g, borrowed, sources, gen, rng, shiftShare, keepForeign) {
+  const has = x => L.entries.has(x), form = x => L.entries.get(x).form.map(clone);
+  const enter = (f, origin, note, ev) => {
+    touch(L);
+    L.entries.set(g, newEntry(g, f, Object.assign({ gen, newConcept: true }, origin), gen, note));
+    return Object.assign({ gen, gloss: g, to: ipa(f), newConcept: true }, ev);
+  };
+  if (sources.length && rng() < borrowed) {
+    const d = pick(rng, sources), from = d.entries.get(g).form, a = adaptLoan(from, L, rng, keepForeign), name = d.short || d.name;
+    return enter(a.form, { type: 'loan', source: name, sourceForm: ipa(from) }, `borrowed from ${name} ${ipa(from)} along with the thing itself`, { kind: 'loan', source: name, sourceForm: ipa(from), foreign: a.foreign });
+  }
+  const A = ARR && ARR[g] || { shift: [], part: [], compound: [] };
+  // how many meanings each word has been stretched over so far; one that covers two isn't stretched to a third
+  const root = x => { const e = L.entries.get(x); return e.origin.type === 'shift' && has(e.origin.from) && key(form(e.origin.from)) === key(e.form) ? e.origin.from : x; };
+  const stretched = new Set(); for (const e of L.entries.values()) if (e.origin.type === 'shift' && root(e.gloss) !== e.gloss) { stretched.add(e.gloss); stretched.add(e.origin.from); }
+  const shifts = A.shift.filter(r => has(r[0]) && !stretched.has(r[0])).map(r => ({ w: r[1], r, type: 'shift' }));
+  const builds = [...A.part.filter(r => has(r[0])).map(r => ({ w: r[1], r, type: 'part' })), ...A.compound.filter(r => has(r[0]) && has(r[1])).map(r => ({ w: r[2], r, type: 'compound' }))];
+  const first = rng() < shiftShare ? shifts : builds, ch = weighted(rng, first.length ? first : first === shifts ? builds : shifts);
+  if (!ch) { const f = coinWord(L, rng); return enter(f, { type: 'coined', like: lastCoinModel }, `a novel word for a new thing, shaped like ‘${lastCoinModel}’`, { kind: 'coined' }); }
+  if (ch.type === 'shift') return enter(form(ch.r[0]), { type: 'shift', from: ch.r[0] }, `the word for ‘${ch.r[0]}’ was stretched to the new thing`, { kind: 'shift', src: ch.r[0] });
+  const two = ch.type === 'compound', base = L.entries.get(ch.r[0]).form, tail = two ? null : nounMaker(L, rng, gen).form;
+  const f = [...base, ...(two ? L.entries.get(ch.r[1]).form : tail)].map(clone).map(s => Object.assign(s, { stress: false }));
+  if (L.stressRule === 'free') { const st = base.findIndex(s => s.stress); if (st >= 0) f[st].stress = true; }
+  Ph.applyStress(f, L.stressRule);
+  if (two) return enter(f, { type: 'compound', parts: [ch.r[0], ch.r[1]] }, `new word for a new thing: ‘${ch.r[0]}’ + ‘${ch.r[1]}’`, { kind: 'compound', parts: [ch.r[0], ch.r[1]] });
+  return enter(f, { type: 'derived', base: ipa(base), from: ch.r[0], suffix: key(tail) }, `new word for a new thing, built on ‘${ch.r[0]}’ with -${key(tail)}`, { kind: 'derived', src: ch.r[0], suffix: key(tail) });
+}
+// One century of arrivals over all the languages alive. ctx.cfg.arrivals: [{ era, at, words: [[meaning, share borrowed]] }]
+function arrivalStep(ctx, gen, alive, donor) {
+  const rng = ctx.arng, share = ctx.cfg.shiftShare ?? SHIFT_SHARE.mean;
+  for (const a of ctx.cfg.arrivals) {
+    if (gen < a.at || gen >= a.at + ARRIVAL_SPAN) continue;
+    const p = 1 / (a.at + ARRIVAL_SPAN - gen); // even over the span, and certain in its last century
+    for (const [g, borrowed] of shuffle(rng, a.words)) {
+      ctx.unknown.delete(g);
+      for (const lin of shuffle(rng, alive)) {
+        if (lin.L.entries.has(g) || rng() >= p) continue;
+        const near = alive.filter(l => l !== lin && l.L.entries.has(g)).map(l => ({ name: l.name, entries: l.L.entries }));
+        if (donor && donor.entries.has(g)) near.push(donor);
+        const ev = nameNewThing(lin.L, g, borrowed, near, gen, rng, share, 0.1);
+        ev.lin = lin.id; lin.events.push(ev);
+      }
+    }
+  }
 }
 
 // ---------- substrate / language-shift effects on sound ----------
@@ -680,7 +756,7 @@ function originLabel(o) {
     case 'loan': return `from ${o.source}`;
     case 'shift': return `from ‘${o.from}’`;
     case 'compound': return o.parts ? `‘${o.parts[0]}’ + ‘${o.parts[1]}’` : 'compound';
-    case 'derived': return o.suffix ? `diminutive -${o.suffix}` : 'derived';
+    case 'derived': return o.from ? `‘${o.from}’ + -${o.suffix}` : o.suffix ? `diminutive -${o.suffix}` : 'derived';
     case 'coined': return 'novel';
     default: return '';
   }
@@ -725,6 +801,7 @@ const DEFAULTS = {
   regularize: 0.1,                                  // chance per century that each marginal sound merges away (see regularize)
   profile: 'hand', strictness: 300,                // change profile (see drawProfile) and how closely a run follows it
   sigma: 0.094, theta: 0.0055,                      // clock drift and pull back to the average, per century (fitted, MEASURED.md section 13)
+  episode: 0.36, episodeMemory: 2,                  // bursts and lulls on top of the drift: spread of the log rate, and how many centuries they last (MEASURED.md section 13)
   tendSigma: 0.15,                                   // diffusion of per-family tendencies
   burstProb: 0.03, burstChanges: 3, burstLex: 4,    // rare bursts of change right after a split
   fixedRates: false,
@@ -873,11 +950,13 @@ function* simulateSteps(userCfg) {
   // a synthetic family pattern is fixed by the run's seed (src/tablechange.js); a continued run keeps it
   if (typeof cfg.table === 'string' && cfg.table.startsWith('synthetic') && !cfg.table.includes('#')) cfg.table += '#' + seed;
   CUSTOM_FIELDS = cfg.customFields || {};
-  const startSpec = cfg.start.random ? randomLanguage(makeRng(seed + '|gen-root'), cfg.start.name) : cfg.start;
+  const pre = cfg.prehistory ? yield* prehistorySteps(cfg, seed) : null;
+  const node = pre && pre.run.lineages[pre.node];
+  const startSpec = node ? { name: cfg.start.name || node.name, stress: node.L.stressRule } : cfg.start.random ? randomLanguage(makeRng(seed + '|gen-root'), cfg.start.name, cfg.era) : cfg.start;
   const treeInfo = generateTree(cfg, seed);
   const T = treeInfo.tree;
   const clockRng = makeRng(seed + '|clocks');
-  const L0 = makeLanguage(startSpec, makeRng(seed + '|L0'));
+  const L0 = node ? settledLanguage(node, startSpec.name, pre) : makeLanguage(startSpec, makeRng(seed + '|L0'));
   const taken = new Set();
   // an invented family's pace: one draw per run, for the sound clock of the root (inherited by all)
   const synthBase = typeof cfg.table === 'string' && cfg.table.startsWith('synthetic') && TC ? (/^synthetic:([^#]+)/.exec(cfg.table) || [])[1] || 'all' : null;
@@ -888,13 +967,16 @@ function* simulateSteps(userCfg) {
   root.L = L0; L0.id = 0; root.name = startSpec.name; taken.add(root.name);
   root.clocks = Object.fromEntries(CLOCKS.map(k => [k, k === 'sound' ? pace : 0]));
   root.tend = Object.fromEntries(FAMILIES.map(f => [f, 0]));
-  const ratesOf = lin => ({ sound: Math.exp(lin.clocks.sound), lex: Math.exp(lin.clocks.lex), irr: Math.exp(lin.clocks.irr), borrow: Math.exp(lin.clocks.borrow) });
+  if (node) { root.clocks = Object.assign({}, node.clocks); root.tend = Object.assign({}, node.tend); }
+  // a rate is the slow inherited drift times the current episode (a burst or a lull; its mean effect is 1)
+  const rate = (lin, k) => Math.exp(lin.clocks[k] + (lin.clocks['~' + k] != null ? lin.clocks['~' + k] - cfg.episode ** 2 / 2 : 0));
+  const ratesOf = lin => ({ sound: rate(lin, 'sound'), lex: rate(lin, 'lex'), irr: rate(lin, 'irr'), borrow: rate(lin, 'borrow') });
   root.snaps.push(snapshot(L0, 0, ratesOf(root)));
 
   let Dn = null; const donorOut = { events: [], snaps: [] };
   const drng = makeRng(seed + '|donor');
   if (cfg.contact && cfg.contact.enabled) {
-    const ds = cfg.contact.donor.random ? randomLanguage(makeRng(seed + '|gen-donor'), cfg.contact.donor.name) : cfg.contact.donor;
+    const ds = cfg.contact.donor.random ? randomLanguage(makeRng(seed + '|gen-donor'), cfg.contact.donor.name, cfg.era) : cfg.contact.donor;
     Dn = makeLanguage(ds, drng); Dn.id = 'donor';
     donorOut.name = Dn.name; donorOut.short = Dn.short; donorOut.problems = Dn.problems;
     donorOut.snaps.push(snapshot(Dn, 0, null));
@@ -902,7 +984,11 @@ function* simulateSteps(userCfg) {
   const drecent = new Map();
   // everything needed to run more centuries later (continueSteps) stays in ctx
   const weights = cfg.profile && cfg.profile !== 'hand' ? drawProfile(cfg.profile, cfg.strictness, makeRng(seed + '|profile')) : null;
-  const ctx = { cfg, lineages, taken, ratesOf, Dn, drng, drecent, donorOut, weights };
+  // meanings no one has a word for yet: those of eras after cfg.era, and those still to arrive
+  const unknown = new Set();
+  if (ERA && cfg.era) for (const e of ERA_IDS.slice(ERA_IDS.indexOf(cfg.era) + 1)) for (const [g] of ERA.ERAS[e].words) unknown.add(g);
+  for (const a of cfg.arrivals || []) for (const [g] of a.words) unknown.add(g);
+  const ctx = { cfg, lineages, taken, ratesOf, Dn, drng, drecent, donorOut, weights, unknown, arng: makeRng(seed + '|arrivals') };
   for (let gen = 1; gen <= cfg.centuries; gen++) {
     const alive = lineages.filter(l => l.born < gen && l.end >= gen || (l.id === 0 && l.end >= gen));
     centuryStep(ctx, gen, alive, true);
@@ -910,9 +996,51 @@ function* simulateSteps(userCfg) {
   }
   finishLineages(ctx);
   const R = { cfg, centuries: cfg.centuries, lineages, tree: { attempts: treeInfo.attempts, alive: treeInfo.alive, target: treeInfo.target, hit: treeInfo.hit, neverSurvived: !!treeInfo.neverSurvived, mode: treeInfo.mode, lambdaUsed: treeInfo.lambdaUsed, drawnTarget: !!treeInfo.drawnTarget },
-    donor: Dn ? donorOut : null, windows: Dn ? cfg.contact.windows : [], problems: L0.problems, startText: startSpec.text };
+    donor: Dn ? donorOut : null, windows: Dn ? cfg.contact.windows : [], problems: L0.problems, startText: startSpec.text, pre };
   Object.defineProperty(R, '_ctx', { value: ctx, enumerable: false });
   return R;
+}
+
+// ---------- prehistory ----------
+// An invented language doesn't begin with words for iron and markets: a forager language (the paleo
+// list) is grown into a family first, the later eras arriving on the way, and one language alive at the
+// chosen era becomes the start of the run. cfg.prehistory: { era: 'paleo' | 'farming' | 'towns' |
+// 'modern', centuries (25), languages (8, on average), node (a lineage id; random if left out), run (an
+// earlier result's pre.run, to pick another language from it) }.
+const PRE = { centuries: 25, languages: 8 };
+function eraPlan(era, centuries, rng) { // the eras up to `era`, evenly spaced
+  const eras = era === 'paleo' ? [] : ERA_IDS.slice(0, ERA_IDS.indexOf(era) + 1);
+  return eras.map((e, i) => ({ era: e, label: ERA.ERAS[e].label, at: Math.max(1, Math.round(centuries * (i + 1) / (eras.length + 1))), words: ERA.ERAS[e].words.filter(w => rng() < w[2]).map(w => [w[0], w[1]]) }));
+}
+function* prehistorySteps(cfg, seed) {
+  const P = Object.assign({}, PRE, cfg.prehistory), era = P.era || 'farming', rng = makeRng(seed + '|pre');
+  cfg.era = era;
+  let run = P.run;
+  if (!run) {
+    const centuries = Math.max(era === 'paleo' ? 1 : ERA_IDS.length * (ARRIVAL_SPAN + 1), P.centuries | 0);
+    const share = Math.min(SHIFT_SHARE.max, Math.max(SHIFT_SHARE.min, SHIFT_SHARE.mean + SHIFT_SHARE.sd * gauss(rng)));
+    const { prehistory, contact, ...rest } = cfg, start = cfg.start.text ? cfg.start : randomLanguage(makeRng(seed + '|pre-root'), null, 'paleo');
+    const named = nameFromWords(Object.fromEntries(parseLexicon(start.text).words.map(w => [w.gloss, [w.input]])), makeRng(seed + '|pre-name'), new Set());
+    const it = simulateSteps(Object.assign(rest, { seed: seed + '|pre', start: Object.assign({}, start, { name: P.name || 'Proto-' + (named || 'language') }), era: 'paleo', centuries, nMode: 'about', nLanguages: P.languages, spread: 0.3, arrivals: eraPlan(era, centuries, rng), shiftShare: share }));
+    let r = it.next();
+    while (!r.done) { yield Object.assign({ prehistory: true }, r.value); r = it.next(); }
+    run = r.value;
+  }
+  const living = run.lineages.filter(l => l.endType === 'alive');
+  const node = living.some(l => l.id === P.node) ? P.node : pick(makeRng(seed + '|node'), living).id;
+  return { run, node, era, centuries: run.centuries, arrivals: run.cfg.arrivals };
+}
+// the picked language as the start of a new run: its words count as inherited from here on, and their
+// earlier history is kept with negative centuries and the name of the language it happened in
+function settledLanguage(node, name, pre) {
+  const L = copyLanguage(node.L); L.name = L.short = name;
+  for (const e of L.entries.values()) {
+    const before = e.origin;
+    e.history = e.history.map(h => Object.assign({}, h, { gen: h.gen - pre.centuries, lin: 0, pre: pre.run.lineages[h.lin || 0].name }));
+    e.origin = { type: 'inherited', gen: 0 };
+    if (before.type !== 'inherited') e.before = { type: before.type, label: originLabel(before) };
+  }
+  return L;
 }
 
 // One century for the given living lineages: rate drift, sound change, word replacement, contact,
@@ -924,12 +1052,16 @@ function centuryStep(ctx, gen, alive, withDonor) {
     const active = cfg.contact.windows.filter(w => gen >= w.from && gen <= w.to);
     if (active.length) window = active.reduce((a, b) => (b.intensity > a.intensity ? b : a));
   }
+  if (cfg.arrivals) arrivalStep(ctx, gen, alive, window ? Dn : null);
   for (const lin of alive) {
     const rng = lin.rng;
-    if (!cfg.fixedRates) for (const k of CLOCKS) lin.clocks[k] = drift(lin.clocks[k], rng, cfg.sigma, cfg.theta);
+    if (!cfg.fixedRates) for (const k of CLOCKS) {
+      lin.clocks[k] = drift(lin.clocks[k], rng, cfg.sigma, cfg.theta);
+      if (cfg.episode) { const keep = Math.exp(-1 / cfg.episodeMemory); lin.clocks['~' + k] = keep * (lin.clocks['~' + k] || 0) + cfg.episode * Math.sqrt(1 - keep * keep) * gauss(rng); }
+    }
     for (const f of FAMILIES) lin.tend[f] = drift(lin.tend[f] || 0, rng, cfg.tendSigma);
     const r = ratesOf(lin);
-    const opts = { rate: cfg.soundRate * r.sound, lexRate: cfg.lexRate * r.lex, irregularity: Math.min(0.3, cfg.irregularity * r.irr), weights: ctx.weights, regularize: cfg.regularize, typicality: cfg.typicality, table: cfg.table, tableScale: cfg.tableScale, statePull: cfg.statePull, clock: r.sound };
+    const opts = { rate: cfg.soundRate * r.sound, lexRate: cfg.lexRate * r.lex, irregularity: Math.min(0.3, cfg.irregularity * r.irr), weights: ctx.weights, regularize: cfg.regularize, typicality: cfg.typicality, table: cfg.table, tableScale: cfg.tableScale, statePull: cfg.statePull, clock: r.sound, unknown: ctx.unknown };
     let extra = 0;
     if (lin.burstPending) { extra = poisson(rng, cfg.burstChanges); opts.lexRate *= cfg.burstLex; lin.burstPending = false; }
     let contact = null;
@@ -950,7 +1082,7 @@ function centuryStep(ctx, gen, alive, withDonor) {
   }
   if (Dn && withDonor) {
     const dev = soundChangeStep(Dn, gen, ctx.drng, { rate: cfg.soundRate, irregularity: cfg.irregularity, lexRate: cfg.lexRate }, ctx.drecent, null);
-    dev.push(...lexicalStep(Dn, gen, ctx.drng, { lexRate: cfg.lexRate }, null));
+    dev.push(...lexicalStep(Dn, gen, ctx.drng, { lexRate: cfg.lexRate, unknown: ctx.unknown }, null));
     ctx.donorOut.events.push(...dev);
     ctx.donorOut.snaps.push(snapshot(Dn, gen, null));
   }
@@ -1054,5 +1186,5 @@ function nameFromWords(words, rng, taken) {
 }
 
 const LANG_PROFILES = CD && CD.LANGS ? Object.fromEntries(Object.entries(CD.LANGS).map(([k, v]) => [k, v.label])) : {};
-const API = { get TABLE_FAMILIES() { return TC && TC.data() ? TC.FAMILY_NAMES() : []; }, PROFILES, LANG_PROFILES, profileShares, simulate, simulateSteps, continueSteps, continueSim, generateTree, nameFromWords, DEFAULTS, parseLexicon, randomLanguage, makeRng, summarize, makeLanguage, inventoryOf };
+const API = { get TABLE_FAMILIES() { return TC && TC.data() ? TC.FAMILY_NAMES() : []; }, PROFILES, LANG_PROFILES, profileShares, simulate, simulateSteps, continueSteps, continueSim, generateTree, nameFromWords, DEFAULTS, parseLexicon, randomLanguage, makeRng, summarize, makeLanguage, inventoryOf, ERA_IDS, PRE };
 if (typeof module !== 'undefined') module.exports = API; else window.Panini = API;

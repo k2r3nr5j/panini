@@ -144,7 +144,9 @@ Problems that only show beyond the spans the data covers (about 3,000 years): sa
 
 Plan step 1 below (word replacement) now has **CLICS 4 as its base and DatSemShift on top** (direction, derivations). In a rough test on 591 real meaning changes from Wiktionary, CLICS links in 3+ families include 17% of them, all of DatSemShift 3%.
 
-**Done** (MEASURED.md section 15): the family map, the link table `src/linkdata.js` (not yet used by the engine), the family test (global table plus a family lean, κ = 16), and the shifted-or-built survey (73% shifts on average, kept by family).
+**Done** (MEASURED.md section 15): the family map, the link table `src/linkdata.js`, the family test (global table plus a family lean, κ = 16), and the shifted-or-built survey (73% shifts on average, kept by family).
+
+**Also done (2026-12-14, later; local, not pushed):** the forager list and eras, words arriving from the CLICS table, prehistory with a pick of starting language (MEASURED.md section 16, MODELS.md 4.6), and bursts and lulls in the clocks (MEASURED.md section 13 part 4). Rule from the owner: **the page never shows numbers from the underlying models**; they belong in the docs.
 
 **Next**
 1. **A much larger starting word list** (asked for 2026-12-14). Now: about 1,015 meanings for modern languages, about 160 for most ancient ones. Sizes from `tools/draft/wordlist-size.js` and raw/wiktionary:
@@ -152,7 +154,7 @@ Plan step 1 below (word replacement) now has **CLICS 4 as its base and DatSemShi
    - Modern languages: CLICS itself adds 300+ words to 35 of 106; the rest need Wiktionary dictionaries that aren't downloaded yet.
    - Ancient languages: Wiktionary files already here (lemmas: Latin 38,000, Ancient Greek 16,700, Old English 14,200, Sanskrit 10,200, Old Armenian 5,500, Old Norse 4,300, Old Irish 2,900), matched by gloss. Several lack IPA and need converting from spelling (the converters in `tools/edges.js`).
    - Check speed: a run's cost grows with the list.
-2. **Wire the table into the engine**: shift, build or (rarely) invent, with the family's split; latent words for sources a language lacks.
+2. **Use the table for ordinary replacement too** (arrivals already do): shift, build or (rarely) invent, with the family's split; latent words for sources a language lacks.
 3. Then the rest of the plan below.
 
 ## Where things stand (2026-12-01, end of session) (previous handoff)
