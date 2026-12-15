@@ -243,6 +243,8 @@ details.more summary { cursor: pointer; font-weight: 600; }
 .hist { list-style: none; margin: 0; padding: 0; }
 .hist li { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .hist .w { color: var(--muted); font-size: 12px; }
+#treeHide { margin-left: auto; } #treeHide[hidden] { display: none; }
+@media (max-width: 900px) { .legend { width: 100%; } }
 button.src { font-size: 12px; }
 .lbl .ipa { font-size: 15px; font-weight: 400; margin-left: 8px; }
 .lbl .say.sm { width: 18px; height: 18px; vertical-align: -4px; margin-left: 5px; }
@@ -394,7 +396,7 @@ button.src { font-size: 12px; }
   <div class="topbar"><button class="brand" data-go="home" type="button"><svg class="logo-sm" viewBox="0 14 160 108" aria-hidden="true" focusable="false"><polygon points="16,118 42,112 124,20 98,28" fill="currentColor"/><polygon points="2,62 142,34 150,20 10,46 2,62 2,72 142,44 142,34" fill="currentColor" stroke="var(--bg)" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/><polygon points="110,118 136,112 62,20 36,28" fill="currentColor" stroke="var(--bg)" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/></svg>Panini</button><button class="link" data-go="setup" type="button">← settings</button></div>
   <div class="treehead">
     <div><h2 id="tTitle"></h2><div class="counter" id="tCounter"></div></div>
-    <div class="legend"><button class="btn small" id="treeHide" type="button" hidden></button><span>slower</span><span class="ramp"></span><span>faster</span><span style="margin-left:10px">✕ died out</span></div>
+    <div class="legend"><span>slower</span><span class="ramp"></span><span>faster</span><span style="margin-left:10px">✕ died out</span><button class="btn small" id="treeHide" type="button" hidden></button></div>
   </div>
   <div class="treescroll" id="treeScroll"><div class="pre" id="preBox" hidden></div><div class="treebox" id="treeBox"><canvas id="treeCanvas"></canvas><div id="labels"></div><button class="prebtn" id="preBtn" type="button" aria-label="Prehistory" title="Prehistory" aria-expanded="false" hidden><span>…</span></button></div></div>
   <div class="treectl" id="tCtl"></div>
@@ -5309,7 +5311,7 @@ if (typeof module !== 'undefined') module.exports = API; else window.PaniniSpeec
     const noteOf = (h, i) => sources(h).reduce((t, x) => t.replace(`‘${esc(x)}’`, `<button class="link src" type="button" data-src="${esc(x)}" data-row="${i}">‘${esc(x)}’</button>`), esc(h.note));
     $('wordPanel').innerHTML = `<h3 class="histhead" id="histTop" style="margin-top:0">How ‘${esc(g)}’ got there in ${esc(L(st.sel).name)}${hist.length > 1 ? `<button class="say sm" id="seqPlay" type="button" aria-label="Play every step" title="Play every step">${PLAY}</button>` : ''}</h3>${tr ? `<button class="link src" id="srcBack" type="button">← back to ‘${esc(tr.from.gloss)}’</button>` : ''}
       <ul class="hist" style="margin-top:8px">${hist.map((h, i) => `<li><span class="w">Century ${h.gen < 0 ? '−' + -h.gen : h.gen}<br>${esc(h.pre || (h.lin != null ? L(h.lin).name : Root().name))}</span><span><span class="ipa" style="font-size:1.15em">${esc(h.ipa)}</span>${say(h.ipa)} <span class="w">${noteOf(h, i)}${h.replaced ? ` (was ${esc(h.replaced)})` : ''}</span></span></li>`).join('') || '<li class="muted">No record of this word here.</li>'}</ul>
-      <div class="cmphead" style="margin-top:40px"><select id="glossSel" aria-label="Word">${glosses.map(x => `<option${x === g ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select><span class="muted">${st.pre ? 'across the languages' : 'across the family'} in century ${st.gen}</span>${st.pre ? '' : '<button class="btn small" id="toTree" type="button" title="Show this word on the tree">Tree</button>'}</div>
+      <div class="cmphead" style="margin-top:40px"><select id="glossSel" aria-label="Word">${glosses.map(x => `<option${x === g ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select><span class="muted">${st.pre ? 'across the languages' : 'across the family'} in century ${st.gen}</span>${st.pre ? '' : '<button class="iconbtn" id="toTree" type="button" aria-label="Show this word on the tree" title="Show this word on the tree"><svg viewBox="0 0 16 16" aria-hidden="true" style="width:16px;height:16px"><path d="M3 8h4M7 3.5v9M7 3.5h5M7 12.5h5" fill="none" stroke="currentColor" stroke-width="1.5"/><g fill="currentColor"><circle cx="3" cy="8" r="2"/><circle cx="12.5" cy="3.5" r="2"/><circle cx="12.5" cy="12.5" r="2"/></g></svg></button>'}</div>
       <div class="cmp">${cols.map(c => { const w = snapAt(c, st.gen).words[g]; return `<div class="w"><span class="ln${c.id === st.sel ? ' sel' : ''}" data-id="${c.id}">${esc(c.name)}</span>${w ? `<span class="ipa">${esc(w[0])}</span>${say(w[0])}<span class="o">${w[1] !== 'inherited' ? (w[2] || ORIGIN[w[1]]) : ''}</span>` : '<span class="muted">no word</span>'}</div>`; }).join('')}</div>`;
     $('wordPanel').querySelectorAll('[data-src]').forEach(b => b.addEventListener('click', () => {
       const h = hist[+b.dataset.row]; st.trail = { sel: st.sel, pre: st.pre, gloss: b.dataset.src, gen: h.gen, ipa: h.origin.type === 'shift' ? h.ipa : null, from: { gloss: g, trail: tr } };
