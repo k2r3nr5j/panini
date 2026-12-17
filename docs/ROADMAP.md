@@ -140,9 +140,9 @@ Problems that only show beyond the spans the data covers (about 3,000 years): sa
 
 ---
 
-## Where things stand (2026-12-14) — start here
+## Where things stand (2026-12-17) — start here
 
-Plan step 1 below (word replacement) now has **CLICS 4 as its base and DatSemShift on top** (direction, derivations). In a rough test on 591 real meaning changes from Wiktionary, CLICS links in 3+ families include 17% of them, all of DatSemShift 3%.
+Plan step 1 below (word replacement) now has **CLICS 4 as its base**; DatSemShift on top (direction, derivations) was planned but isn't in the engine. In a rough test on 591 real meaning changes from Wiktionary, CLICS links in 3+ families include 17% of them, all of DatSemShift 3%.
 
 **Done** (MEASURED.md section 15): the family map, the link table `src/linkdata.js`, the family test (global table plus a family lean, κ = 16), and the shifted-or-built survey (73% shifts on average, kept by family).
 
@@ -156,7 +156,18 @@ Plan step 1 below (word replacement) now has **CLICS 4 as its base and DatSemShi
 
 **Order set by the owner (2026-12-14):** 1. penetrance, 2. grammar, 3. language contact, 4. audio input and output.
 
-**Word links cleaned (2026-12-17):** a link needs a real leftover and more families than chance (MEASURED.md section 20); random "another word" replacements are gone; compounds follow each language's own order. DatSemShift's table is still loaded but no longer read by the engine: its direction and derivations are the next thing to add here, with EtymDB (CC BY-SA) as a possible second source.
+**Done 2026-12-17 (b0f0125; pushed)**
+- **Word links tested against chance** (MEASURED.md section 20). A link needs a real leftover and more language families than chance would give. "Built on" links went from 13,107 to 2,619, about 3% of them probably false. Against Urban (2012), 92% of those Panini uses are confirmed (70% before); coverage of his associations fell from 20% to 11%.
+- **No more random replacement words.** Replacements build on existing words; invented ones went from 36% to 2%. About 420 meanings without good CLICS links use related words chosen by hand (`tools/near-words.txt`).
+- **Compounds** follow the language's possessor order.
+- **On the page:** the root language comes first under "Say a sentence"; a word's history no longer repeats the old word; "Surprise me" picks a region first, then a language.
+
+**Next: penetrance** (not started). Begin with the two measurements in step 2 of the 2026-11-30 list below: the share of eligible words that take a change, and whether the words that escape would have become homophones.
+
+**Follow-ups from the word links**
+- DatSemShift's table is still loaded but the engine no longer reads it. Use its direction (which meaning came first; shifts now go either way) and its derivations, or stop loading it.
+- EtymDB (CC BY-SA 4.0) as a possible second source of derivations, with descent links removed and European languages capped.
+- Starting languages from the Americas, sub-Saharan Africa and Australia: almost none yet.
 
 **Open before or alongside**
 1. ~~A much larger starting word list~~ (done).
