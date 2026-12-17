@@ -536,7 +536,7 @@ English after 50 centuries keeps about 17% of its whole list (6 runs, up to 5 la
 
 **Homophony** on the same 540 or so meanings after a 25-century prehistory: 16% (19% before; real median 9.5%, 90th percentile 15.3%). Still too high. About 42% of it is accidental mergers of words averaging 3.2 sounds; invented languages start with 25% of words at 3 sounds or fewer and end with 27%, against 17% in real ones.
 
-**Branches differ less in replacement than in sound change** (2026-12-14). The eight branches' paces above have a spread of 0.32 on the log scale, over 10–30 centuries. Drift supplies about 0.24 of that, so a branch's fresh draw for the replacement clock has spread 0.2 (`lexSpread`), not the 0.55 of the sound clock. With 0.55, single lineages kept anywhere from 19% to 63% of their words after 20 centuries.
+**Branches differ less in replacement than in sound change** (2026-12-14). The eight branches' paces above have a spread of 0.32 on the log scale, over 10–30 centuries. Drift supplies about 0.24 of that, so a branch's fresh draw for the replacement clock had spread 0.2 (`lexSpread`), not the 0.55 of the sound clock. *Replaced on 2026-12-17 by one rate for sounds and words, section 22.* With 0.55, single lineages kept anywhere from 19% to 63% of their words after 20 centuries.
 
 **The mix differs by family** (2026-12-14). The shifted share of home-made replacements is drawn once per family, N(0.73, 0.12²) clipped to 0.4–0.9, the spread measured in section 15, and inherited. The total weight of shifting and building stays the same.
 
@@ -616,3 +616,67 @@ The old "built on" list was hardly larger than a list of pure accidents. Shuffle
 | invented | 36% | 2% |
 
 Words sharing a form (15 runs): 16.4% before, 14.9% now. Raising the stretched share instead, to fill the gap, pushed it to 25%. The shifted-or-built survey of section 15 gives 72% (73% before).
+
+## 21. Do simulated languages change enough? (`tools/change-check.js`)
+
+**Question.** On 2026-12-01 simulated languages moved about 0.78 as far from their ancestors as real ones, and word replacement was ×4.8 too slow. Both have been rebuilt since (sections 12, 13, 17). This repeats the comparison at the current defaults, with more runs (the old scripts used 4, too few: Greek retention came out anywhere from 41% to 61%).
+
+**Method.** One simulated lineage per run, from the real ancestor's words, over the real span, against the real descendants. Branches count equally; intervals resample branches.
+- *Sound*: inherited words, the 25 groups of section 6, 24 runs. Once with the family's own table, which was built from these daughters, and once *held out*: an invented pattern from a table built without the family's branch.
+- *Words*: IE-CoR's basic meanings, 14 pairs, 40 runs. The rates are fitted to IE-CoR.
+- *Grammar*: settings that differ from the ancestor's, 13 pairs from recorded ancestors, 40 runs. *Strict* counts case once (WALS gives one number of cases, which Panini spreads over six markers) and drops the question particle.
+
+**Result** (simulated change ÷ real change; 1 is right):
+
+| | ratio | 95% | branches |
+|---|---|---|---|
+| sounds different, own table | 1.08 | 0.92–1.31 | 13 |
+| sounds different, held out | 1.17 | 0.91–1.57 | 13 |
+| broad consonant classes, own table | 1.19 | 0.95–1.49 | 13 |
+| broad consonant classes, held out | 1.37 | 0.97–1.90 | 13 |
+| outcomes other than the sound's commonest, own table | 1.28 | 1.04–1.71 | 13 |
+| the same, held out | 1.71 | 1.27–2.43 | 13 |
+| basic words replaced | 1.15 | 1.01–1.39 | 7 |
+| **grammar settings changed** | **0.25** | **0.15–0.43** | 7 |
+| **the same, strict** | **0.27** | **0.19–0.40** | 7 |
+
+- **Sound: enough.** With the family's own table 79% of real daughters fall inside the simulated 10–90% range (right: 80%). Held out it is 65%. The last two measures hardly depend on notation, and they lean toward too *much* change. Held out, the most conservative languages are the ones missed: Greek, Armenian, Georgian, Old Spanish and Old Javanese (probably literary spelling) changed less than 90% of runs. They also carry the excess: without Greek, Armenian, Georgian and Old Javanese the first ratio is 0.93 (own table) and 0.88 (held out).
+- **Words: enough, slightly fast.** Latin keeps 54% (10–90%: 43–67) against a real 60–66%; Old Irish 69% against 84%. Vedic is the other way, 36% against 29%.
+- **Grammar: about a quarter of the real amount.** After 11 to 26 centuries from a recorded ancestor, real languages differ in about 15–40% of settings and simulated ones in 3–9% (strict; Russian 0% and Hindi 8% are the exceptions). What real ones did and runs rarely do: case endings giving way to separate words, new articles, SOV to SVO. From Proto-Indo-European the ratio is 0.54.
+- **Deep time can't be judged from total distance.** Likeness to Proto-Indo-European above chance is 0.01–0.13 for real languages and 0.03–0.11 for simulated ones: both are nearly saturated. The old raw ratios (0.9 and up) say little there.
+
+**Caveats.** Learned words in Wiktionary's pairs understate real sound change, and mismatched transcriptions overstate it, most at short spans (Old Tupi shows 0.38 after 4 centuries). The sound and word rates were fitted to much of this same data, so for them this tests the engine more than the rates; only the held-out row is independent. The grammar comparison is small, all Indo-European but one, and European languages share changes through contact. Its old languages are hand sketches. The gap is far larger than these doubts, but its exact size isn't settled.
+
+## 22. One branch rate for sounds and words (`tools/sister-gap.js`, `tools/clock-words.js`)
+
+**Why.** Icelanders can still read Old Norse; Danes can't. In 8 centuries Icelandic replaced 12% of its basic words and changed 25% of its consonants (broad classes, inherited words), Danish 28% and 44%. Panini drew the two rates separately, so they were unrelated, and word replacement varied little between branches. The owner's decision (2026-12-17): one branch rate drives both.
+
+**Model.** Sound change runs at e^x, word replacement at e^(w·(x − family pace)); x is the branch's rate of section 13, with its spread and drift.
+
+**How strong is the tie (w)?** Fitted on 39 daughters of four recorded ancestors in IE-CoR: the spread of their replacement pace, less sampling noise, against the spread x should give them.
+
+| | centuries | sisters | spread left | x alone gives | best w |
+|---|---|---|---|---|---|
+| Old Norse | 8 | 7 | 0.32 | 0.28 | 1.14 |
+| Ancient Greek | 24 | 5 | 0.07 | 0.23 | 0.29 |
+| Latin | 21 | 16 | 0.00 | 0.24 | 0 |
+| Vedic | 37 | 11 | 0.00 | 0.18 | 0 |
+
+- Together **w = 0.27 (95% 0–0.59)**. w = 1 (words and sounds equally) fits clearly worse (2Δl 16.7).
+- **Set to 0.6** (*chosen*): the top of the range. Below it, languages as different as Icelandic and Danish stay rare; above it, Latin's daughters would keep 29–70% of basic words (w = 1) where the real ones keep 60–66%.
+- *The link itself is thinly supported.* Within families, word and sound change correlate at 0.83 with Scandinavian included and 0.16 without (18 languages). The Romance and Indo-Aryan sisters differ too little to say much.
+
+**Result.** How often four simulated daughters of Old Norse differ at least as much as Icelandic and Danish (Old Norse table):
+
+| | split at once, before | now | branching families, before | now |
+|---|---|---|---|---|
+| basic words replaced (17 points apart) | 23% | 41% | 3% | 7% |
+| consonants changed (19) | 59% | 53% | 13% | 19% |
+| words still recognisable (29) | 44% | 53% | 5% | 15% |
+| correlation of word and sound change | 0.10 | 0.63 | 0.09 | 0.47 |
+
+300 runs for the first pair, 150 families for the second. *Recognisable*: at most a third of the consonant classes differ from the Old Norse word.
+
+- Total change (section 21) barely moves: words replaced ÷ real 1.16 (95% 1.00–1.43), sounds 1.08 (own table), 1.16 (held out).
+- **Branching families still differ much less** than lineages that split at once. Some of their languages split late, and a new rate at every split averages out: a conservative branch doesn't stay conservative. Inheriting part of the rate at a split would address the second.
+- Grammar has no branch rate and hardly changes (section 21); it waits for the rebuild.

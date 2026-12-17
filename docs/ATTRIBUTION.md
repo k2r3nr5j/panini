@@ -124,7 +124,7 @@ These are **approximations**, not reproductions. None of the values below were c
 | Stability of each meaning (pronouns 0.95 … cultural words 0.30) | The ordering of meanings by rate of replacement in Swadesh-list studies, especially Pagel, Atkinson & Meade (2007), *Nature* 449 | Only the *ordering idea* follows the paper. The numbers and field groupings are Panini's guesses. |
 | Borrowability by field (pronouns 0.04 … cultural 0.75) | The World Loanword Database: Haspelmath & Tadmor (2009), *Loanwords in the World's Languages* | Qualitative pattern only (basic vocabulary rarely borrowed, cultural vocabulary often). The numbers are not WOLD's. |
 | λ = 0.11, μ = 0.03 | Back-of-envelope from Indo-European's size (about 400 languages in about 6,000 years) | A rough calibration, not an estimate. |
-| Clock drift of word replacement, irregularity and borrowing (σ = 0.1, as for sound) | The sound clock's fitted drift, by analogy | Heuristic for these three; the sound clock's σ and inheritance are fitted ([MEASURED.md](MEASURED.md) section 13). |
+| Clock drift of irregularity and borrowing (σ as for sound) | The sound clock's fitted drift, by analogy | Heuristic for these two; word replacement follows the sound clock at 0.6 of its strength ([MEASURED.md](MEASURED.md) section 22); the sound clock's σ and inheritance are fitted ([MEASURED.md](MEASURED.md) section 13). |
 | Burst probability 0.03 | Atkinson et al. (2008), *Science* 319: about 10–33% of lexical change at splits | Panini makes bursts rare on purpose because the finding is disputed. The probability and size are not from the paper. |
 | Homophone-merger penalty `exp(−8·newHomophones/N)` | Wedel, Kaplan & Jackson (2013), *Cognition* 128: mergers are less likely when a contrast distinguishes many words | The direction follows the paper. The formula and the 8 are Panini's. |
 
@@ -166,7 +166,7 @@ These are **approximations**, not reproductions. None of the values below were c
 
   Panini's clocks are an Ornstein–Uhlenbeck process on log rates, inherited at splits (autocorrelated, with the correlation decaying over time), plus a family-level pace for invented families; the drift, the pull and the inheritance are fitted to the paces of real languages ([MEASURED.md](MEASURED.md) section 13). Until 2026-12-01 daughters drew fresh rates at each split, which the data rejected.
 - **Metropolis-style acceptance:** the pull toward human languages accepts a change with the ratio of two densities, after Metropolis et al. (1953). Changes aren't reversible, so it is only Metropolis-*style* ([MEASURED.md](MEASURED.md) section 10).
-- **Rate correlates in languages:** Bromham et al. (2015), *PNAS* 112 (population size); Greenhill et al. (2017), *PNAS* 114 (lexical and structural rates independent). These motivated keeping the four clocks independent of each other.
+- **Rate correlates in languages:** Bromham et al. (2015), *PNAS* 112 (population size); Greenhill et al. (2017), *PNAS* 114 (lexical and structural rates independent). These motivated keeping all clocks independent until 2026-12-17. Sound change and word replacement now share one branch rate (the owner's decision; [MEASURED.md](MEASURED.md) section 22).
 
 ### 5.3 Projects consulted for speech input and output (not used in code)
 - **dukky/ipa-speaker** (Apache-2.0): feeding IPA to Piper neural voices in the browser. Informed a voice audition, in which Piper voices were tried and not adopted.

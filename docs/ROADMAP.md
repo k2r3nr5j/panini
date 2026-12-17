@@ -164,6 +164,10 @@ Plan step 1 below (word replacement) now has **CLICS 4 as its base**; DatSemShif
 
 **Next: penetrance** (not started). Begin with the two measurements in step 2 of the 2026-11-30 list below: the share of eligible words that take a change, and whether the words that escape would have become homophones.
 
+**Enough change? (2026-12-17, MEASURED.md section 21, `tools/change-check.js`)** Sound change and word replacement now match real languages or run slightly fast. Grammar changes about four times too little; its rates were never measured. That belongs to step 2 (grammar).
+
+**One branch rate (2026-12-17, MEASURED.md section 22)** Sound change and word replacement share one rate per branch. Grammar should join it, but only once grammar is completely rebuilt (the owner). Open: whether daughters should inherit part of the rate at a split, so conservative branches stay conservative.
+
 **Follow-ups from the word links**
 - DatSemShift's table is still loaded but the engine no longer reads it. Use its direction (which meaning came first; shifts now go either way) and its derivations, or stop loading it.
 - EtymDB (CC BY-SA 4.0) as a possible second source of derivations, with descent links removed and European languages capped.

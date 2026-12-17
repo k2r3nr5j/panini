@@ -307,12 +307,12 @@ Each daughter gets a **burst** with probability `burstProb` (default 0.03). In i
 
 ### 7.1 Clocks along a branch: Ornstein–Uhlenbeck in log space, fitted
 
-Each lineage has four log-rate multipliers:
+Each lineage has four log-rate multipliers. The first two are one clock: a branch has a single rate that drives both sound change and word replacement (7.2).
 
 | Clock | What it scales |
 |---|---|
 | `x_sound` | the pace of sound change (with the table, it scales every cell's hazard) |
-| `x_lex` | word replacement |
+| `x_lex` = 0.6 × (`x_sound` − the family's pace) | word replacement |
 | `x_irr` | irregularity |
 | `x_borrow` | receptiveness to contact |
 
@@ -330,11 +330,11 @@ On the page, colors compare a language with its own family's average pace, not t
 
 ### 7.2 Clocks at a split, and a family's pace
 
-**Each branch draws its own pace** (an uncorrelated clock): its log rate starts at N(family's pace, 0.55²) and then drifts as in 7.1, around the family's pace. 0.55 is fitted to how much sister languages differ (MEASURED.md section 13). The four clocks are drawn separately; the word-replacement one has spread 0.2, from how much Indo-European branches differ. With *fixed rates* every branch keeps its family's pace.
+**Each branch draws its own pace** (an uncorrelated clock): its log rate starts at N(family's pace, 0.55²) and then drifts as in 7.1, around the family's pace. 0.55 is fitted to how much sister languages differ (MEASURED.md section 13). **Sound change and word replacement share that draw and its drift** (since 2026-12-17, the owner's decision), so a branch that is conservative in one is conservative in both, like Icelandic. Words respond 0.6 times as strongly as sounds (`lexTie`), the most that real sister languages allow (MEASURED.md section 22). Irregularity and borrowing are drawn separately. Grammar has no branch rate yet; it waits for the grammar rebuild. With *fixed rates* every branch keeps its family's pace.
 
-**A family's pace.** Families differ in overall pace much more than sisters do. A measured family's table already carries its own pace, so its root starts at x = 0. An **invented family pattern** draws one pace for the run, `x_sound(root) ~ N(0, τ)`, which every language in the family inherits. τ is fitted by marginal likelihood together with the pattern's other spreads (MEASURED.md section 12). The other three clocks start at 0: there are no data for them yet.
+**A family's pace.** Families differ in overall pace much more than sisters do. A measured family's table already carries its own pace, so its root starts at x = 0. An **invented family pattern** draws one pace for the run, `x_sound(root) ~ N(0, τ)`, which every language in the family inherits. τ is fitted by marginal likelihood together with the pattern's other spreads (MEASURED.md section 12). It doesn't reach word replacement, which follows only the branch's own rate. The other clocks start at 0: there are no data for them yet.
 
-**Other clocks.** Word replacement, irregularity and borrowing use the same scheme, by analogy; they haven't been measured.
+**Other clocks.** Irregularity and borrowing use the same scheme, by analogy; they haven't been measured.
 
 ### 7.3 Change tendencies
 
