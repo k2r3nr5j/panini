@@ -208,18 +208,18 @@ First, a loan: from the contact language with weight `I × b × 8` (×0.35 durin
 
 | Source | Weight | What happens |
 |---|---|---|
-| Stretched | 33 on average; varies by family | the word for a linked meaning takes over (CLICS 4, 3+ families). With probability 0.4 the old meaning gets a new word at once. |
+| Stretched | 33 on average; varies by family | the word for a linked meaning takes over (CLICS 4, 3+ families and more than chance would give). With probability 0.4 the old meaning gets a new word at once. |
 | Built | 28 on average; varies by family | a linked word plus a word-making suffix |
-| Another word | 32 | an existing word outside Panini's list, drawn in the language's own word shapes. Also used when a drawn way has no source. |
-| Compound | 4 | two linked words joined |
-| New | 2 | an invented word |
+| Related word | 32 | an existing word outside Panini's list takes over. It is made as a word built on one with a linked meaning, so it has a history. |
+| Compound | 4 | two linked words joined, the head on the side where the language puts a possessed noun (*tree skin* or *skin tree* "bark") |
+| New | 2 | an invented word, the only kind not made from other words |
 | Diminutive | 1 | the old word plus the diminutive, like Latin *auris* → *auricula* (body, animal, nature, kin and material words) |
 
-Suffixes are made the first time a language needs one and kept in the lexicon ("~DIM", "~N1", "~V1" …), so sound change wears them down. With probability 0.003 per century a new diminutive replaces the old, as Latin -ulus gave way to -ittus (*heuristic*). A word already covering two meanings is not stretched to a third. Sources and evidence: MEASURED.md section 17.
+Suffixes are made the first time a language needs one and kept in the lexicon ("~DIM", "~N1", "~V1" …), so sound change wears them down. With probability 0.003 per century a new diminutive replaces the old, as Latin -ulus gave way to -ittus (*heuristic*). A word already covering two meanings is not stretched to a third. A way with no source in the language falls back on a word built on a linked one, then on a related word (two links away, or chosen by hand where CLICS has nothing: `tools/near-words.txt`, *heuristic*), then on the old word with a suffix. Sources and evidence: MEASURED.md sections 17 and 20.
 
 ### 4.4 Your own meanings
 
-A meaning that isn't on Panini's list (one you invent, added under "Add a word of your own" or in a pasted list) takes the stability and borrowability of the field you pick for it. A pasted list doesn't ask, so unknown meanings default to "farming and household" (stability 0.5, borrowability 0.35). Its replacement rate is the average of that field. Panini has no links for invented meanings, so they are replaced by another word, a new one or (rarely) a diminutive.
+A meaning that isn't on Panini's list (one you invent, added under "Add a word of your own" or in a pasted list) takes the stability and borrowability of the field you pick for it. A pasted list doesn't ask, so unknown meanings default to "farming and household" (stability 0.5, borrowability 0.35). Its replacement rate is the average of that field. Panini has no links for invented meanings, so they are replaced by the old word with a suffix, or by a new one.
 
 ### 4.5 New meanings
 

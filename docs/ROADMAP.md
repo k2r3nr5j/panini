@@ -156,6 +156,8 @@ Plan step 1 below (word replacement) now has **CLICS 4 as its base and DatSemShi
 
 **Order set by the owner (2026-12-14):** 1. penetrance, 2. grammar, 3. language contact, 4. audio input and output.
 
+**Word links cleaned (2026-12-17):** a link needs a real leftover and more families than chance (MEASURED.md section 20); random "another word" replacements are gone; compounds follow each language's own order. DatSemShift's table is still loaded but no longer read by the engine: its direction and derivations are the next thing to add here, with EtymDB (CC BY-SA) as a possible second source.
+
 **Open before or alongside**
 1. ~~A much larger starting word list~~ (done).
 2. **Homophony is still too high** in invented languages (23% against a real 11%; worse since sound change was brought up to the real pace): mostly short words merging. They start and end with too many words of 3 sounds or fewer.

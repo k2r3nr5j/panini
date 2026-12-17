@@ -6,8 +6,10 @@
 // p is the chance that a language with words for both shows the link: the average of the families'
 // rates, shrunk toward 0 as if 5 more families showed nothing. A family on the site gets its own p,
 // (κ·p_world + Σ branch rates) / (κ + branches), κ = 16 (tools/clics-family-test.js), listed only where
-// it differs from the world's by half or more. Links need 2+ families ("same") or 3+ ("part",
-// where the chance of one short word sitting inside another is higher); compounds 2+.
+// it differs from the world's by half or more. Links need 2+ families ("same"), or 3+ ("part")
+// and 2+ (compounds) and more than chance would give (tools/clics-links.js).
+// Compounds are stored as [modifier, head, meaning]: which half is the head is worked out from the order each
+// language puts them in (heads() below), so a language can put all its heads on the same side.
 // Meanings outside Panini's list are kept (their CLICS name), as sources a language can draw on.
 // Usage: node --max-old-space-size=8000 tools/import-clics.js
 const fs = require('fs');
@@ -34,14 +36,34 @@ const names = [], idx = new Map(), of = new Map();
 const nameIdx = n => { if (!idx.has(n)) { idx.set(n, names.length); names.push(n); } return idx.get(n); };
 for (const [c, x] of Object.entries(J.concepts)) of.set(c, x.gs.length ? x.gs.map(g => nameIdx(g)) : [nameIdx('+' + x.gloss.toLowerCase())]);
 const fams = [...site.values()], fidx = new Map([...site.keys()].map((f, i) => [f, i]));
+// Languages are head-last or head-first (h), and each compound's second half is its head or not (s): the
+// order seen in a language is the product. Solved by alternating, starting from six clear compounds.
+function heads(list) {
+  const g = c => J.concepts[c].gloss.toLowerCase(), clear = { bark: 'skin', 'tear (of eye)': 'water', eyelid: 'skin', nostril: 'hole', skull: 'bone', lip: 'skin' };
+  const s = new Map(); let h = {};
+  for (const x of list) { const y = clear[g(x.c[2])]; if (y === g(x.c[1])) s.set(x, 1); else if (y === g(x.c[0])) s.set(x, -1); }
+  for (let t = 0; t < 30; t++) {
+    const a = {}; for (const [x, q] of s) for (const l in x.o) { const v = a[l] = a[l] || [0, 0]; v[0] += (x.o[l] ? 1 : -1) * q; v[1] += Math.abs(q); }
+    h = {}; for (const l in a) h[l] = a[l][0] / (a[l][1] + 0.5);
+    for (const x of list) { let z = 0, n = 0; for (const l in x.o) if (h[l] != null) { z += (x.o[l] ? 1 : -1) * h[l]; n += Math.abs(h[l]); } if (n) s.set(x, z / (n + 0.5)); }
+  }
+  return { s, h };
+}
+const HEADS = heads(J.compound);
+for (const x of J.compound) if ((HEADS.s.get(x) || 0) < 0) x.c = [x.c[1], x.c[0], x.c[2]];
+{ // check against WALS 86A, order of genitive and noun
+  const W = fs.readFileSync(raw('wals', 'values.csv'), 'utf8').split('\n').filter(l => l.includes(',86A,')).map(l => l.split(',')), gc = new Map(fs.readFileSync(raw('wals', 'languages.csv'), 'utf8').split('\n').map(l => [l.split(',')[0], (l.match(/,([a-z]{4}\d{4}),/) || [])[1]]));
+  const n = [0, 0, 0, 0]; for (const a of W) { const h = HEADS.h[gc.get(a[1])], v = +a[3]; if (h == null || Math.abs(h) < 1 / 3 || v > 2) continue; n[(v - 1) * 2 + (h > 0 ? 0 : 1)]++; }
+  console.log(`possessor before noun: ${n[0]} head-last, ${n[1]} head-first; after: ${n[2]} head-last, ${n[3]} head-first`);
+}
 const pack = (list, min) => {
   const out = new Map();
   for (const x of list) {
-    const nk = Object.keys(x.k).length; if (nk < min) continue;
+    const nk = x.fams || Object.keys(x.k).length; if (nk < min || x.p >= 0.001) continue;
     const pw = Object.keys(x.n).reduce((t, f) => t + (x.k[f] || 0) / x.n[f], 0) / (Object.keys(x.n).length + 5), L = new Set(x.langs), lean = [];
     for (const [f, i] of fidx) {
       if (!x.n[f]) continue; let nb = 0, s = 0;
-      for (const b of br[f]) { let n = 0, k = 0; for (const g of b) if (x.c.every(c => has[c].has(g))) { n++; if (L.has(g)) k++; } if (n) { nb++; s += k / n; } }
+      for (const b of br[f]) { let n = 0, k = 0; for (const g of b) if (x.c.every(c => has[c].has(g))) { n++; if (L.has(g)) k += x.w ? x.w[g] : 1; } if (n) { nb++; s += k / n; } }
       const p = (KAPPA * pw + s) / (KAPPA + nb); if (Math.abs(Math.log(p / pw)) > Math.log(1.5)) lean.push(i, Math.round(p * 1e4));
     }
     const combos = x.c.reduce((a, c) => a.flatMap(p => of.get(c).map(i => [...p, i])), [[]]);

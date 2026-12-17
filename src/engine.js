@@ -38,10 +38,10 @@ const ERA = D.ERA; // the paleo list and the later eras (tools/import-eras.js)
 const RT = _req ? require('./routedata.js') : window.PaniniRoutes; // ways to make a word from others (CLICS 4)
 const { RATES, BOR } = _req ? require('./ratedata.js') : window.PaniniRates; // measured replacement per meaning, and shares borrowed (MEASURED.md section 17)
 const ROUTE_AT = new Map(RT.names.map((g, i) => [g, i])), ROUTE_CACHE = new Map();
-function routes(g) { // { shift: [[source, p]], part: [[base, p]], compound: [[first, second, p]] }
+function routes(g) { // { shift: [[source, p]], part: [[base, p]], compound: [[modifier, head, p]], far: [[source, p]] }
   if (ROUTE_CACHE.has(g)) return ROUTE_CACHE.get(g);
-  const r = RT.r[ROUTE_AT.get(g)] || [[], [], []], cut = (l, n) => { const o = []; for (let i = 0; i < l.length; i += n) o.push([...l.slice(i, i + n - 1).map(k => RT.names[k]), l[i + n - 1]]); return o; };
-  const out = { shift: cut(r[0], 2), part: cut(r[1], 2), compound: cut(r[2], 3) }; ROUTE_CACHE.set(g, out); return out;
+  const r = RT.r[ROUTE_AT.get(g)] || [[], [], [], []], cut = (l, n) => { const o = []; for (let i = 0; i < l.length; i += n) o.push([...l.slice(i, i + n - 1).map(k => RT.names[k]), l[i + n - 1]]); return o; };
+  const out = { shift: cut(r[0], 2), part: cut(r[1], 2), compound: cut(r[2], 3), far: cut(r[3] || [], 2) }; ROUTE_CACHE.set(g, out); return out;
 }
 const FIELD_RATE = {}; { const n = {}; for (const g in RATES) { const f = D.MEANINGS[g] && D.MEANINGS[g][0]; if (!f) continue; FIELD_RATE[f] = (FIELD_RATE[f] || 0) + RATES[g]; n[f] = (n[f] || 0) + 1; } for (const f in n) FIELD_RATE[f] /= n[f]; }
 const turnover = e => (RATES[e.gloss] || FIELD_RATE[e.field] || 300) / 1e4; // chance per century that its word is replaced
@@ -230,6 +230,9 @@ function joined(L, a, b) {
   if (L.stressRule === 'free') { const st = a.findIndex(s => s.stress); if (st >= 0) f[st].stress = true; }
   return Ph.applyStress(f, L.stressRule === 'free' && f.some(s => s.stress) ? 'free' : L.stressRule);
 }
+// Both halves of a compound, [modifier, head], in the language's own order: the head sits where the possessed
+// noun does ("tree skin" or "skin tree"). In CLICS's lists the two orders agree in 80% of languages (MEASURED.md section 20).
+const ordered = (L, parts) => L.grammar && L.grammar.gen === 'NG' ? [parts[1], parts[0]] : parts.slice(0, 2);
 // words already covering two meanings by stretching: not stretched to a third
 function stretchedWords(L) {
   const out = new Set();
@@ -618,10 +621,11 @@ const HOMOPHONE_FACTOR = 1.75;
 // The measured rates are averages over real words, about 10% of which share their form with another
 // (median of 103 languages), so the ordinary word's rate is a little below the average.
 const HOMOPHONE_BASE = 1 / (1 + 0.1 * (HOMOPHONE_FACTOR - 1));
-// Where home-made replacements come from (MEASURED.md section 17): IE-CoR's etymologies and the sister
-// languages of CLICS. 'other': an existing word outside Panini's list, whose form is drawn in the
-// language's own word shapes; also the way out when a drawn way has no source in the language.
-const HOME = [{ way: 'shift', w: 33 }, { way: 'derived', w: 28 }, { way: 'compound', w: 4 }, { way: 'other', w: 32 }, { way: 'new', w: 2 }, { way: 'diminutive', w: 1 }];
+// Where home-made replacements come from (MEASURED.md sections 17 and 20): IE-CoR's etymologies and the
+// sister languages of CLICS. 'related': an existing word outside Panini's list took over; it is made as a
+// word built on a related one, which is what most such words are. A way with no source in the language
+// falls back on the others and then on related words; only 'new' is an invented word.
+const HOME = [{ way: 'shift', w: 33 }, { way: 'derived', w: 28 }, { way: 'compound', w: 4 }, { way: 'related', w: 32 }, { way: 'new', w: 2 }, { way: 'diminutive', w: 1 }];
 // A family leans toward stretching words or building them: its share of stretching (shiftShare, SHIFT_SHARE
 // below; spread measured across 48 families) moves the first three's total between them, by the odds.
 function homeWays(share) {
@@ -664,26 +668,35 @@ function lexicalStep1(L, gen, rng, opts, contact) {
     }
     if (!form) {
       const A = routes(e.gloss), has = g => L.entries.has(g) && key(L.entries.get(g).form) !== here;
-      let way = weighted(rng, homeWays(opts.shiftShare)).way;
-      if (way === 'diminutive' && !['body', 'animal', 'nature', 'kin', 'material'].includes(e.field)) way = 'derived';
-      if (way === 'shift') {
-        const r = weighted(rng, A.shift.filter(r => has(r[0]) && !stretched.has(r[0])).map(r => ({ w: r[1], r })));
-        if (r) { const src = r.r[0]; form = L.entries.get(src).form.map(clone); origin = { type: 'shift', gen, from: src }; note = `the word for ‘${src}’ took over this meaning`; stretched.add(src); stretched.add(e.gloss); if (rng() < (opts.renamed ?? SOURCE_RENAMED)) vacated = src; events.push({ gen, kind: 'shift', gloss: e.gloss, from: old, to: ipa(form), src, why }); }
-      } else if (way === 'compound') {
-        const own = (D.COMPOUNDS[e.gloss] ? [[...D.COMPOUNDS[e.gloss], 100]] : []).concat(A.compound), r = weighted(rng, own.filter(r => has(r[0]) && has(r[1])).map(r => ({ w: r[2], r })));
-        if (r) { const parts = r.r.slice(0, 2); form = joined(L, L.entries.get(parts[0]).form, L.entries.get(parts[1]).form); origin = { type: 'compound', gen, parts }; note = `new compound of ‘${parts[0]}’ + ‘${parts[1]}’`; events.push({ gen, kind: 'compound', gloss: e.gloss, from: old, to: ipa(form), parts, why }); } else way = 'derived';
+      const way = weighted(rng, homeWays(opts.shiftShare)).way, choose = l => weighted(rng, l.map(r => ({ w: r[r.length - 1], r })));
+      const shift = l => {
+        const r = choose(l.filter(r => has(r[0]) && !stretched.has(r[0]))); if (!r) return;
+        const src = r.r[0]; form = L.entries.get(src).form.map(clone); origin = { type: 'shift', gen, from: src }; note = `the word for ‘${src}’ took over this meaning`;
+        stretched.add(src); stretched.add(e.gloss); if (rng() < (opts.renamed ?? SOURCE_RENAMED)) vacated = src;
+        events.push({ gen, kind: 'shift', gloss: e.gloss, from: old, to: ipa(form), src, why });
+      };
+      const derive = l => {
+        const r = choose(l.filter(r => has(r[0]))); if (!r) return;
+        const src = r.r[0], sf = affix(L, e.gloss, rng, gen), si = key(sf.form); form = withSuffix(L, L.entries.get(src).form, sf.form); origin = { type: 'derived', gen, from: src, suffix: si };
+        note = `a word built on ‘${src}’ with -${si} took over`; events.push({ gen, kind: 'derived', gloss: e.gloss, from: old, to: ipa(form), src, suffix: si, why });
+      };
+      const compound = () => {
+        const r = choose((D.COMPOUNDS[e.gloss] ? [[...D.COMPOUNDS[e.gloss], 100]] : []).concat(A.compound).filter(r => has(r[0]) && has(r[1]))); if (!r) return;
+        const parts = ordered(L, r.r); form = joined(L, L.entries.get(parts[0]).form, L.entries.get(parts[1]).form); origin = { type: 'compound', gen, parts };
+        note = `new compound of ‘${parts[0]}’ + ‘${parts[1]}’`; events.push({ gen, kind: 'compound', gloss: e.gloss, from: old, to: ipa(form), parts, why });
+      };
+      const longer = (sf, what) => { const si = key(sf.form); form = withSuffix(L, e.form, sf.form); origin = { type: 'derived', gen, base: old, suffix: si }; note = `${what} ${old} + -${si} replaced the plain word`; events.push({ gen, kind: 'derived', gloss: e.gloss, from: old, to: ipa(form), suffix: si, why }); };
+      const tries = { shift: () => shift(A.shift), derived: () => derive(A.part), compound };
+      if (way === 'diminutive' && ['body', 'animal', 'nature', 'kin', 'material'].includes(e.field)) longer(diminutive(L, rng, gen), 'the diminutive');
+      else if (way !== 'new') {
+        if (tries[way]) tries[way]();
+        if (!form) derive(A.part.concat(A.shift));
+        if (!form) derive(A.far);
+        if (!form) compound();
+        if (!form) shift(A.shift);
+        if (!form && !(e.origin.type === 'derived' && e.origin.base)) longer(affix(L, e.gloss, rng, gen), 'a longer form');
       }
-      if (!form && way === 'derived') {
-        const r = weighted(rng, A.part.filter(r => has(r[0])).map(r => ({ w: r[1], r })));
-        if (r) { const src = r.r[0], sf = affix(L, e.gloss, rng, gen), si = key(sf.form); form = withSuffix(L, L.entries.get(src).form, sf.form); origin = { type: 'derived', gen, from: src, suffix: si }; note = `a word built on ‘${src}’ with -${si} took over`; events.push({ gen, kind: 'derived', gloss: e.gloss, from: old, to: ipa(form), src, suffix: si, why }); }
-      } else if (!form && way === 'diminutive') {
-        const dim = diminutive(L, rng, gen), si = key(dim.form); form = withSuffix(L, e.form, dim.form); origin = { type: 'derived', gen, base: old, suffix: si }; note = `the diminutive ${old} + -${si} replaced the plain word`; events.push({ gen, kind: 'derived', gloss: e.gloss, from: old, to: ipa(form), suffix: si, why });
-      }
-      if (!form) {
-        const fresh = way === 'new'; form = coinWord(L, rng); origin = { type: fresh ? 'coined' : 'other', gen };
-        note = fresh ? 'a newly invented word' : 'another word of the language, not on Panini’s list, took over';
-        events.push({ gen, kind: 'coined', gloss: e.gloss, from: old, to: ipa(form), why });
-      }
+      if (!form) { form = coinWord(L, rng); origin = { type: 'coined', gen }; note = 'a newly invented word'; events.push({ gen, kind: 'coined', gloss: e.gloss, from: old, to: ipa(form), why }); }
     }
     if (key(form) === here) return;
     e.form = form; e.origin = origin; touch(L);
@@ -716,7 +729,7 @@ function lexicalStep1(L, gen, rng, opts, contact) {
       L.entries.set(g, newEntry(g, a.form, { type: 'loan', gen, source: donor.short, sourceForm: ipa(de.form), newConcept: true }, gen, `borrowed from ${donor.short} ${ipa(de.form)} along with the thing itself`));
       events.push({ gen, kind: 'loan', gloss: g, to: ipa(a.form), source: donor.short, sourceForm: ipa(de.form), foreign: a.foreign, newConcept: true });
     } else if (D.MEANINGS[g] && rng() < 0.006) {
-      const comp = D.COMPOUNDS[g];
+      const comp = D.COMPOUNDS[g] && ordered(L, D.COMPOUNDS[g]);
       if (comp && comp.every(p => L.entries.has(p))) {
         const form = [...L.entries.get(comp[0]).form, ...L.entries.get(comp[1]).form].map(clone).map(s => Object.assign(s, { stress: false }));
         Ph.applyStress(form, L.stressRule === 'free' ? 'free' : L.stressRule);
@@ -754,11 +767,12 @@ function nameNewThing(L, g, borrowed, sources, gen, rng, shiftShare, keepForeign
   const A = routes(g), taken = stretchedWords(L);
   const shifts = A.shift.filter(r => has(r[0]) && !taken.has(r[0])).map(r => ({ w: r[1], r, type: 'shift' }));
   const builds = [...A.part.filter(r => has(r[0])).map(r => ({ w: r[1], r, type: 'part' })), ...A.compound.filter(r => has(r[0]) && has(r[1])).map(r => ({ w: r[2], r, type: 'compound' }))];
-  const first = rng() < shiftShare ? shifts : builds, ch = weighted(rng, first.length ? first : first === shifts ? builds : shifts);
+  const first = rng() < shiftShare ? shifts : builds, far = A.far.filter(r => has(r[0])).map(r => ({ w: r[1], r, type: 'part' }));
+  const ch = weighted(rng, first.length ? first : first === shifts && builds.length ? builds : shifts.length ? shifts : far);
   if (!ch) return enter(coinWord(L, rng), { type: 'coined' }, 'a new word for a new thing', { kind: 'coined' });
   if (ch.type === 'shift') return enter(form(ch.r[0]), { type: 'shift', from: ch.r[0] }, `the word for ‘${ch.r[0]}’ was stretched to the new thing`, { kind: 'shift', src: ch.r[0] });
   const base = L.entries.get(ch.r[0]).form;
-  if (ch.type === 'compound') { const parts = ch.r.slice(0, 2); return enter(joined(L, base, L.entries.get(parts[1]).form), { type: 'compound', parts }, `new word for a new thing: ‘${parts[0]}’ + ‘${parts[1]}’`, { kind: 'compound', parts }); }
+  if (ch.type === 'compound') { const parts = ordered(L, ch.r); return enter(joined(L, L.entries.get(parts[0]).form, L.entries.get(parts[1]).form), { type: 'compound', parts }, `new word for a new thing: ‘${parts[0]}’ + ‘${parts[1]}’`, { kind: 'compound', parts }); }
   const sf = affix(L, g, rng, gen), si = key(sf.form);
   return enter(withSuffix(L, base, sf.form), { type: 'derived', base: ipa(base), from: ch.r[0], suffix: si }, `new word for a new thing, built on ‘${ch.r[0]}’ with -${si}`, { kind: 'derived', src: ch.r[0], suffix: si });
 }
@@ -823,13 +837,12 @@ function originLabel(o) {
     case 'compound': return o.parts ? `‘${o.parts[0]}’ + ‘${o.parts[1]}’` : 'compound';
     case 'derived': return o.from ? `‘${o.from}’ + -${o.suffix}` : o.suffix ? `diminutive -${o.suffix}` : 'derived';
     case 'coined': return 'new';
-    case 'other': return 'another word';
     default: return '';
   }
 }
 function snapshot(L, gen, rates) {
   const words = {};
-  const comp = { inherited: 0, derived: 0, shift: 0, compound: 0, loan: 0, coined: 0, other: 0 };
+  const comp = { inherited: 0, derived: 0, shift: 0, compound: 0, loan: 0, coined: 0 };
   for (const e of L.entries.values()) {
     // an unchanged word keeps the same record from one century to the next, which keeps long runs small
     if (!e._rec || e._recForm !== e.form || e._recOrigin !== e.origin) { e._rec = [ipaOf(e.form), e.origin.type, originLabel(e.origin)]; e._recForm = e.form; e._recOrigin = e.origin; }

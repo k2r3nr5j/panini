@@ -147,6 +147,11 @@ for (const m of D.LANGUAGES) {
 }
 console.log(`${loaded} starting languages loaded`);
 setTimeout(() => { // after the link round trip
+// "Surprise me": every language is in exactly one region
+{
+  const ui = require('fs').readFileSync(path.join(__dirname, '../src/ui.html'), 'utf8'), ids = [...ui.match(/const REGIONS = \{([\s\S]*?)\};/)[1].matchAll(/'([^']+)'/g)].flatMap(m => m[1].split(' '));
+  check(new Set(ids).size === ids.length && [...ids].sort().join() === D.LANGUAGES.map(m => m.id).sort().join(), 'surprise: each language in exactly one region');
+}
   console.log(failures ? `${failures} failure(s)` : 'all checks passed');
   process.exit(failures ? 1 : 0);
 }, 200);

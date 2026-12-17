@@ -236,6 +236,7 @@ details.more summary { cursor: pointer; font-weight: 600; }
 .cmp .w { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .cmp .w .ln { width: 38%; font-weight: 600; cursor: pointer; }
 .cmp .w .ln.sel { text-decoration: underline; text-underline-offset: 3px; }
+.cmp .w .ln.rootln { cursor: default; } .cmp .w .ln.rootln .hint { display: block; font-weight: 400; } .cmp .w.sent span.more { width: 30px; flex: none; }
 .cmp .w .ipa { font-size: 1.35rem; }
 .cmp .w .o { font-size: 12px; color: var(--muted); margin-left: auto; }
 .cmphead { display: flex; gap: 10px; align-items: center; margin: 8px 0 6px; flex-wrap: wrap; }
@@ -680,6 +681,23 @@ button.src { font-size: 12px; }
   const RANDOM = { id: 'random', name: 'An invented language', family: 'Imaginary', sub: 'made up on the spot, new every time', emblem: 'invent' };
   const SURPRISE = { id: 'surprise', name: 'Surprise me', family: 'One of the real languages below', sub: 'picked at random', emblem: 'random' };
   const ALIASES = { cmn: 'Chinese Putonghua', pes: 'Iranian', arb: 'Fusha', ell: 'Hellenic', sqi: 'Shqip', nor: 'Norsk', deu: 'Deutsch', spa: 'Castilian Espanol', jpn: 'Nihongo', kor: 'Hangul', hin: 'Hindustani', eus: 'Euskara', cym: 'Cymraeg', gle: 'Gaelic', kal: 'Inuit', sme: 'Saami Lappish', lat: 'Roman', pie: 'PIE Proto Indo European' };
+  // "Surprise me" picks a region, never the same twice running, then a language in it: most of the word lists
+  // are from northern Eurasia, so an even draw over all of them keeps landing there
+  const REGIONS = {
+    north: 'liv krl olo vep smn sjd smj sme sms sma myv mdf mrj mhr udm koi kpv bak chv tat ale ess kal ckt itl enf nio kca mns sel yrk evn gld sah ket niv ykg yux bua',
+    westEurope: 'bre cat dan nld eng fra deu isl gle ita nor por spa swe cym eus lat dlm got cnx xbm cnx-m dum gmh wlm cat-o ang ofs goh sga non osx osp gmh-sv',
+    eastEurope: 'sqi bel bul hrv ces ell lav lit pol ron rus slk slv ukr hun fin ekk grc koine chu ces-o orv-n pol-o pox',
+    nearEast: 'pie hye kmr oss pes xcl hit pal abk ady arb heb ava che dar lbe lez ddo azj tur kat',
+    centralAsia: 'pbu ave kho xco xpr sog xto txb kaz uzn xal khk',
+    southAsia: 'ben hin pli vsn bsk kan mal tam tel',
+    eastAsia: 'mnc ain jpn kor cmn obr och otb txg map pmp poc',
+  };
+  let lastRegion = null;
+  function surprise() {
+    const ks = Object.keys(REGIONS).filter(k => k !== lastRegion); lastRegion = ks[Math.floor(Math.random() * ks.length)];
+    const ids = REGIONS[lastRegion].split(' '), id = ids[Math.floor(Math.random() * ids.length)];
+    return D.LANGUAGES.find(m => m.id === id);
+  }
   const PICK = [RANDOM, SURPRISE, ...D.LANGUAGES.map(m => Object.assign({ alias: ALIASES[m.id] || '' }, m))];
   const fuse = new Fuse(PICK, { keys: [{ name: 'name', weight: 3 }, { name: 'alias', weight: 2 }, { name: 'family', weight: 1 }, { name: 'sub', weight: 1 }, { name: 'id', weight: 1 }], threshold: 0.35, ignoreLocation: true });
   const pk = { items: [], sel: 0 };
@@ -719,7 +737,7 @@ button.src { font-size: 12px; }
   function choose(m) {
     openPicker(false); $('langQ').value = m.name; $('langMsg').textContent = '';
     const use = (spec, origin, name) => { S.family = m.family || null; S.langId = m.id || null; S.words = toWords(spec.text); S.stress = spec.stress || null; S.grammar = spec.grammar || null; S.origin = origin; S.spelled = {}; S.custom = {}; S.name = name; persist(); goSetup(); };
-    if (m.id === 'surprise') { const real = D.LANGUAGES; choose(real[Math.floor(Math.random() * real.length)]); return; }
+    if (m.id === 'surprise') { choose(surprise()); return; }
     if (m.id === 'random') { S.born = Math.random().toString(36).slice(2, 10); use(bornSpec(S.born), 'random', ''); return; }
     $('langMsg').textContent = 'Loading ' + m.name + '…';
     D.loadLanguage(m.id, (err, spec) => {
@@ -1237,7 +1255,7 @@ button.src { font-size: 12px; }
     st.gen = gen; if (best) { st.evo = st.evo === best.id && st.sel === best.id ? 0 : best.id; st.sel = best.id; } renderExplore();
   });
   const Root = () => path(L(st.sel))[0]; // the starting language of the one on view
-  const ORIGIN = { inherited: 'inherited', loan: 'borrowed', derived: 'derived', shift: 'meaning shift', compound: 'compound', coined: 'new word', other: 'another word' };
+  const ORIGIN = { inherited: 'inherited', loan: 'borrowed', derived: 'derived', shift: 'meaning shift', compound: 'compound', coined: 'new word' };
   function renderExplore() {
     const l = lineageAt(L(st.sel), st.gen); st.sel = l.id; syncMoreOne();
     renderTree();
@@ -1330,20 +1348,23 @@ button.src { font-size: 12px; }
     loadNlp().then(nlp => {
       Sent.known = g => !!snapAt(L(st.sel), st.gen).words[g];
       const { clause, unknown } = Sent.parse(st.sentence, nlp, D);
-      // the language you're looking at comes first
+      // the root language first, as it was spoken at the start, then the language you're looking at
       const cols = aliveAt(st.gen).sort((a, b) => (b.id === st.sel) - (a.id === st.sel));
+      let root = L(st.sel); while (root.parent != null && L(root.parent)) root = L(root.parent);
+      if (st.gen > root.born) cols.unshift({ root });
       $('sentMsg').textContent = unknown.length ? `Not in Panini's word list, so left in English: ${unknown.join(', ')}.` : '';
       const lacks = [...new Set(Gram.realize(clause, have, snapAt(L(st.sel), st.gen).grammar || {}).parts.filter(p => p.missing && !unknown.includes(p.missing)).map(p => p.missing))];
       if (lacks.length) $('sentMsg').textContent += ` ${L(st.sel).name} has no word for: ${lacks.join(', ')}.`;
       $('sentOut').innerHTML = cols.map(c => {
-        const sn = snapAt(c, st.gen);
+        const sn = c.root ? snapAt(c.root, c.root.born) : snapAt(c, st.gen);
         if (!sn.grammar) return '';
         const r = Gram.realize(clause, sn.words, sn.grammar);
         const spoken = r.parts.filter(p => p.ipa).map(p => p.ipa).join(' ');
         const open = st.sentOpen === c.id;
-        return `<div class="w sent"><span class="ln${c.id === st.sel ? ' sel' : ''}" data-id="${c.id}">${esc(c.name)}</span><span class="sbody"><span class="ipa">${r.parts.map(p => p.ipa ? esc(p.ipa) : `<span class="muted">${esc(p.missing)}</span>`).join(' ')}</span><span class="gl">${r.parts.map(p => esc(p.gloss)).join(' ')}</span></span>${spoken ? say(spoken) : ''}<button class="iconbtn more" type="button" data-open="${c.id}" aria-expanded="${open}" aria-label="How this sentence changed" title="How it changed"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="${open ? 'M2 6.5L5 3.5L8 6.5' : 'M2 3.5L5 6.5L8 3.5'}" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button></div>${open ? sentHistory(c, clause) : ''}`;
+        const who = c.root ? `<span class="ln rootln">${esc(c.root.name)}<span class="hint">Century ${c.root.born}</span></span>` : `<span class="ln${c.id === st.sel ? ' sel' : ''}" data-id="${c.id}">${esc(c.name)}</span>`;
+        return `<div class="w sent">${who}<span class="sbody"><span class="ipa">${r.parts.map(p => p.ipa ? esc(p.ipa) : `<span class="muted">${esc(p.missing)}</span>`).join(' ')}</span><span class="gl">${r.parts.map(p => esc(p.gloss)).join(' ')}</span></span>${spoken ? say(spoken) : ''}${c.root ? '<span class="more"></span></div>' : `<button class="iconbtn more" type="button" data-open="${c.id}" aria-expanded="${open}" aria-label="How this sentence changed" title="How it changed"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="${open ? 'M2 6.5L5 3.5L8 6.5' : 'M2 3.5L5 6.5L8 3.5'}" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button></div>${open ? sentHistory(c, clause) : ''}`}`;
       }).join('');
-      $('sentOut').querySelectorAll('.ln').forEach(el => el.addEventListener('click', () => { st.sel = +el.dataset.id; renderExplore(); }));
+      $('sentOut').querySelectorAll('.ln[data-id]').forEach(el => el.addEventListener('click', () => { st.sel = +el.dataset.id; renderExplore(); }));
       $('sentOut').querySelectorAll('[data-seqall]').forEach(b => b.addEventListener('click', () => { const ul = $('senth-' + b.dataset.seqall); Player.play(JSON.parse(ul.dataset.ipas), b, i => markHist('#senth-' + b.dataset.seqall + ' li', i), () => markHist('#senth-' + b.dataset.seqall + ' li', -1)); }));
       $('sentOut').querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => { const id = +b.dataset.open; st.sentOpen = st.sentOpen === id ? null : id; renderSentence(); }));
     }).catch(err => { $('sentMsg').textContent = err.message; });
@@ -1369,7 +1390,7 @@ button.src { font-size: 12px; }
     const sources = h => h.sound || !h.origin ? [] : [].concat(h.origin.parts || h.origin.from || []).filter(x => x !== g && L(st.sel).entries.some(y => y.gloss === x));
     const noteOf = (h, i) => sources(h).reduce((t, x) => t.replace(`‘${esc(x)}’`, `<button class="link src" type="button" data-src="${esc(x)}" data-row="${i}">‘${esc(x)}’</button>`), esc(h.note));
     $('wordPanel').innerHTML = `<h3 class="histhead" id="histTop" style="margin-top:0">How ‘${esc(g)}’ got there in ${esc(L(st.sel).name)}${hist.length > 1 ? `<button class="say sm" id="seqPlay" type="button" aria-label="Play every step" title="Play every step">${PLAY}</button>` : ''}</h3>${tr ? `<button class="link src" id="srcBack" type="button">← back to ‘${esc(tr.from.gloss)}’</button>` : ''}
-      <ul class="hist" style="margin-top:8px">${hist.map((h, i) => `<li><span class="w">Century ${h.gen < 0 ? '−' + -h.gen : h.gen}<br>${esc(h.pre || (h.lin != null ? L(h.lin).name : Root().name))}</span><span><span class="ipa" style="font-size:1.15em">${esc(h.ipa)}</span>${say(h.ipa)} <span class="w">${noteOf(h, i)}${h.replaced ? ` (was ${esc(h.replaced)})` : ''}</span></span></li>`).join('') || '<li class="muted">No record of this word here.</li>'}</ul>
+      <ul class="hist" style="margin-top:8px">${hist.map((h, i) => `<li><span class="w">Century ${h.gen < 0 ? '−' + -h.gen : h.gen}<br>${esc(h.pre || (h.lin != null ? L(h.lin).name : Root().name))}</span><span><span class="ipa" style="font-size:1.15em">${esc(h.ipa)}</span>${say(h.ipa)} <span class="w">${noteOf(h, i)}</span></span></li>`).join('') || '<li class="muted">No record of this word here.</li>'}</ul>
       <div class="cmphead" style="margin-top:40px"><select id="glossSel" aria-label="Word">${glosses.map(x => `<option${x === g ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select><span class="muted">${st.pre ? 'across the languages' : 'across the family'} in century ${st.gen}</span>${st.pre ? '' : '<button class="iconbtn" id="toTree" type="button" aria-label="Show this word on the tree" title="Show this word on the tree"><svg viewBox="0 0 16 16" aria-hidden="true" style="width:16px;height:16px"><path d="M3 8h4M7 3.5v9M7 3.5h5M7 12.5h5" fill="none" stroke="currentColor" stroke-width="1.5"/><g fill="currentColor"><circle cx="3" cy="8" r="2"/><circle cx="12.5" cy="3.5" r="2"/><circle cx="12.5" cy="12.5" r="2"/></g></svg></button>'}</div>
       <div class="cmp">${cols.map(c => { const w = snapAt(c, st.gen).words[g]; return `<div class="w"><span class="ln${c.id === st.sel ? ' sel' : ''}" data-id="${c.id}">${esc(c.name)}</span>${w ? `<span class="ipa">${esc(w[0])}</span>${say(w[0])}<span class="o">${w[1] !== 'inherited' ? (w[2] || ORIGIN[w[1]]) : ''}</span>` : '<span class="muted">no word</span>'}</div>`; }).join('')}</div>`;
     $('wordPanel').querySelectorAll('[data-src]').forEach(b => b.addEventListener('click', () => {

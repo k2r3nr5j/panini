@@ -459,7 +459,7 @@ Sisters ÷ unrelated: 0.17 (0–0.37). **Pace is inherited**: an uncorrelated cl
 
 **Family map** (`tools/clics-families.json`). All 151 site languages have a Glottocode, and all 22 site families are in CLICS. 120 of the languages are there themselves; the other 31 (mostly ancient) are tied to their closest relatives in Glottolog's tree. Eight site families (Basque, Kartvelian, Ainu, Yeniseian and Nivkh with one CLICS language each, Abkhaz-Adyge, Chukotko-Kamchatkan and Yukaghir with two) have too few languages for a pattern of their own.
 
-**Links.** *Same*: one word has both meanings (undirected; 8,536 pairs in 2+ families). *Part*: Y's word is X's word plus more (directed; 13,107 in 3+ families). *Compound*: the rest is itself a word (2,999 in 2+). p is the mean of the families' rates, shrunk as if five more families showed nothing. Of the 147 core meanings, 143 have a word they can take over and 145 have some route (DatSemShift as used now: 30); of all 1,032, 757 and 794.
+**Links** *(counts before the chance test of section 20)*. *Same*: one word has both meanings (undirected; 8,536 pairs in 2+ families). *Part*: Y's word is X's word plus more (directed; 13,107 in 3+ families). *Compound*: the rest is itself a word (2,999 in 2+). p is the mean of the families' rates, shrunk as if five more families showed nothing. Of the 147 core meanings, 143 have a word they can take over and 145 have some route (DatSemShift as used now: 30); of all 1,032, 757 and 794.
 
 **Do families differ in their links?** (`tools/clics-family-test.js`) Each branch is predicted from its family's other branches, shrunk toward the other families with weight κ. Best: κ = 8 counting all links, **κ = 16** counting only links whose word isn't recognisably inherited from a sister. A family's own data helps (typically ×1.0–1.6 likelihood per link; Indo-European ×1.36), but a table from the family alone (κ → 1) does worse than the global one. It holds inside a single source too (NorthEuraLex only: Uralic ×1.38, Indo-European ×1.28), so it isn't only dictionaries differing. So: one global table, with each site family's lean on top (κ = 16).
 
@@ -524,7 +524,7 @@ The rates are averages over real words, of which about 10% share a form with ano
 
 English after 50 centuries keeps about 17% of its whole list (6 runs, up to 5 languages).
 
-**Where the new word comes from.** A neighbour's word first, with the meaning's borrowed share in WOLD. Home-made ones use these weights: stretched 33, built on another word with a suffix 28, another existing word outside the list 32, compound 4, invented 2, diminutive 1. They blend IE-CoR's etymologies (705 internal replacements: derivation 26%, shifts 18%, synonyms 10%, compounds 3%, expressive 1%, diminutives 1%, the rest unclassified or without a listed source) with CLICS sister pairs (48 families: 28% shifted, 11% built). The exact split is a judgement. When a drawn way has no source in the language, another existing word is used, so in practice about 45% of all replacements end up there. Word-making suffixes other than the diminutive (three for nouns, two for verbs, two for qualities) live in the lexicon and wear down; their number and shares are *heuristic*.
+**Where the new word comes from** *(the "outside the list" part changed in section 20)*. A neighbour's word first, with the meaning's borrowed share in WOLD. Home-made ones use these weights: stretched 33, built on another word with a suffix 28, another existing word outside the list 32, compound 4, invented 2, diminutive 1. They blend IE-CoR's etymologies (705 internal replacements: derivation 26%, shifts 18%, synonyms 10%, compounds 3%, expressive 1%, diminutives 1%, the rest unclassified or without a listed source) with CLICS sister pairs (48 families: 28% shifted, 11% built). The exact split is a judgement. When a drawn way has no source in the language, another existing word is used, so in practice about 45% of all replacements end up there. Word-making suffixes other than the diminutive (three for nouns, two for verbs, two for qualities) live in the lexicon and wear down; their number and shares are *heuristic*.
 
 **Does the old meaning keep a word that moved?** In 58 families of CLICS, a still has the very same word for the old meaning in 27% of detected shifts (95% 21–34). A pair can't show which language shifted, and shifts in the other language never count as kept, so the true share is about 2 × 0.27 / 1.27 = 43%, assuming both directions are equally common. The engine gives the old meaning a new word at once with probability 0.4, which reproduces 43%.
 
@@ -580,3 +580,39 @@ English after 50 centuries keeps about 17% of its whole list (6 runs, up to 5 la
 - *Ages are debated*, dated families are mostly large ones, and Glottolog's Romance and Germanic counts include creoles.
 - Runs with more than 40 living languages are redrawn for speed, which lowers the counts in long runs.
 - Median languages alive after 20 centuries: 9 (before 3); after 30: 17 (before 8).
+
+## 20. Which links between words are real (`tools/clics-links.js`, `tools/import-clics.js`, `tools/import-routes.js`)
+
+**Why.** "Mouth" could be built on "and". The evidence was German *Mund* (which ends in *und*), Ghari *manana* / *mana* and Yokuts *sama* / *ama*: three families, so it passed. Short words sit inside longer ones by luck, and the only guards were cutoffs chosen by judgement. Separately, about half of home-made replacements were "another word, not on Panini's list", which was a random new word.
+
+**Tests for a link.**
+1. *What is left over must be something.* X's word inside Y's counts only if the rest is a word of that list (2 or more sounds) or an ending or beginning the list uses again and again: for 3 or more words, and at least twice as often as other leftovers of its length. *M-* in *Mund* is neither. List (2025, https://doi.org/10.15475/calcip.2025.1.5) finds compounds by asking that both halves be words.
+2. *More families than chance.* In each list, the chance that two meanings with words of these lengths are linked by accident is the share of such pairs that are linked. Summed over languages and families it gives an expected number of families; the Poisson chance of reaching the number seen must be below 0.001. Languages of a family are treated as independent, which overstates chance a little.
+3. *One credit per word.* If X's word also means X2, the credit is shared in proportion to how often each link is seen elsewhere (8 rounds of EM), so *tear* is eye + water, not eye + beverage.
+
+**Dealing the meanings out again** among words of the same length inside each list gives links that are all false, so it shows how many get through:
+
+| | real, before | shuffled, before | real, now | shuffled, now |
+|---|---|---|---|---|
+| built on (3+ families) | 13,107 | 12,527 | 2,619 | 84–93 |
+| compound (2+) | 2,999 | 8–14 | 1,506 | 6–10 |
+| same word (2+) | 8,536 | 26,598 | 2,806 | 257 |
+| same word (3+) | 4,023 | 7,629 | 2,710 | 132 |
+
+The old "built on" list was hardly larger than a list of pure accidents. Shuffled counts run high for "same word" because shuffling spreads each list's shared forms over all pairs, so they overstate the false ones. About 3% of the new "built on" links are expected to be false.
+
+**Against Urban (2012)**, *Analyzability and semantic associations in referring expressions* (Leiden, https://hdl.handle.net/1887/19940), Appendix E: hand-checked associations for 160 noun meanings in a worldwide sample, used only for checking. Of the sources Panini uses for the 121 meanings on both lists, the share his entry for that meaning mentions: 70% before (780 links), **92% now** (239). For the same sources against other meanings' entries: 17%. Compounds, both halves mentioned: 81% before (109), 73% now (163; links in 2 families are now let in). The price is coverage: built-on and compound links now include 11% of his recurrent meanings, against 20%. Text matching is crude, and his entries also cover shared words.
+
+**Which half is the head.** Languages put the head of a compound last (*tree skin*) or first (*skin tree*). Each language's habit and each compound's head are solved together, from the order seen in each language, starting from six clear compounds (bark, tear, eyelid, nostril, skull, lip). It agrees with WALS 86A (order of possessor and noun) in 162 of 187 possessor-first languages and 53 of 83 possessor-last ones, 80% overall. So a language joins compounds in its possessor order. Before, the halves were in alphabetical order.
+
+**Replacement without random words.** The weight for an existing word outside the list (32) is kept, but that word is now built on one with a linked meaning. Where CLICS has no link, the source is a meaning two links away, one linked in two families, or one to three related words chosen by hand for about 420 meanings (`tools/near-words.txt`, *heuristic*). Over 12 runs of 20 centuries (Latin, Proto-Indo-European, invented), share of replacements:
+
+| | before | now |
+|---|---|---|
+| built on another word | 28% | 63% |
+| stretched | 17% | 17% |
+| borrowed | 18% | 17% |
+| compound | 1% | 2% |
+| invented | 36% | 2% |
+
+Words sharing a form (15 runs): 16.4% before, 14.9% now. Raising the stretched share instead, to fill the gap, pushed it to 25%. The shifted-or-built survey of section 15 gives 72% (73% before).
