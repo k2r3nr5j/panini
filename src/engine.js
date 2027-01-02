@@ -1165,7 +1165,7 @@ const FAMILIES = [...new Set(CATALOG.map(c => c.family))];
 const CLOCKS = ['sound', 'irr', 'borrow'];
 const tieWords = (c, cfg) => { c.lex = cfg.fixedRates ? 0 : cfg.lexTie * (c.sound - (c.pace || 0)); return c; };
 const DEFAULTS = {
-  centuries: 10,
+  centuries: 20,
   lambda: 0.17, mu: 0.03,                           // birth-death: splits (fitted, tools/split-rate.js) and extinctions per lineage per century
   nLanguages: 10, nMode: 'random',                  // languages alive at the end: 'exactly' N (conditioned), 'about' N (expected value), 'atmost' N (cap) or 'random' (any)
   spread: 1,                                        // 'about' mode: 1 = the natural birth-death spread; smaller = tighter around N

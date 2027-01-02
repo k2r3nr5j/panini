@@ -394,7 +394,7 @@ button.src { font-size: 12px; }
     <label id="spreadRow">How much it varies <span class="inl" style="align-items:center"><input type="range" id="spread" min="0.15" max="1" step="0.05" value="1" style="flex:1"><output id="spreadOut" style="min-width:5.5em;font-weight:400">natural</output></span></label>
     <label id="profileRow">Sound changes like <span class="inl"><select id="profile"></select></span></label>
     <label id="eraRow" hidden>Era <span class="inl"><select id="era"></select></span></label>
-    <label id="longRow">How long <span class="inl"><input type="number" id="centuries" min="2" max="80" value="10" style="width:90px"><span class="muted" style="align-self:center;font-weight:400">centuries</span></span></label>
+    <label id="longRow">How long <span class="inl"><input type="number" id="centuries" min="2" max="80" value="20" style="width:90px"><span class="muted" style="align-self:center;font-weight:400">centuries</span></span></label>
     <label id="borrowRow">Borrowed words <span class="inl" style="align-items:center"><input type="range" id="borrowRate" min="0" max="5" step="0.1" value="1" style="flex:1"><output id="borrowOut" style="min-width:5.5em;font-weight:400"></output></span></label>
     <details class="more"><summary>More settings</summary>
       <div class="moregrid">
@@ -6210,7 +6210,7 @@ const FAMILIES = [...new Set(CATALOG.map(c => c.family))];
 const CLOCKS = ['sound', 'irr', 'borrow'];
 const tieWords = (c, cfg) => { c.lex = cfg.fixedRates ? 0 : cfg.lexTie * (c.sound - (c.pace || 0)); return c; };
 const DEFAULTS = {
-  centuries: 10,
+  centuries: 20,
   lambda: 0.17, mu: 0.03,                           // birth-death: splits (fitted, tools/split-rate.js) and extinctions per lineage per century
   nLanguages: 10, nMode: 'random',                  // languages alive at the end: 'exactly' N (conditioned), 'about' N (expected value), 'atmost' N (cap) or 'random' (any)
   spread: 1,                                        // 'about' mode: 1 = the natural birth-death spread; smaller = tighter around N

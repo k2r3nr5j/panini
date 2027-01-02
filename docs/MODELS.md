@@ -8,7 +8,7 @@ Panini is a **forward simulator**: it generates plausible language families from
 
 ## 1. Time and the overall loop
 
-Time runs in steps of **one century**. A run has `C` centuries (default 10, so 1,000 years).
+Time runs in steps of **one century**. A run has `C` centuries (default 20, so 2,000 years).
 
 1. The **family tree** is generated first, with no language attached (section 6).
 2. Each century, every lineage alive in that century goes through these steps in order:
