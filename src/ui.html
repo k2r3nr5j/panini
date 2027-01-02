@@ -1,0 +1,1833 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>try { if (localStorage.getItem("panini.theme") === "dark") document.documentElement.setAttribute("data-theme", "dark"); } catch (e) {}</script>
+<title>Panini</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script>
+// Show load-time errors on the page instead of failing silently
+window.addEventListener("error", function (e) { var b = document.getElementById("errbar"); if (!b) { b = document.createElement("div"); b.id = "errbar"; b.setAttribute("role", "alert"); b.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:99;background:#d8352a;color:#fff;font:14px/1.4 Arial,sans-serif;padding:10px 16px"; (document.body || document.documentElement).appendChild(b); } b.textContent = "Something broke on this page: " + (e.message || "unknown error") + ". Please tell the developer which browser you use."; });
+</script>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800;900&display=swap">
+<!--IPAFONT-->
+<style>
+/* Panini: black and white, type-led. The only color is the rate scale on the tree
+   (blue = slower than average, grey = average, red = faster). One screen at a time. */
+:root {
+  --bg: #ffffff; --ink: #0a0a0a; --muted: #5a5a5a; --faint: #9a9a9a; --line: #e2e2e2; --soft: #f2f2f2;
+  --slow: #2f6fdb; --mid: #a6a6a6; --fast: #d8352a;
+  --f-ui: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --f-ipa: "Gentium Book Plus", "Charis SIL", "Doulos SIL", "Noto Serif", Georgia, serif;
+}
+:root[data-theme="dark"] {
+  --bg: #0b0b0b; --ink: #f3f3f3; --muted: #a6a6a6; --faint: #6c6c6c; --line: #262626; --soft: #161616;
+  --slow: #5b93f0; --mid: #777777; --fast: #f0594d; color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { background: var(--bg); color: var(--ink); }
+body { margin: 0; font: 16px/1.5 var(--f-ui); -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.ipa { font-family: var(--f-ipa); }
+.page { min-height: 100vh; padding-block: 28px 56px; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1180px; margin: 0 auto; }
+.narrow { max-width: 760px; margin: 0 auto; }
+
+/* buttons */
+.btn { border: 2px solid var(--ink); background: transparent; color: var(--ink); padding: 10px 18px; border-radius: 2px; cursor: pointer; font-weight: 600; letter-spacing: 0.01em; }
+.btn:hover { background: var(--soft); }
+.btn.solid { background: var(--ink); color: var(--bg); }
+.btn.solid:hover { opacity: 0.85; background: var(--ink); }
+.btn:disabled { opacity: 0.3; cursor: not-allowed; }
+.btn.small { padding: 5px 10px; font-size: 13px; border-width: 1.5px; }
+.link { background: none; border: 0; padding: 0; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.muted { color: var(--muted); }
+.hint { color: var(--muted); font-size: 13px; margin: 0; }
+.more-ctl { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; flex: 1 1 100%; }
+.more-ctl #share { margin-left: auto; } /* sharing and the pen sit at the end of the row */
+.keep { display: inline-flex; flex-wrap: wrap; max-width: 100%; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
+.keep input[type=number] { width: 56px; padding: 4px 6px; }
+.keep .chk { display: inline-flex; gap: 4px; align-items: center; }
+#moreWho { font-weight: 600; color: var(--ink); }
+.randomized { align-self: center; font-weight: 600; padding: 0 4px; }
+.wfilter { width: 100%; margin: 4px 0 8px; }
+input[type=search], input[type=text], input[type=number], select, textarea { background: var(--bg); border: 1.5px solid var(--line); border-radius: 2px; padding: 8px 10px; min-width: 0; }
+input:focus, select:focus, textarea:focus { border-color: var(--ink); outline: none; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 28px; flex-wrap: wrap; }
+.brand { font-weight: 900; font-size: 20px; letter-spacing: -0.02em; background: none; border: 0; padding: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.logo-sm { height: 1.15em; width: auto; flex: none; }
+#home h1 { display: flex; align-items: center; gap: 0.14em; }
+.logo { height: 0.86em; width: auto; flex: none; transform: translateY(0.04em); }
+
+/* theme switch */
+.homebar { display: flex; justify-content: flex-end; }
+.iconbtn { width: 40px; height: 40px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 50%; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.iconbtn:hover { border-color: var(--ink); }
+.iconbtn svg { width: 18px; height: 18px; }
+/* home */
+#home { display: flex; flex-direction: column; justify-content: center; min-height: calc(100vh - 140px); }
+#home h1 { font-weight: 900; font-size: clamp(4.5rem, 17vw, 12rem); line-height: 0.85; letter-spacing: -0.055em; margin: 0 0 18px; }
+#home .lede { font-size: clamp(1.05rem, 2.2vw, 1.35rem); max-width: 34ch; margin: 0 0 40px; }
+.choices { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.choice { border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); padding: 9px 15px 9px 12px; cursor: pointer; border-radius: 22px; display: flex; align-items: center; gap: 9px; font: inherit; font-size: 15px; font-weight: 600; }
+.choice:hover { border-color: var(--ink); }
+.choice svg { width: 18px; height: 18px; flex: none; }
+.choice .muted { font-weight: 400; }
+/* language picker */
+.picker { margin-top: 4px; max-width: 760px; position: relative; }
+.credit { margin-top: 10px; font-size: 12px; }
+.credit a { color: inherit; }
+.pickhead { display: block; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+.pickbox { position: relative; }
+.pickicon { position: absolute; left: 14px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+#langQ { width: 100%; font-size: 1.1rem; padding: 14px 14px 14px 42px; border: 2px solid var(--ink); }
+.langlist { list-style: none; margin: 0; padding: 4px 0; position: absolute; left: 0; right: 0; top: 100%; z-index: 20; max-height: min(420px, 55vh); overflow-y: auto; background: var(--bg); border: 2px solid var(--ink); border-top: 0; }
+.langlist li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 14px; cursor: pointer; }
+.langlist li[aria-selected="true"] { background: var(--ink); color: var(--bg); }
+.langlist li[aria-selected="true"] .muted { color: var(--bg); opacity: 0.75; }
+.langlist .nm { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.langlist .fam { font-size: 13px; }
+.langlist .cnt { font-size: 12px; font-variant-numeric: tabular-nums; }
+.langlist .sep { display: block; padding: 10px 14px 4px; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); cursor: default; }
+.flag { width: 32px; height: 24px; display: block; object-fit: cover; box-shadow: 0 0 0 1px var(--line); }
+svg.flag { box-shadow: none; }
+
+/* word by word */
+.progress { display: flex; align-items: center; gap: 14px; flex: 1; max-width: 520px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.bar { flex: 1; height: 4px; background: var(--line); position: relative; }
+.bar i { position: absolute; inset: 0 auto 0 0; background: var(--ink); }
+.bar .mark { position: absolute; top: -4px; width: 2px; height: 12px; background: var(--faint); }
+.card { padding-top: 6vh; }
+.field { font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.big { font-weight: 900; font-size: clamp(3.4rem, 12vw, 8.5rem); line-height: 0.95; letter-spacing: -0.045em; margin: 6px 0 34px; overflow-wrap: anywhere; }
+.modes { display: inline-flex; border: 1.5px solid var(--ink); border-radius: 2px; overflow: hidden; }
+.modes button { border: 0; background: var(--bg); padding: 6px 12px; cursor: pointer; font-size: 14px; }
+.modes button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
+.entry { display: flex; flex-direction: column; gap: 12px; }
+.entryrow { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+#wIn { font-size: clamp(1.5rem, 4vw, 2.2rem); padding: 12px 14px; border: 2px solid var(--ink); flex: 1; min-width: 220px; }
+#wIn.ipa { font-family: var(--f-ipa); }
+.heard { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-height: 46px; }
+#wIpa { font-family: var(--f-ipa); font-size: 1.6rem; border: 0; border-bottom: 1.5px solid var(--line); padding: 2px 4px; width: 12em; max-width: 100%; }
+#wIpa:focus { border-bottom-color: var(--ink); }
+.navrow { display: flex; justify-content: space-between; gap: 10px; margin-top: 30px; flex-wrap: wrap; }
+.navrow .r { display: flex; gap: 10px; }
+.say { width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--ink); background: var(--bg); display: inline-grid; place-items: center; cursor: pointer; padding: 0; flex: none; }
+.say svg { width: 12px; height: 12px; }
+.say:hover, .say.playing { background: var(--ink); color: var(--bg); }
+.sentrow { display: flex; gap: 8px; } .sentrow input { flex: 1; font-size: 1.05rem; }
+.presetrow { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 4px; font-size: 13px; }
+.cmp .w.sent { align-items: flex-start; }
+.cmp .w.sent .sbody { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.cmp .w.sent .ipa { font-size: 1.15rem; }
+.iconbtn.more { width: 30px; height: 30px; flex: none; } .iconbtn.more svg { width: 11px; height: 11px; }
+#wordPanel h3.histhead { margin-top: 48px; } /* .explore h3 would otherwise zero it */
+.exbtn { font-size: 12px; } .exline { display: flex; align-items: flex-start; gap: 8px; margin: 4px 0; } .exline > .hint { width: 64px; flex: none; padding-top: 3px; } .exline .sbody { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; } .exline .gl { font-size: 11px; color: var(--muted); }
+.exbox .hint { margin: 4px 0; } .also { margin: 6px 0 10px; }
+.hist.senth { margin: 0 0 10px; padding-left: 0; }
+.senthbar { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; }
+.cmp .w.sent .gl { font-size: 11px; color: var(--muted); letter-spacing: 0.02em; }
+#wordPanel { margin-top: 0; }
+.gtab { border-collapse: collapse; width: 100%; font-size: 14px; }
+.gtab th, .gtab td { text-align: left; padding: 5px 8px 5px 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.gtab th { font-weight: 600; width: 40%; }
+.histhead { font-size: 1.25rem; margin-top: 48px; display: flex; align-items: center; gap: 12px; }
+.hist li.now { background: var(--soft); }
+.say.sm { width: 24px; height: 24px; border-width: 1.5px; vertical-align: -6px; margin-left: 6px; }
+.say.sm svg { width: 8px; height: 8px; }
+.warn { color: var(--fast); font-size: 13px; margin: 0; min-height: 1.3em; }
+.kb { border-top: 1.5px solid var(--line); padding-top: 12px; margin-top: 6px; }
+.kbgroup { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; align-items: center; }
+.kbgroup span { width: 100%; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.key { font-family: var(--f-ipa); font-size: 18px; min-width: 36px; height: 34px; border: 1.5px solid var(--line); background: var(--bg); border-radius: 2px; cursor: pointer; padding: 0 6px; }
+.key:hover { border-color: var(--ink); }
+.key.pl { background: var(--ink); color: var(--bg); }
+
+.own { margin-top: 26px; border-top: 1.5px solid var(--line); padding-top: 14px; }
+.own .hint { margin: 8px 0; }
+.ownrow { display: grid; grid-template-columns: 1.2fr 1fr auto; gap: 10px; align-items: end; }
+@media (max-width: 640px) { .ownrow { grid-template-columns: 1fr 1fr; } }
+.wl { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.wl input, .wl select { width: 100%; }
+.ownitem { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.ownitem .x { margin-left: auto; }
+/* list */
+textarea#lText { width: 100%; min-height: 320px; font-family: var(--f-ipa); font-size: 17px; line-height: 1.5; }
+.row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.preview { max-height: 360px; overflow: auto; border-top: 1.5px solid var(--line); margin-top: 12px; }
+table { border-collapse: collapse; width: 100%; }
+th { text-align: left; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 8px 10px; border-bottom: 1.5px solid var(--ink); position: sticky; top: 0; background: var(--bg); white-space: nowrap; }
+td { padding: 6px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+
+/* setup */
+.setup h2 { font-weight: 900; font-size: clamp(2.2rem, 6vw, 3.6rem); letter-spacing: -0.035em; line-height: 1; margin: 0 0 28px; }
+.form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; max-width: 560px; }
+.form select { min-width: 0; max-width: 100%; }
+.form label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+.inl { display: flex; gap: 8px; }
+details.more { border-top: 1.5px solid var(--line); padding-top: 12px; }
+details.more summary { cursor: pointer; font-weight: 600; }
+.moregrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px 24px; margin-top: 14px; }
+.moregrid label { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 10px; align-items: center; font-weight: 400; font-size: 14px; }
+.moregrid label.chk { grid-template-columns: auto 1fr; }
+.moregrid label:has(output) { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.moregrid input[type=range] { min-width: 0; }
+.moregrid h4 { grid-column: 1 / -1; margin: 10px 0 0; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+
+/* tree */
+.treehead { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px 24px; flex-wrap: wrap; margin-bottom: 14px; }
+.treehead h2 { font-weight: 900; font-size: clamp(1.8rem, 5vw, 3rem); letter-spacing: -0.035em; line-height: 1; margin: 0; }
+.counter { font-variant-numeric: tabular-nums; font-size: 14px; color: var(--muted); margin-top: 6px; }
+.legend { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+.ramp { width: 140px; height: 8px; background: linear-gradient(90deg, var(--slow), var(--mid), var(--fast)); }
+.treescroll { overflow-x: auto; overflow-y: hidden; border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--line); }
+.treebox { position: relative; flex: 1 1 0; min-width: 560px; }
+#treeCanvas { display: block; width: 100%; }
+#treeCanvas.clickable { cursor: crosshair; }
+.lbl { position: absolute; font-size: 13px; line-height: 1; white-space: nowrap; padding: 2px 3px; border-radius: 2px; transform: translateY(-50%); }
+.lbl.tip { font-weight: 600; }
+.lbl.inner { font-size: 11.5px; font-style: italic; color: var(--muted); transform: translate(-50%, -135%); }
+.lbl.dead { color: var(--faint); font-weight: 400; }
+/* a change picked in a list: a dot on the branch where it happened, with its description on hover */
+.spot { position: absolute; left: 0; top: 0; width: 17px; height: 17px; margin: -8.5px 0 0 -8.5px; padding: 0; border: 0; background: none; cursor: pointer; }
+.spot::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: var(--bg); box-shadow: 0 0 0 1.5px var(--ink); }
+.law[data-mark] { cursor: pointer; } .law[data-mark]:hover .nm, .law[aria-pressed=true] .nm { text-decoration: underline; text-underline-offset: 3px; }
+.spot span { position: absolute; bottom: 18px; left: 8.5px; font-size: 11.5px; line-height: 1.2; white-space: nowrap; padding: 1px 4px; background: var(--bg); color: var(--ink); display: none; pointer-events: none; }
+.spot:hover, .spot:focus-visible { z-index: 3; }
+.spot:hover span, .spot:focus-visible span { display: block; }
+.lbl.sel { background: var(--ink); color: var(--bg); }
+.lbl.live { animation: lblIn 0.5s ease-out both; }
+@keyframes lblIn { from { opacity: 0; } to { opacity: 1; } }
+.lbl[contenteditable=true] { outline: 1px dashed var(--faint); cursor: text; }
+.iconbtn.go { width: 44px; height: 44px; margin-left: auto; background: var(--ink); color: var(--bg); border-color: var(--ink); } .iconbtn.go svg { width: 14px; height: 14px; }
+.iconbtn.pen { width: 32px; height: 32px; } .iconbtn.pen svg { width: 15px; height: 15px; }
+.iconbtn.pen[aria-pressed=true] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.lbl[contenteditable=true]:focus { outline: 2px solid var(--ink); background: var(--bg); color: var(--ink); }
+/* prehistory: folded into a "…" at the root; open, it runs into the root's line from the left */
+.treescroll { display: flex; }
+.treescroll.preopen .treebox { min-width: 360px; }
+#histTop { scroll-margin-top: 20px; }
+.pre { flex: 0 0 44%; min-width: 280px; }
+.pre svg { display: block; width: 100%; }
+.pre path { fill: none; stroke: var(--faint); stroke-width: 1.5; }
+.pre path.on { stroke: var(--muted); stroke-width: 3; }
+.pre text { font-size: 12px; fill: var(--muted); }
+.pre .era { stroke: var(--line); stroke-width: 1; }
+.pre path.sel { stroke: var(--ink); stroke-width: 5; }
+.pre .cur { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 4 4; }
+.pre .tip.sel text { font-weight: 700; }
+.pre svg { cursor: crosshair; }
+.pre .tip { cursor: pointer; }
+.pre .tip text { fill: var(--ink); }
+.pre .tip:hover text, .pre .tip:focus-visible text { text-decoration: underline; }
+.prebtn { position: absolute; left: 3px; width: 28px; height: 22px; transform: translateY(-50%); padding: 0; border: 1.5px solid var(--line); border-radius: 11px; background: var(--bg); color: var(--ink); font: inherit; font-weight: 700; line-height: 1; cursor: pointer; }
+.prebtn:hover, .prebtn[aria-expanded=true] { border-color: var(--ink); }
+.prebtn span { position: relative; top: -3px; }
+.treectl { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+
+/* explore */
+.explore { display: flex; flex-direction: column; gap: 40px; margin-top: 34px; max-width: 980px; }
+@media (max-width: 900px) { .explore { grid-template-columns: minmax(0, 1fr); } }
+.explore h3 { font-weight: 900; font-size: 1.9rem; letter-spacing: -0.03em; margin: 0; line-height: 1.05; }
+.meta { color: var(--muted); font-size: 14px; margin: 6px 0 14px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.tabs { display: flex; gap: 18px; border-bottom: 1.5px solid var(--line); margin-bottom: 12px; }
+.tabs button { border: 0; background: none; padding: 8px 0; cursor: pointer; color: var(--muted); border-bottom: 2.5px solid transparent; margin-bottom: -1.5px; font-weight: 600; }
+.tabs button[aria-selected=true] { color: var(--ink); border-bottom-color: var(--ink); }
+.scroll { max-height: 520px; overflow: auto; }
+.law { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.law .t { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.law .when { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 82px; }
+.law .nm { font-weight: 700; }
+.law .where { font-size: 12px; color: var(--faint); }
+.law .nt { font-family: var(--f-ipa); font-size: 17px; margin: 4px 0 2px; overflow-wrap: anywhere; }
+.law .ex { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 0 14px; }
+.cmp { display: flex; flex-direction: column; }
+.cmp .w { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.cmp .w .ln { width: 38%; font-weight: 600; cursor: pointer; }
+.cmp .w .ln.sel { text-decoration: underline; text-underline-offset: 3px; }
+.cmp .w .ln.rootln { cursor: default; } .cmp .w .ln.rootln .hint { display: block; font-weight: 400; } .cmp .w.sent span.more { width: 30px; flex: none; }
+.cmp .w .ipa { font-size: 1.35rem; }
+.cmp .w .o { font-size: 12px; color: var(--muted); margin-left: auto; }
+.cmphead { display: flex; gap: 10px; align-items: center; margin: 8px 0 6px; flex-wrap: wrap; }
+.cmphead select { font-size: 1.1rem; font-weight: 700; }
+.hist { list-style: none; margin: 0; padding: 0; }
+.hist li { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.hist .w { color: var(--muted); font-size: 12px; }
+.starts { display: grid; grid-template-columns: fit-content(45%) minmax(70px, 1fr) 72px 24px; gap: 6px 10px; align-items: center; } .starts[hidden] { display: none; } .starts .pickl { justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 1.5px solid var(--line); border-radius: 18px; background: none; color: var(--ink); padding: 5px 13px; font: inherit; font-weight: 600; cursor: pointer; } .starts .pickl:hover { border-color: var(--ink); } .starts .pickl[aria-pressed=true] { background: var(--ink); color: var(--bg); border-color: var(--ink); } .starts output { font-size: 13px; color: var(--muted); }
+.starts input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; min-width: 0; height: 22px; margin: 0; cursor: pointer; background: linear-gradient(to right, var(--line) var(--at), var(--ink) var(--at)) center / calc(100% - 14px) 4px no-repeat; } .starts input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--ink); border: 0; } .starts input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--ink); border: 0; } .starts input[type=range]::-moz-range-track { background: none; }
+.langset.several { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; } .langset.several { border-left: 3px solid var(--ink); padding-left: 16px; }
+.starts .drop, .xbtn { border: 0; background: none; color: var(--muted); cursor: pointer; font: inherit; font-size: 18px; line-height: 1; width: 24px; height: 24px; padding: 0; } .starts .drop:hover, .xbtn:hover { color: var(--ink); }
+.say.tree { border-color: var(--line); } .say.tree svg { width: 13px; height: 13px; } .say.tree:hover, .say.tree.playing { border-color: var(--ink); } .histhead .say.sm { margin-left: 0; } .histhead { gap: 8px; }
+.say.wide { width: 44px; height: 44px; } .say.wide svg { width: 18px; height: 18px; }
+.sentrow { align-items: center; } #sentPanel .histhead { margin-bottom: 10px; } .sentrow .xbtn { margin: 0; font-size: 24px; width: 32px; height: 32px; }
+button.pw { border: 0; background: none; padding: 0; color: inherit; font: inherit; cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; } button.pw:hover { text-decoration-thickness: 2.5px; }
+.cmp .hist .w { display: block; padding: 0; border: 0; }
+#matrixBox { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; } .later { border-top: 1px solid var(--line); padding-top: 10px; } .laterhead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; } .laterhead input { width: 74px; } .bmx { border-collapse: collapse; width: auto; font-size: 13px; } .bmx th { text-align: left; padding: 3px 8px 3px 0; font-weight: 600; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bmx td { padding: 3px 6px 3px 0; } .bmx input { width: 74px; } .mscroll { overflow-x: auto; }
+.treebox { resize: none; } .grip { position: absolute; right: 0; bottom: 0; width: 22px; height: 22px; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 52%, var(--faint) 52% 58%, transparent 58% 68%, var(--faint) 68% 74%, transparent 74% 84%, var(--faint) 84% 90%, transparent 90%); z-index: 6; border: 0; padding: 0; } .grip:hover { filter: brightness(0.6); }
+.lbl.sel2 { outline: 1.5px solid var(--ink); } .foldbtn svg { width: 10px; height: 10px; } .wtools .iconbtn { width: 34px; height: 34px; flex: none; margin-left: auto; } .more-rows { margin: 12px 0 4px; }
+.pw[data-tip] { position: relative; } .pw[data-tip]:hover::after, .pw[data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); background: var(--ink); color: var(--bg); font: 500 12px/1.35 Archivo, Arial, sans-serif; padding: 5px 9px; border-radius: 3px; white-space: pre; width: max-content; z-index: 30; pointer-events: none; text-decoration: none; }
+.lbl:not(.said):not(.inner) { display: inline-flex; align-items: center; } .lbl .say.sm { vertical-align: 0; } .lbl.sel .say.sm { color: var(--ink); border-color: var(--bg); }
+.senthbar button.tog { border: 0; background: none; padding: 4px 0; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; } .senthbar .tog svg { width: 10px; height: 10px; }
+.wtools { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; } .wtools .wfilter { margin: 0; flex: 1; } .wtools .btn[aria-pressed=true] { background: var(--ink); color: var(--bg); }
+.dl { position: relative; } .dl summary { list-style: none; cursor: pointer; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; } .dl summary::-webkit-details-marker { display: none; }
+.dlmenu { position: absolute; left: 0; top: 100%; z-index: 15; margin-top: 6px; background: var(--bg); border: 1.5px solid var(--ink); min-width: 220px; padding: 4px 0; } .dlmenu button { display: block; width: 100%; text-align: left; border: 0; background: none; color: var(--ink); font: inherit; font-size: 14px; padding: 7px 14px; cursor: pointer; } .dlmenu button:hover, .dlmenu button:focus-visible { background: var(--ink); color: var(--bg); } .dlmenu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+.lbl.said { white-space: normal; line-height: 1.15; overflow: hidden; font-weight: 400; font-size: 12px; } .lbl.said b { font-weight: 600; } .lbl.said .ipa { display: block; margin: 0; font-size: 14px; }
+.lbl .ipa.chg { font-weight: 700; background: var(--ink); color: var(--bg); text-shadow: none; padding: 0 3px; border-radius: 2px; }
+#treeHide { margin-left: auto; } #treeHide[hidden] { display: none; }
+@media (max-width: 900px) { .legend { width: 100%; } }
+button.src { font-size: 12px; }
+.lbl .ipa { font-size: 15px; font-weight: 400; margin-left: 8px; }
+.lbl .say.sm { width: 18px; height: 18px; vertical-align: -4px; margin-left: 5px; }
+.lbl .say.sm svg { width: 6px; height: 6px; }
+.lbl.node { transform: translateY(-100%); background: none; padding: 0; white-space: nowrap; }
+.lbl.node .ipa { margin-left: 0; text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 3px var(--bg); }
+.ctable td, .ctable th { text-align: center; padding: 4px 6px; position: static; }
+.ctable th.rh { text-align: left; }
+.ctable td { font-family: var(--f-ipa); font-size: 18px; }
+.ctable span.new { font-weight: 700; text-decoration: underline; }
+.ctable span { margin: 0 3px; }
+.foot { margin-top: 48px; font-size: 13px; color: var(--muted); max-width: 90ch; }
+.foot a { color: var(--ink); }
+#status { font-size: 13px; color: var(--muted); min-height: 1.3em; margin-top: 10px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<div class="page">
+
+<!-- HOME -->
+<section id="v-home" class="wrap">
+  <div class="homebar"><button class="iconbtn" id="themeIcon" type="button"></button></div>
+  <div id="home">
+    <h1><svg class="logo" viewBox="0 18 152 102" aria-hidden="true" focusable="false"><polygon points="18,116 40,110 122,22 100,28" fill="currentColor"/><g fill="currentColor" stroke="var(--bg)" stroke-width="3" paint-order="stroke" stroke-linejoin="round"><polygon points="4,62 140,38 140,46 4,70"/><polygon points="4,62 140,38 149,21 13,45"/></g><g fill="none" stroke="var(--bg)" stroke-width="2.6" stroke-linejoin="round"><polyline points="12.3,57.9 33.6,44.0 42.9,52.5 64.2,38.6 73.5,47.1 94.8,33.2 104.1,41.7 125.4,27.8 134.7,36.3"/><polyline points="18.3,46.7 27.6,55.2 48.9,41.3 58.2,49.8 79.5,35.9 88.8,44.4 110.1,30.5 119.4,39.0 140.7,25.1"/></g><polygon points="112,116 134,110 60,22 38,28" fill="currentColor" stroke="var(--bg)" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round"/></svg>Panini</h1>
+    <p class="lede">Invent the words of a language. Watch it split into a family over thousands of years.</p>
+    <div class="picker" id="picker">
+      <label class="pickhead" for="langQ" id="pickHead">Start from a language and see where it goes</label>
+      <div class="pickbox">
+        <svg class="pickicon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input type="text" id="langQ" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="langList" autocomplete="off" spellcheck="false" placeholder="English, Japanese, Gothic, Old Chinese…">
+        <ul class="langlist" id="langList" role="listbox" aria-label="Starting languages" hidden></ul>
+      </div>
+      <div class="choices">
+        <button class="choice" id="goWords" type="button" title="We show you a meaning, you say how it sounds in your language"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z M13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Word by word</span><span class="muted" id="goWordsSub"></span></button>
+        <button class="choice" id="goList" type="button" title="Enter all your words at once"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v3H8zM6 5.5H5V21h14V5.5h-1M8.5 11.5h7M8.5 15.5h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Paste a list</span></button>
+        <button class="choice" id="addBack" type="button" hidden>Cancel</button>
+      </div>
+      <p class="hint" id="langMsg"></p>
+      <p class="hint credit">Word lists from <a href="https://northeuralex.org" target="_blank" rel="noopener">NorthEuraLex</a>, <a href="https://iecor.clld.org" target="_blank" rel="noopener">IE-CoR</a>, Sagart et al. (2019), the <a href="https://acd.clld.org" target="_blank" rel="noopener">Austronesian Comparative Dictionary</a> and <a href="https://clics.clld.org" target="_blank" rel="noopener">CLICS</a> (CC BY 4.0), and <a href="https://en.wiktionary.org" target="_blank" rel="noopener">Wiktionary</a> (CC BY-SA 4.0). PIE is partly hand-made.</p>
+    </div>
+  </div>
+</section>
+
+<!-- WORD BY WORD -->
+<section id="v-words" class="narrow" hidden>
+  <div class="topbar">
+    <button class="brand" data-go="home" type="button"><svg class="logo-sm" viewBox="0 14 160 108" aria-hidden="true" focusable="false"><polygon points="16,118 42,112 124,20 98,28" fill="currentColor"/><polygon points="2,62 142,34 150,20 10,46 2,62 2,72 142,44 142,34" fill="currentColor" stroke="var(--bg)" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/><polygon points="110,118 136,112 62,20 36,28" fill="currentColor" stroke="var(--bg)" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/></svg>Panini</button>
+    <div class="progress"><span id="wCount">0 of 100</span><div class="bar"><i id="wBar"></i><span class="mark" id="wMark"></span></div></div>
+    <span style="display:flex;gap:14px;align-items:center"><button class="link" data-go="setup" type="button">Settings</button><button class="btn solid small" id="wGrow" type="button" disabled>Grow my family</button></span>
+  </div>
+  <div class="card">
+    <div class="field" id="wField"></div>
+    <div class="big" id="wWord"></div>
+    <div class="entry">
+      <div class="entryrow">
+        <div class="modes" role="group" aria-label="How you enter the sound"><button type="button" id="mSpell" aria-pressed="true">Spell it</button><button type="button" id="mIpa" aria-pressed="false">IPA</button></div>
+        <label class="hint" id="spLangWrap">spelled as in <select id="spLang" aria-label="Spelling rules"></select></label>
+      </div>
+      <div class="entryrow">
+        <input type="text" id="wIn" autocomplete="off" spellcheck="false" aria-label="How the word sounds">
+        <button class="say" id="wSay" type="button" aria-label="Hear it" title="Hear it"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1.2v7.6L8.6 5z" fill="currentColor"/></svg></button>
+      </div>
+      <div class="heard" id="wHeard" hidden><span class="hint">Sounds like</span><input type="text" id="wIpa" spellcheck="false" aria-label="IPA, editable"><span class="hint">Edit the IPA if it's not quite right.</span></div>
+      <p class="warn" id="wMsg"></p>
+      <p class="hint" id="wHelp"></p>
+      <div class="kb" id="kb" hidden></div>
+    </div>
+    <div class="own">
+      <button class="link" id="ownToggle" type="button">+ Add a word of your own</button>
+      <div id="ownBox" hidden>
+        
+        <div class="ownrow">
+          <label class="wl">Meaning <input type="text" id="ownG" placeholder="sky-whale"></label>
+          <label class="wl">Kind of word <select id="ownF"></select></label>
+          <button class="btn solid small" id="ownAdd" type="button">Add</button>
+        </div>
+        <p class="warn" id="ownMsg"></p>
+      </div>
+    </div>
+    <div class="navrow">
+      <button class="btn small" id="wBack" type="button">← Back</button>
+      <div class="r"><button class="btn small" id="wSkip" type="button">Skip</button><button class="btn solid small" id="wNext" type="button">Next →</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- LIST -->
+<section id="v-list" class="narrow" hidden>
+  <div class="topbar"><button class="link" data-go="setup" type="button" style="order:2">Settings</button><button class="brand" data-go="home" type="button"><svg class="logo-sm" viewBox="0 14 160 108" aria-hidden="true" focusable="false"><polygon points="16,118 42,112 124,20 98,28" fill="currentColor"/><polygon points="2,62 142,34 150,20 10,46 2,62 2,72 142,44 142,34" fill="currentColor" stroke="var(--bg)" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/><polygon points="110,118 136,112 62,20 36,28" fill="currentColor" stroke="var(--bg)" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/></svg>Panini</button></div>
+  <div class="setup"><h2>Paste your words</h2></div>
+  <p class="hint" style="margin-bottom:12px">One per line, as <i>meaning = word</i>. For example: water = ahgwa.</p>
+  <textarea id="lText" spellcheck="false" aria-label="Your words"></textarea>
+  <div class="row" style="margin-top:12px">
+    <div class="modes" role="group" aria-label="Words are"><button type="button" id="lSpell" aria-pressed="true">Spelled</button><button type="button" id="lIpa" aria-pressed="false">In IPA</button></div>
+    <label class="hint" id="lLangWrap">spelled as in <select id="lLang" aria-label="Spelling rules"></select></label>
+    <button class="btn small" id="lCheck" type="button">Check</button>
+    <button class="iconbtn go" id="lUse" type="button" aria-label="Use these words" title="Use these words"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1.2v7.6L8.6 5z" fill="currentColor"/></svg></button>
+  </div>
+  <p class="warn" id="lMsg"></p>
+  <div class="preview" id="lPreview"></div>
+</section>
+
+<!-- SETUP -->
+<section id="v-setup" class="narrow setup" hidden>
+  <div class="topbar"><button class="brand" data-go="home" type="button"><svg class="logo-sm" viewBox="0 14 160 108" aria-hidden="true" focusable="false"><polygon points="16,118 42,112 124,20 98,28" fill="currentColor"/><polygon points="2,62 142,34 150,20 10,46 2,62 2,72 142,44 142,34" fill="currentColor" stroke="var(--bg)" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/><polygon points="110,118 136,112 62,20 36,28" fill="currentColor" stroke="var(--bg)" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/></svg>Panini</button><span style="display:flex;gap:16px"><button class="link" id="sBackWords" type="button">← back to the words</button><button class="link" id="sBackTree" type="button" hidden>back to your family →</button></span></div>
+  <h2>Grow a family</h2>
+  <div class="form">
+    <div class="starts" id="starts" hidden></div>
+    <div class="langset" id="langSet">
+      <label><span id="sNameLbl">Name of your language</span> <input type="text" id="sName" value="My language"></label>
+    </div>
+    <div><button class="btn small" id="addLang" type="button">+ Add another language</button></div>
+    <label>Languages at the end <span class="inl"><select id="nMode"><option value="exactly" selected>Exactly</option><option value="about">About</option><option value="atmost">At most</option></select><span class="randomized" id="nRandLbl" hidden>Any number</span><input type="number" id="nLanguages" min="1" max="40" value="10" style="width:90px"><button class="btn small" id="nRandom" type="button" aria-pressed="false" title="Let the family grow to any size">Randomize</button></span>
+      <span class="hint" style="font-weight:400" id="nHint"></span></label>
+    <label id="spreadRow">How much it varies <span class="inl" style="align-items:center"><input type="range" id="spread" min="0.15" max="1" step="0.05" value="1" style="flex:1"><output id="spreadOut" style="min-width:5.5em;font-weight:400">natural</output></span></label>
+    <label id="profileRow">Sound changes like <span class="inl"><select id="profile"></select></span></label>
+    <label id="eraRow" hidden>Era <span class="inl"><select id="era"></select></span></label>
+    <label id="longRow">How long <span class="inl"><input type="number" id="centuries" min="2" max="80" value="10" style="width:90px"><span class="muted" style="align-self:center;font-weight:400">centuries</span></span></label>
+    <label id="borrowRow">Borrowed words <span class="inl" style="align-items:center"><input type="range" id="borrowRate" min="0" max="5" step="0.1" value="1" style="flex:1"><output id="borrowOut" style="min-width:5.5em;font-weight:400"></output></span></label>
+    <details class="more"><summary>More settings</summary>
+      <div class="moregrid">
+        <h4 class="preset" hidden>Prehistory</h4>
+        <label class="preset" hidden>Centuries <input type="number" id="preC" min="12" max="60" value="25"></label>
+        <h4>Splitting</h4>
+        <label>Splits per language per century λ <input type="number" id="lambda" min="0" max="1" step="0.01" value="0.17"></label>
+        <label>Extinctions per century μ <input type="number" id="mu" min="0" max="1" step="0.01" value="0.03"></label>
+        <label>Chance of a burst after a split <input type="number" id="burstProb" min="0" max="1" step="0.01" value="0.19"></label>
+        <h4>Rates</h4>
+        <label id="soundRateRow" hidden>Sound changes per century <input type="number" id="soundRate" min="0" max="8" step="0.1" value="1.5"></label>
+        <label>Word replacement (1 = like real languages) <input type="number" id="lexRate" min="0" max="5" step="0.1" value="1"></label>
+        <label>Words that escape a change <input type="number" id="irregularity" min="0" max="0.3" step="0.01" value="0.03"></label>
+        <label>Rate drift σ <input type="number" id="sigma" min="0" max="1" step="0.001" value="0.094"></label>
+        <label>How closely runs follow the sound profile <span class="inl" style="align-items:center"><input type="range" id="strict" min="1" max="3.5" step="0.1" value="2.5" style="flex:1"><output id="strictOut" style="min-width:5.5em;font-weight:400"></output></span></label>
+        <label class="chk"><input type="checkbox" id="fixedRates"> Fixed rates (no drift)</label>
+        <h4 id="matrixHead">Borrowing between languages and over time</h4>
+        <div id="matrixBox"></div>
+        <h4>Contact</h4>
+        <label class="chk"><input type="checkbox" id="contactOn"> An outside language lends words</label>
+        <label>Which <select id="donorPreset"></select></label>
+        <label>From century <input type="number" id="cFrom" min="1" value="8"></label>
+        <label>To century <input type="number" id="cTo" min="1" value="14"></label>
+        <label>Intensity <input type="number" id="cInt" min="0.05" max="1" step="0.05" value="0.6"></label>
+        <label>Kind <select id="cKind"><option value="borrowing">Borrowing</option><option value="shift">Language shift</option></select></label>
+        <h4>Reproducibility</h4>
+        <label>Seed (blank = random) <input type="text" id="seed" placeholder="random"></label>
+      </div>
+      <p class="hint" style="margin-top:10px">How each setting works: <a href="https://github.com/k2r3nr5j/panini/blob/main/docs/MODELS.md" target="_blank" rel="noopener">the models</a>.</p>
+    </details>
+    <div><button class="btn solid" id="sGrow" type="button">Grow</button></div>
+    <p class="warn" id="sMsg"></p>
+  </div>
+</section>
+
+<!-- OPEN: a shared link regrowing its family -->
+<section id="v-open" class="narrow" hidden>
+  <div class="topbar"><button class="brand" data-go="home" type="button">Panini</button></div>
+  <p id="openMsg" role="status"></p>
+</section>
+
+<!-- TREE: grow, name, explore -->
+<section id="v-tree" class="wrap" hidden>
+  <div class="topbar"><button class="brand" data-go="home" type="button"><svg class="logo-sm" viewBox="0 14 160 108" aria-hidden="true" focusable="false"><polygon points="16,118 42,112 124,20 98,28" fill="currentColor"/><polygon points="2,62 142,34 150,20 10,46 2,62 2,72 142,44 142,34" fill="currentColor" stroke="var(--bg)" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/><polygon points="110,118 136,112 62,20 36,28" fill="currentColor" stroke="var(--bg)" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/></svg>Panini</button><button class="link" data-go="setup" type="button">← settings</button></div>
+  <div class="treehead">
+    <div><h2 id="tTitle"></h2><div class="counter" id="tCounter"></div></div>
+    <div class="legend"><span>slower</span><span class="ramp"></span><span>faster</span><span style="margin-left:10px">✕ died out</span><button class="btn small" id="treeHide" type="button" hidden></button></div>
+  </div>
+  <div class="treescroll" id="treeScroll"><div class="pre" id="preBox" hidden></div><div class="treebox" id="treeBox"><canvas id="treeCanvas"></canvas><div id="labels"></div><div id="spots"></div><button class="prebtn" id="preBtn" type="button" aria-label="Prehistory" title="Prehistory" aria-expanded="false" hidden><span>…</span></button><button class="grip" id="grip" type="button" tabindex="-1" aria-label="Drag to resize the tree" title="Drag to resize"></button></div></div>
+  <div class="treectl" id="tCtl"></div>
+  <div id="status"></div>
+  <div class="explore" id="explore" hidden>
+    <div id="langHead"></div>
+    <div id="sentPanel"></div>
+    <div id="langPanel"></div>
+    <div id="wordPanel"></div>
+  </div>
+  <p class="foot">Every century each language draws regular sound changes measured from real language histories, applied to every word at once. Words get replaced, languages split and die out as a birth–death process, and each branch's rates drift as a relaxed clock. Details: <a href="https://github.com/k2r3nr5j/panini/blob/main/docs/MODELS.md" target="_blank" rel="noopener">the models</a> and <a href="https://github.com/k2r3nr5j/panini/blob/main/docs/ATTRIBUTION.md" target="_blank" rel="noopener">what Panini borrows from others</a>. Pronunciation by eSpeak NG.</p>
+</section>
+
+</div>
+
+<!--SCRIPTS-->
+<!-- the measured change table (about 700 KB) loads on its own, like the word lists, so the page opens fast -->
+<script async src="src/changetable.js" onload="window.PaniniTableLoaded && window.PaniniTableLoaded()"></script>
+<!-- and the measured grammar table (about 370 KB) -->
+<script async src="src/grammartable.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const D = window.PaniniData, Sim = window.Panini, P = window.PaniniPhon, Sp = window.PaniniSpeech, Gram = window.PaniniGrammar, Sent = window.PaniniSentence, Share = window.PaniniShare;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const PLAY = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1.2v7.6L8.6 5z" fill="currentColor"/></svg>';
+  const say = s => `<button class="say sm" type="button" data-ipa="${esc(s)}" aria-label="Play ${esc(s)}" title="Hear it">${PLAY}</button>`;
+  // One player for the whole page: only one sound at a time, and the button that is playing
+  // turns into a pause button. Pressing it stops; pressing any other play button switches.
+  const PAUSE = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2.2 1.5h2v7h-2zM5.8 1.5h2v7h-2z" fill="currentColor"/></svg>';
+  const TREE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h4M7 3.5v9M7 3.5h5M7 12.5h5" fill="none" stroke="currentColor" stroke-width="1.5"/><g fill="currentColor"><circle cx="3" cy="8" r="2"/><circle cx="12.5" cy="3.5" r="2"/><circle cx="12.5" cy="12.5" r="2"/></g></svg>';
+  const Player = {
+    token: 0, node: null, btn: null, html: null, onStop: null,
+    stop() {
+      this.token++;
+      try { if (this.node && this.node.stop) this.node.stop(); } catch (_) {}
+      this.node = null;
+      if (this.btn) { this.btn.classList.remove('playing'); if (this.html != null) this.btn.innerHTML = this.html; }
+      const f = this.onStop; this.btn = null; this.html = null; this.onStop = null; if (f) f();
+    },
+    async play(list, btn, onStep, onStop, hold) { // hold(i): resolves when what goes with step i is done; then silence doesn't stop it
+      if (btn && this.btn === btn) { this.stop(); return; }
+      this.stop();
+      if (!hold) list = list.filter(Boolean); if (!list.length) return;
+      const my = ++this.token; this.btn = btn || null; this.onStop = onStop || null;
+      if (btn) { this.html = btn.innerHTML; btn.classList.add('playing'); if (btn.querySelector('svg')) btn.innerHTML = PAUSE; }
+      for (let i = 0; i < list.length; i++) {
+        if (my !== this.token) return;
+        if (onStep) onStep(i);
+        const node = Sp && list[i] ? await Promise.resolve(Sp.speak(list[i])).catch(() => null) : null;
+        if (!node && hold) { if (my !== this.token) return; await hold(i); continue; }
+        if (!node) { this.stop(); return; } // no sound: the speech engine didn't load (see onFallback)
+        if (my !== this.token) { try { if (node && node.stop) node.stop(); } catch (_) {} return; }
+        this.node = node;
+        await new Promise(res => { if (node && 'onended' in node) node.onended = res; else setTimeout(res, 900); });
+        if (hold) { if (my !== this.token) return; await hold(i); }
+        if (list.length > 1 && i < list.length - 1) await new Promise(res => setTimeout(res, 250));
+      }
+      if (my === this.token) this.stop();
+    },
+  };
+  const speak = (ipa, btn) => Player.play([ipa], btn);
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.say[data-ipa]'); if (!b) return; e.stopPropagation(); e.preventDefault(); speak(b.dataset.ipa, b); }, true);
+
+  // ---------- saved progress (this browser only) ----------
+  const KEY = 'panini.v1';
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (_) {}
+  const S = { words: saved.words || {}, spelled: saved.spelled || {}, lang: saved.lang || 'en-us', idx: saved.idx || 0, mode: saved.mode || 'spell', name: saved.name || 'My language', origin: saved.origin || null, stress: saved.stress || null };
+  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) {} };
+
+  // ---------- theme: white by default, dark by choice ----------
+  const MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+  const SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  function setTheme(t) {
+    if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); else document.documentElement.removeAttribute('data-theme');
+    try { localStorage.setItem('panini.theme', t); } catch (_) {}
+    const dark = t === 'dark';
+    $('themeIcon').innerHTML = dark ? SUN : MOON;
+    $('themeIcon').setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode'); $('themeIcon').title = dark ? 'Light mode' : 'Dark mode';
+    if (typeof R !== 'undefined' && R && !$('v-tree').hidden && st.phase !== 'grow') renderTree();
+  }
+  const curTheme = () => document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  $('themeIcon').addEventListener('click', () => setTheme(curTheme() === 'dark' ? 'light' : 'dark'));
+
+  // ---------- views ----------
+  const VIEWS = ['home', 'words', 'list', 'setup', 'tree', 'open'];
+  function show(v) { if (v !== 'tree') stopAnim(); VIEWS.forEach(x => { $('v-' + x).hidden = x !== v; }); window.scrollTo(0, 0); if (v === 'words') renderCard(true); if (v === 'home') { document.querySelector('details.more').open = false; homeSub(); $('langQ').value = ''; $('langMsg').textContent = ''; pk.sel = 0; } }
+  document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => b.dataset.go === 'setup' ? goSetup() : show(b.dataset.go)));
+
+  // ---------- meanings, most basic first ----------
+  // what any forager language has words for, most basic first, then farming and towns (tools/import-eras.js)
+  const BASE_ORDER = [...D.ERA.CORE, ...['farming', 'towns'].flatMap(e => D.ERA.ERAS[e].words.filter(w => w[2] === 1).map(w => w[0]))];
+  const LISTED = new Set(BASE_ORDER);
+  // your own meanings are spliced into the order where you added them
+  let ORDER = Array.isArray(S.order) && S.origin === 'words' ? S.order.filter(g => S.custom && S.custom[g] || D.MEANINGS[g]) : BASE_ORDER.slice();
+  if (!ORDER.length) ORDER = BASE_ORDER.slice();
+  const TARGET = 100, MIN = 30;
+  const count = () => Object.keys(S.words).length;
+  function homeSub() { const n = S.origin === 'words' ? count() : 0; $('goWordsSub').textContent = n && !adding ? `${n} so far` : ''; $('pickHead').textContent = adding ? 'Add another starting language' : 'Start from a language and see where it goes'; $('addBack').hidden = !adding; }
+
+  const langOpts = Sp.SPELL_LANGS.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('');
+  $('spLang').innerHTML = langOpts; $('lLang').innerHTML = langOpts;
+  $('spLang').value = S.lang; $('lLang').value = S.lang;
+  $('spLang').addEventListener('change', () => { S.lang = $('spLang').value; $('lLang').value = S.lang; persist(); $('wIn').focus(); });
+  $('lLang').addEventListener('change', () => { S.lang = $('lLang').value; $('spLang').value = S.lang; persist(); });
+
+  // ---------- word by word ----------
+  $('goWords').addEventListener('click', () => { if (!adding) resetSettings(); if (S.origin !== 'words') { fresh(); S.words = {}; S.spelled = {}; S.custom = {}; S.idx = 0; S.name = ownName(); ORDER = BASE_ORDER.slice(); S.order = null; } S.origin = 'words'; S.stress = null; S.family = null; S.langId = null; persist(); show('words'); });
+  // the other starting languages of the run: S.others. While one is being added, S is empty and waits for it
+  // S itself is the language being looked at, and S.slot is its place among them, in the order they were added
+  S.others = Array.isArray(saved.others) ? saved.others : []; let adding = !!saved.adding; S.slot = Math.min(Number.isInteger(saved.slot) ? saved.slot : S.others.length, S.others.length);
+  // what belongs to one starting language. profile: its sound changes; from: the century it begins in; borrow: how many words it borrows, against the usual share
+  const PLAIN = () => ({ profile: 'auto', from: 0, borrow: 1, era: 'towns' }), BLANK = () => Object.assign({ words: {}, spelled: {}, custom: {}, idx: 0, name: 'My language', origin: null, stress: null, grammar: null, family: null, langId: null, order: null, born: null }, PLAIN());
+  for (const [k, v] of Object.entries(BLANK())) if (S[k] == null) S[k] = saved[k] ?? v;
+  const stash = () => Object.fromEntries(Object.keys(BLANK()).map(k => [k, S[k]])), load = o => { Object.assign(S, BLANK(), o); ORDER = Array.isArray(S.order) ? S.order : BASE_ORDER.slice(); };
+  const langs = () => { const a = S.others.slice(); a.splice(S.slot, 0, stash()); return a; }, nth = i => i === S.slot ? S : S.others[i < S.slot ? i : i - 1];
+  const blank = () => load({});
+  // a new run: its own languages and every setting as it was at first
+  const fresh = () => { if (!adding) { S.others = []; S.slot = 0; resetSettings(); } };
+  const setAdding = on => { adding = S.adding = on; persist(); };
+  const ownName = () => { const used = new Set(S.others.map(o => o.name)); let n = 'My language', i = 2; while (used.has(n)) n = `My language ${i++}`; return n; };
+  let heardFor = null; // the typed text whose sound is currently shown
+  function setMode(m) {
+    S.mode = m; persist();
+    $('mSpell').setAttribute('aria-pressed', m === 'spell'); $('mIpa').setAttribute('aria-pressed', m === 'ipa');
+    $('wIn').classList.toggle('ipa', m === 'ipa');
+    $('kb').hidden = m !== 'ipa'; // the IPA tab shows the keyboard; spelling hides it
+    $('wHelp').innerHTML = m === 'spell' ? 'Type it the way you\'d spell it. <b>Enter</b> to hear it, <b>Enter</b> again for the next word.' : 'Type IPA, or use the keyboard. <b>Enter</b> to hear it, <b>Enter</b> again for the next word.';
+    renderCard(false);
+  }
+  $('mSpell').addEventListener('click', () => setMode('spell'));
+  $('mIpa').addEventListener('click', () => { setMode('ipa'); $('wIn').focus(); });
+  function renderCount() {
+    const n = count();
+    $('wCount').textContent = `${n} of ${TARGET}`;
+    $('wBar').style.width = Math.min(100, n / TARGET * 100) + '%';
+    $('wMark').style.left = (MIN / TARGET * 100) + '%';
+    $('wGrow').disabled = n < MIN; $('wGrow').title = n < MIN ? `Fill in at least ${MIN} words first` : '';
+  }
+  function renderCard(focus) {
+    S.idx = Math.max(0, Math.min(ORDER.length - 1, S.idx));
+    const g = ORDER[S.idx];
+    $('wWord').textContent = g;
+    const own = !LISTED.has(g);
+    $('wField').innerHTML = esc(D.FIELDS[D.MEANINGS[g] ? D.MEANINGS[g][0] : (S.custom[g] || 'material')].label) + (own ? ' · your own word · <button class="link" id="ownRm" type="button">remove</button>' : '');
+    if (own) $('ownRm').addEventListener('click', () => { delete S.words[g]; delete S.spelled[g]; delete S.custom[g]; ORDER.splice(S.idx, 1); S.order = ORDER; persist(); renderCard(true); });
+    renderCount();
+    $('wBack').disabled = S.idx === 0;
+    $('wMsg').textContent = '';
+    const ipa = S.words[g] || '';
+    if (S.mode === 'spell') { $('wIn').value = S.spelled[g] || ''; $('wIn').placeholder = `how "${g}" sounds, spelled`; heardFor = ipa ? $('wIn').value.trim() : null; }
+    else { $('wIn').value = ipa; $('wIn').placeholder = `"${g}" in IPA`; heardFor = ipa || null; }
+    $('wIpa').value = ipa; $('wHeard').hidden = S.mode !== 'spell' || !ipa;
+    $('spLangWrap').hidden = S.mode !== 'spell';
+    if (focus) setTimeout(() => $('wIn').focus(), 0);
+  }
+  async function hear() {
+    const g = ORDER[S.idx]; const text = $('wIn').value.trim();
+    if (!text) { $('wMsg').textContent = 'Type something first, or press Skip.'; return false; }
+    let ipa;
+    if (S.mode === 'spell') {
+      if (heardFor === text && $('wIpa').value.trim()) ipa = $('wIpa').value.trim();
+      else {
+        $('wMsg').textContent = 'Working out the sound…';
+        try { const r = await Sp.textToIpa(text, S.lang); ipa = r.ipa; $('wMsg').textContent = r.switched ? 'That spelling was read as English. Try the language\'s own script, or fix the IPA.' : ''; }
+        catch (err) { $('wMsg').textContent = 'Spelling needs the speech engine, which did not load here. Switch to IPA, or open Panini from its website.'; return false; }
+        S.spelled[g] = text; $('wIpa').value = ipa; $('wHeard').hidden = false;
+      }
+    } else {
+      const parsed = P.parse(text);
+      $('wMsg').textContent = parsed.unknown.length ? `Panini doesn't know ${[...new Set(parsed.unknown)].join(' ')}; it will be skipped.` : '';
+      ipa = text;
+    }
+    if (!ipa) return false;
+    S.words[g] = ipa; heardFor = text; persist(); renderCount();
+    speak(ipa, $('wSay'));
+    return true;
+  }
+  function advance(d) {
+    S.idx += d;
+    if (S.idx >= ORDER.length) { S.idx = ORDER.length - 1; persist(); if (count() >= MIN) { goSetup(); return; } }
+    persist(); renderCard(true);
+  }
+  $('wIn').addEventListener('keydown', async e => {
+    if (e.key !== 'Enter') return; e.preventDefault();
+    const text = $('wIn').value.trim(); const g = ORDER[S.idx];
+    if (!text) { advance(1); return; }
+    if (heardFor === text && S.words[g]) advance(1); else await hear();
+  });
+  $('wIn').addEventListener('input', () => { if (S.mode === 'spell' && $('wIn').value.trim() !== heardFor) $('wHeard').hidden = true; });
+  $('wIpa').addEventListener('input', () => { const v = $('wIpa').value.trim(); if (v) { S.words[ORDER[S.idx]] = v; persist(); } });
+  $('wIpa').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); speak($('wIpa').value.trim(), $('wSay')); } });
+  $('wSay').addEventListener('click', () => { const g = ORDER[S.idx]; if (heardFor === $('wIn').value.trim() && S.words[g]) speak(S.words[g], $('wSay')); else hear(); });
+  $('wNext').addEventListener('click', async () => { const g = ORDER[S.idx]; const text = $('wIn').value.trim(); if (text && !(heardFor === text && S.words[g])) { if (!(await hear())) return; } advance(1); });
+  $('wSkip').addEventListener('click', () => { const g = ORDER[S.idx]; delete S.words[g]; delete S.spelled[g]; persist(); advance(1); });
+  $('wBack').addEventListener('click', () => advance(-1));
+  $('wGrow').addEventListener('click', () => goSetup());
+
+  // your own words
+  S.custom = S.custom || {};
+  $('ownF').innerHTML = Object.entries(D.FIELDS).map(([k, f]) => `<option value="${k}"${k === 'material' ? ' selected' : ''}>${esc(f.label)}</option>`).join('');
+  function renderOwn() {}
+  $('ownToggle').addEventListener('click', () => { $('ownBox').hidden = !$('ownBox').hidden; if (!$('ownBox').hidden) $('ownG').focus(); });
+  function addOwn() {
+    const g = $('ownG').value.trim().toLowerCase();
+    if (!g) { $('ownMsg').textContent = 'Give it a meaning first.'; return; }
+    if (ORDER.includes(g)) { $('ownMsg').textContent = `"${g}" is already on the list.`; S.idx = ORDER.indexOf(g); persist(); renderCard(true); return; }
+    if (!D.MEANINGS[g]) S.custom[g] = $('ownF').value;
+    ORDER.splice(S.idx + 1, 0, g); S.order = ORDER; S.idx++;
+    $('ownMsg').textContent = ''; $('ownG').value = ''; $('ownBox').hidden = true;
+    persist(); renderCard(true);
+  }
+  $('ownAdd').addEventListener('click', addOwn);
+  $('ownG').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addOwn(); } });
+
+  // IPA keyboard
+  const KB = [
+    ['Stops and affricates', ['p', 'b', 't', 'd', 'ʈ', 'ɖ', 'c', 'ɟ', 'k', 'g', 'q', 'ʔ', 't͡s', 'd͡z', 't͡ʃ', 'd͡ʒ']],
+    ['Fricatives', ['f', 'v', 'θ', 'ð', 's', 'z', 'ʃ', 'ʒ', 'ʂ', 'ç', 'x', 'ɣ', 'χ', 'ʁ', 'ħ', 'h', 'ɬ', 'β']],
+    ['Nasals, liquids, glides', ['m', 'n', 'ɲ', 'ŋ', 'l', 'ʎ', 'r', 'ɾ', 'ɹ', 'j', 'w']],
+    ['Vowels', ['i', 'y', 'ɨ', 'u', 'e', 'ø', 'ə', 'o', 'ɛ', 'œ', 'ʌ', 'ɔ', 'æ', 'a', 'ɑ', 'ɒ']],
+    ['Marks', [['ː', 'long'], ['ˈ', 'stress, before the syllable'], ['ʰ', 'aspirated'], ['ʷ', 'rounded'], ['ʲ', 'palatalized'], ['̃', 'nasal vowel'], ['̩', 'syllabic']]],
+  ];
+  $('kb').innerHTML = KB.map(([g, keys]) => `<div class="kbgroup"><span>${g}</span>${keys.map(k => { const [sym, tip] = Array.isArray(k) ? k : [k, null]; return `<button class="key" type="button" data-sym="${esc(sym)}" title="${esc(tip || sym)}">${esc(/^[̀-ͯ]$/.test(sym) ? '◌' + sym : sym)}</button>`; }).join('')}</div>`).join('');
+  $('kb').addEventListener('click', e => {
+    const b = e.target.closest('.key'); if (!b) return;
+    const sym = b.dataset.sym;
+    let el = (S.mode === 'spell' && !$('wHeard').hidden) ? $('wIpa') : $('wIn');
+    if (S.mode === 'spell' && el === $('wIn')) { setMode('ipa'); el = $('wIn'); }
+    const a = el.selectionStart ?? el.value.length, z = el.selectionEnd ?? a;
+    el.value = el.value.slice(0, a) + sym + el.value.slice(z); el.focus(); el.setSelectionRange(a + sym.length, a + sym.length);
+    el.dispatchEvent(new Event('input'));
+    if (!/^[ːˈʰʷʲ̀-ͯ]$/.test(sym)) { const seg = P.parse(sym).segs[0]; b.classList.add('pl'); speak(seg && seg.t === 'V' ? sym : 'a' + sym + 'a').finally(() => setTimeout(() => b.classList.remove('pl'), 300)); }
+  });
+  setMode(S.mode);
+
+  // ---------- paste a list ----------
+  let listMode = 'spell';
+  $('goList').addEventListener('click', () => {
+    if (!adding) resetSettings();
+    show('list');
+    if (!$('lText').value && count()) { $('lText').value = Object.entries(S.words).map(([g, w]) => `${g} = ${w}`).join('\n'); setListMode('ipa'); }
+    $('lText').focus();
+  });
+  function setListMode(m) { listMode = m; $('lSpell').setAttribute('aria-pressed', m === 'spell'); $('lIpa').setAttribute('aria-pressed', m === 'ipa'); $('lLangWrap').hidden = m !== 'spell'; $('lText').placeholder = m === 'spell' ? 'water = ahgwa\nfire = feer\nstone = petra' : 'water = ˈaɣwa\nfire = fiːr\nstone = ˈpetra'; }
+  $('lSpell').addEventListener('click', () => setListMode('spell')); $('lIpa').addEventListener('click', () => setListMode('ipa'));
+  setListMode('spell');
+  let checked = null;
+  async function checkList() {
+    const lines = $('lText').value.split(/\r?\n/).map(l => l.trim()), on = new Map(); // on: the line a meaning is first on
+    const rows = [];
+    for (const [i, line] of lines.entries()) {
+      if (!line) continue;
+      const m = line.match(/^(.+?)\s*(?:=|:|\t)\s*(.+)$/);
+      if (!m) { rows.push({ bad: `Line ${i + 1}: write it as meaning = word` }); continue; }
+      const g = m[1].trim(); if (on.has(g)) { rows.push({ bad: `Line ${i + 1}: ${g} is already on line ${on.get(g)}` }); continue; }
+      on.set(g, i + 1);
+      let ipa = m[2].trim(), note = '';
+      if (listMode === 'spell') {
+        $('lMsg').textContent = `Converting ${i + 1} of ${lines.length}…`;
+        try { const r = await Sp.textToIpa(ipa, S.lang); note = r.switched ? 'read as English' : ''; ipa = r.ipa; }
+        catch (err) { $('lMsg').textContent = 'Spelled words need the speech engine, which did not load here. Switch to IPA, or open Panini from its website.'; return null; }
+      }
+      rows.push({ g, written: m[2].trim(), ipa, note });
+    }
+    $('lMsg').textContent = rows.some(r => r.bad) ? 'Some lines were skipped.' : '';
+    $('lPreview').innerHTML = `<table><thead><tr><th>Meaning</th><th>You wrote</th><th>Sounds like</th></tr></thead><tbody>${rows.map(r => r.bad ? `<tr><td colspan="3" class="muted">${esc(r.bad)}</td></tr>` : `<tr><td>${esc(r.g)}</td><td>${esc(r.written)}</td><td><span class="ipa" style="font-size:1.15em">${esc(r.ipa)}</span>${say(r.ipa)} <span class="muted" style="font-size:12px">${esc(r.note)}</span></td></tr>`).join('')}</tbody></table>`;
+    checked = { text: $('lText').value, mode: listMode, rows };
+    return rows;
+  }
+  $('lCheck').addEventListener('click', checkList);
+  $('lUse').addEventListener('click', async () => {
+    const rows = (checked && checked.text === $('lText').value && checked.mode === listMode) ? checked.rows : await checkList();
+    if (!rows) return;
+    const good = rows.filter(r => !r.bad && r.ipa);
+    if (good.length < 5) { $('lMsg').textContent = 'Add at least 5 words (30 or more works much better).'; return; }
+    if (S.origin !== 'list') { fresh(); S.name = ownName(); } // not the name of the language picked before
+    S.words = Object.fromEntries(good.map(r => [r.g, r.ipa])); S.spelled = {}; S.custom = {}; S.origin = 'list'; S.stress = null; S.family = null; S.langId = null; persist();
+    goSetup();
+  });
+
+  // ---------- starting-language picker ----------
+  // Flags come from the flag-icons set (vendor/flags). A language isn't a country: the flag is the
+  // country most associated with it. Stateless languages get a monogram, extinct ones an emblem.
+  const EMBLEMS = {
+    random: '<svg class="flag" viewBox="0 0 32 24" aria-hidden="true"><rect x="5" y="1" width="22" height="22" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><g fill="currentColor"><circle cx="11" cy="7" r="2"/><circle cx="21" cy="7" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="11" cy="17" r="2"/><circle cx="21" cy="17" r="2"/></g></svg>',
+    // an invented language: a sparkle (four-pointed star) on an open page
+    invent: '<svg class="flag" viewBox="0 0 32 24" aria-hidden="true"><rect x="1" y="1" width="30" height="22" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M16 4.5q1 6.5 7.5 7.5q-6.5 1-7.5 7.5q-1-6.5-7.5-7.5q6.5-1 7.5-7.5z" fill="currentColor"/></svg>',
+    // Proto-Indo-European: the spoked chariot wheel, *kʷékʷlos, on night blue
+    pie: '<svg class="flag" viewBox="0 0 32 24" aria-hidden="true"><rect width="32" height="24" fill="#1d2b4f"/><g fill="none" stroke="#f1e3b5" stroke-width="1.6"><circle cx="16" cy="12" r="8"/><circle cx="16" cy="12" r="2"/><path d="M16 4v16M8 12h16M10.3 6.3l11.4 11.4M21.7 6.3L10.3 17.7"/></g></svg>',
+    // Latin: a gold laurel wreath on vexillum red
+    latin: '<svg class="flag" viewBox="0 0 32 24" aria-hidden="true"><rect width="32" height="24" fill="#8f1d1d"/><g fill="#e9c46a"><g id="lw"><ellipse cx="10.2" cy="7.2" rx="1.1" ry="2.2" transform="rotate(-35 10.2 7.2)"/><ellipse cx="8.6" cy="10.6" rx="1.1" ry="2.2" transform="rotate(-10 8.6 10.6)"/><ellipse cx="9.2" cy="14.4" rx="1.1" ry="2.2" transform="rotate(20 9.2 14.4)"/><ellipse cx="11.6" cy="17.6" rx="1.1" ry="2.2" transform="rotate(50 11.6 17.6)"/></g><use href="#lw" transform="matrix(-1 0 0 1 32 0)"/></g><path d="M12 19.5q4 1.8 8 0" fill="none" stroke="#e9c46a" stroke-width="1.2"/></svg>',
+  };
+  const monogram = m => { const t = m.name.replace(/\s*\(.*\)$/, '').replace(/[^A-Za-zÀ-ž ]/g, '').split(' ').filter(Boolean); const ab = (t.length > 1 && !/^(Northern|Southern|Western|Eastern|Central|North|South|Hill|Meadow|Tundra|Forest|Standard|Modern|Hokkaido|Inari|Lule|Skolt|Kildin)$/.test(t[0]) ? t[0][0] + t[1][0] : t[t.length > 1 ? 1 : 0].slice(0, 2)).toUpperCase(); return `<svg class="flag" viewBox="0 0 32 24" aria-hidden="true"><rect x="1" y="1" width="30" height="22" fill="none" stroke="currentColor" stroke-width="1.5"/>${m.extinct ? '<rect x="3.5" y="3.5" width="25" height="17" fill="none" stroke="currentColor" stroke-width="0.8"/>' : ''}<text x="16" y="16.2" text-anchor="middle" font-family="Archivo, sans-serif" font-weight="800" font-size="${m.extinct ? 8 : 10}" ${m.extinct ? 'font-style="italic" ' : ''}fill="currentColor">${esc(ab)}</text></svg>`; };
+  const flagOf = m => m.emblem ? EMBLEMS[m.emblem] : m.flag ? `<img class="flag" src="vendor/flags/${m.flag}.svg" alt="" loading="lazy">` : monogram(m);
+  const RANDOM = { id: 'random', name: 'An invented language', family: 'Imaginary', sub: 'made up on the spot, new every time', emblem: 'invent' };
+  const SURPRISE = { id: 'surprise', name: 'Surprise me', family: 'One of the real languages below', sub: 'picked at random', emblem: 'random' };
+  const ALIASES = { cmn: 'Chinese Putonghua', pes: 'Iranian', arb: 'Fusha', ell: 'Hellenic', sqi: 'Shqip', nor: 'Norsk', deu: 'Deutsch', spa: 'Castilian Espanol', jpn: 'Nihongo', kor: 'Hangul', hin: 'Hindustani', eus: 'Euskara', cym: 'Cymraeg', gle: 'Gaelic', kal: 'Inuit', sme: 'Saami Lappish', lat: 'Roman', pie: 'PIE Proto Indo European' };
+  // "Surprise me" picks a region, never the same twice running, then a language in it: most of the word lists
+  // are from northern Eurasia, so an even draw over all of them keeps landing there
+  const REGIONS = {
+    north: 'liv krl olo vep smn sjd smj sme sms sma myv mdf mrj mhr udm koi kpv bak chv tat ale ess kal ckt itl enf nio kca mns sel yrk evn gld sah ket niv ykg yux bua',
+    westEurope: 'bre cat dan nld eng fra deu isl gle ita nor por spa swe cym eus lat dlm got cnx xbm cnx-m dum gmh wlm cat-o ang ofs goh sga non osx osp gmh-sv',
+    eastEurope: 'sqi bel bul hrv ces ell lav lit pol ron rus slk slv ukr hun fin ekk grc koine chu ces-o orv-n pol-o pox',
+    nearEast: 'pie hye kmr oss pes xcl hit pal abk ady arb heb ava che dar lbe lez ddo azj tur kat',
+    centralAsia: 'pbu ave kho xco xpr sog xto txb kaz uzn xal khk',
+    southAsia: 'ben hin pli vsn bsk kan mal tam tel',
+    eastAsia: 'mnc ain jpn kor cmn obr och otb txg map pmp poc',
+  };
+  let lastRegion = null;
+  function surprise() {
+    const ks = Object.keys(REGIONS).filter(k => k !== lastRegion); lastRegion = ks[Math.floor(Math.random() * ks.length)];
+    const ids = REGIONS[lastRegion].split(' '), id = ids[Math.floor(Math.random() * ids.length)];
+    return D.LANGUAGES.find(m => m.id === id);
+  }
+  const PICK = [RANDOM, SURPRISE, ...D.LANGUAGES.map(m => Object.assign({ alias: ALIASES[m.id] || '' }, m))];
+  const fuse = new Fuse(PICK, { keys: [{ name: 'name', weight: 3 }, { name: 'alias', weight: 2 }, { name: 'family', weight: 1 }, { name: 'sub', weight: 1 }, { name: 'id', weight: 1 }], threshold: 0.35, ignoreLocation: true });
+  const pk = { items: [], sel: 0 };
+  // What was typed is first looked for at the start of a name, then of a word in the name, then of another name for it; only if there is
+  // none are near misses offered. Within each, living languages first, then the longer word lists.
+  const plain = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  function findLang(q) {
+    const k = plain(q), word = t => plain(t).split(/[^\p{L}\p{N}]+/u).some(w => w.startsWith(k));
+    const rank = m => m.id === 'random' || m.id === 'surprise' ? (plain(m.name).startsWith(k) ? 0 : 9) : plain(m.name).startsWith(k) ? 0 : word(m.name) ? 1 : word(m.alias) ? 2 : word(m.family) || word(m.sub) ? 3 : 9;
+    const near = PICK.map(m => [m, rank(m)]).filter(x => x[1] < 9).sort((a, b) => a[1] - b[1] || !!a[0].extinct - !!b[0].extinct || (b[0].n || 0) - (a[0].n || 0)).map(x => x[0]);
+    return near.length ? near : fuse.search(q).map(x => x.item);
+  }
+  function renderPicker() {
+    const q = $('langQ').value.trim();
+    const byName = (a, b) => a.name.localeCompare(b.name);
+    let groups;
+    if (q) groups = [[null, findLang(q)]];
+    else groups = [[null, [RANDOM, SURPRISE]], ['Ancient and reconstructed', PICK.filter(m => m.extinct).sort(byName)], ['Living languages', PICK.filter(m => !m.extinct && m.id !== 'random' && m.id !== 'surprise').sort(byName)]];
+    pk.items = groups.flatMap(g => g[1]); pk.sel = Math.min(pk.sel, Math.max(0, pk.items.length - 1));
+    let i = 0;
+    $('langList').innerHTML = pk.items.length ? groups.filter(g => g[1].length).map(([title, list]) => (title ? `<li class="sep" role="presentation">${esc(title)}</li>` : '') + list.map(m => {
+      const n = i++;
+      return `<li role="option" id="lo-${n}" data-i="${n}" aria-selected="${n === pk.sel}">${flagOf(m)}<span><span class="nm">${esc(m.name)}</span><br><span class="fam muted">${esc(m.family)}${m.sub && m.sub !== m.family ? ' · ' + esc(m.sub) : ''}</span></span><span class="cnt muted">${m.n ? m.n.toLocaleString() + ' words' : ''}</span></li>`;
+    }).join('')).join('') : '<li class="sep" role="presentation">No language matches</li>';
+    $('langQ').setAttribute('aria-activedescendant', pk.items.length ? 'lo-' + pk.sel : '');
+  }
+  function openPicker(open) {
+    $('langList').hidden = !open; $('langQ').setAttribute('aria-expanded', String(open));
+    if (!open) return;
+    renderPicker();
+    const over = $('langList').getBoundingClientRect().bottom - window.innerHeight + 16; // keep the list on screen
+    if (over > 0) window.scrollBy({ top: Math.min(over, $('langQ').getBoundingClientRect().top - 16), behavior: 'smooth' });
+  }
+  function movePick(d) { if (!pk.items.length) return; pk.sel = (pk.sel + d + pk.items.length) % pk.items.length; renderPicker(); const el = $('lo-' + pk.sel); if (el) el.scrollIntoView({ block: 'nearest' }); }
+  $('langQ').addEventListener('focus', () => openPicker(true));
+  $('langQ').addEventListener('input', () => { pk.sel = 0; openPicker(true); });
+  $('langQ').addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); if ($('langList').hidden) openPicker(true); else movePick(1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); movePick(-1); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (pk.items[pk.sel]) choose(pk.items[pk.sel]); }
+    else if (e.key === 'Escape') { openPicker(false); }
+  });
+  $('langList').addEventListener('mousedown', e => { const li = e.target.closest('li[data-i]'); if (!li) return; e.preventDefault(); choose(pk.items[+li.dataset.i]); });
+  document.addEventListener('click', e => { if (!e.target.closest('#picker')) openPicker(false); const d = $('dl'); if (d && d.open && !e.target.closest('#dl')) d.open = false; });
+  const toWords = text => Object.fromEntries(text.split('\n').map(l => l.split(' = ')).filter(x => x.length === 2).map(([g, f]) => [g.trim(), f.trim()]));
+  function choose(m) {
+    openPicker(false); $('langQ').value = m.name; $('langMsg').textContent = ''; fresh();
+    const use = (spec, origin, name) => { S.family = m.family || null; S.langId = m.id || null; S.words = toWords(spec.text); S.stress = spec.stress || null; S.grammar = spec.grammar || null; S.origin = origin; S.spelled = {}; S.custom = {}; S.name = name; persist(); goSetup(); };
+    if (m.id === 'surprise') { choose(surprise()); return; }
+    if (m.id === 'random') { S.born = Math.random().toString(36).slice(2, 10); use(bornSpec(S.born), 'random', ''); return; }
+    $('langMsg').textContent = 'Loading ' + m.name + '…';
+    D.loadLanguage(m.id, (err, spec) => {
+      if (err) { $('langMsg').textContent = err.message + '. If you opened index.html straight from disk, try serving the folder instead.'; return; }
+      $('langMsg').textContent = ''; use(spec, 'lang:' + m.id, spec.short);
+    });
+  }
+
+  // ---------- setup ----------
+  function goSetup() { if (adding && Object.keys(S.words).length) setAdding(false); fillProfiles(); goSetup2(); }
+  // borrowing: each starting language has its rate (the slider); with several there is also one for each pair and direction. Their daughters inherit it
+  const borrowUI = () => { const v = +$('borrowRate').value; $('borrowOut').textContent = v === 1 ? '×1 (normal)' : v ? `×${v}` : 'none'; };
+  $('borrowRate').addEventListener('input', () => { S.borrow = +$('borrowRate').value; borrowUI(); persist(); renderMatrix(); });
+  // rates: what holds at the start (its overall rates are the sliders) and every later change: { from, own, cells }, own: each language's rate (unset: its slider's), cells: 'lender>borrower' → rate
+  const noRates = () => [{ cells: new Map() }], rates = noRates(), protoOf = new Map();
+  const bornName = o => { const k = o.born + '|' + o.era; if (!protoOf.has(k)) protoOf.set(k, 'Proto-' + Sim.randomLanguage(Sim.makeRng(o.born), null, o.era).short.replace(/^Proto-/, '')); return protoOf.get(k); };
+  const nameOf = o => (o.name || '').trim() || (o.origin === 'random' ? bornName(o) : 'My language'), startNames = () => langs().map(nameOf);
+  const limit = (el, other) => { const v = Number(el.value), x = el.value.trim() === '' || !Number.isFinite(v) ? other : Math.max(+el.min, Math.min(+el.max, v)); el.value = x; return x; };
+  const gridOf = (p, k, foot) => { const n = startNames(); return n.length < 2 ? '' : `<div class="mscroll"><table class="bmx"><thead><tr><th class="hint">lends ↓ to →</th>${n.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${n.map((x, i) => `<tr><th>${esc(x)}</th>${n.map((y, j) => { const t = i === j ? `Among the daughters of ${esc(x)}` : `${esc(x)} lends to ${esc(y)}`; return `<td><input type="number" min="0" max="20" step="0.1" value="${p.cells.get(i + '>' + j) ?? 1}" data-k="${k}" data-ij="${i}>${j}" aria-label="${t}" title="${t}"></td>`; }).join('')}</tr>`).join('')}${foot}</tbody></table></div>`; };
+  function renderMatrix() {
+    const names = startNames(), several = names.length > 1, rateOf = (p, i) => p.own[i] ?? nth(i).borrow, rateIn = (p, k, i) => `<input type="number" min="0" max="20" step="0.1" value="${rateOf(p, i)}" data-rate="${k}" data-i="${i}" aria-label="${several ? `Words ${esc(names[i])} borrows` : 'Borrowed words'} from then on">`;
+    if (!several) rates.forEach(p => p.cells.clear());
+    $('matrixBox').innerHTML = rates.map((p, k) => k ? `<div class="later"><div class="laterhead">From century <input type="number" min="1" max="500" step="1" value="${p.from}" data-from="${k}" aria-label="From century">${several ? '' : ` borrowed words × ${rateIn(p, k, 0)}`}<button class="xbtn" type="button" data-drop="${k}" aria-label="Remove" title="Remove">×</button></div>${gridOf(p, k, several ? `<tr><th>Borrows ×</th>${names.map((_, i) => `<td>${rateIn(p, k, i)}</td>`).join('')}</tr>` : '')}</div>` : gridOf(p, k, '')).join('') + `<button class="btn small" id="addRate" type="button">+ Change from a later century</button>`;
+    const on = (sel, f, ev = 'change') => $('matrixBox').querySelectorAll(sel).forEach(el => el.addEventListener(ev, () => f(el)));
+    on('[data-ij]', el => rates[+el.dataset.k].cells.set(el.dataset.ij, limit(el, 1))); on('[data-rate]', el => { rates[+el.dataset.rate].own[+el.dataset.i] = limit(el, 1); });
+    on('[data-from]', el => { rates[+el.dataset.from].from = Math.round(limit(el, 1)); rates.splice(1, rates.length, ...rates.slice(1).sort((a, b) => a.from - b.from)); renderMatrix(); });
+    on('[data-drop]', el => { rates.splice(+el.dataset.drop, 1); renderMatrix(); }, 'click');
+    // a new change starts out as what held before it, halfway to the end
+    $('addRate').addEventListener('click', () => { const last = rates[rates.length - 1], end = num('centuries'), from = rates.length > 1 ? last.from + Math.max(1, Math.floor((end - last.from) / 2)) : Math.max(1, Math.floor(end / 2)); rates.push({ from, own: (last.own || []).slice(), cells: new Map(last.cells) }); renderMatrix(); const el = $('matrixBox').querySelector(`[data-rate="${rates.length - 1}"]`); el.focus(); el.select(); });
+  }
+  // the run counts its languages from the one added last (inRun), the page in the order they were added
+  const inRun = a => [a[a.length - 1], ...a.slice(0, -1)];
+  const matrixOf = p => { const at = inRun(langs().map((_, i) => i)); if (at.length < 2) return undefined; const M = at.map(i => at.map(j => p.cells.get(i + '>' + j) ?? 1)); return M.flat().every(x => x === 1) ? undefined : M; };
+  const laterOf = p => { const own = inRun(langs().map((o, i) => p.own[i] ?? o.borrow)); return { from: p.from, rate: own[0], rates: own.length > 1 ? own : undefined, matrix: matrixOf(p) }; };
+  // the starting languages, each on its line of time: a click opens its settings, the handle sets the century it begins in
+  function renderStarts() {
+    const all = langs(), several = all.length > 1, end = num('centuries') - 1, box = $('starts'), at = v => `${100 * v / end}%`, when = v => `century ${v}`;
+    all.forEach((_, i) => { nth(i).from = Math.min(nth(i).from, end); }); if (!several) S.from = 0;
+    if (several !== $('langSet').classList.contains('several')) { // with several, what belongs to the picked one stands together under its name
+      if (several) $('langSet').append($('profileRow'), $('eraRow'), $('borrowRow')); else { $('longRow').before($('profileRow'), $('eraRow')); $('longRow').after($('borrowRow')); } $('langSet').classList.toggle('several', several); }
+    box.hidden = !several; $('addLang').hidden = all.length > 5; $('sNameLbl').textContent = several ? 'Name of this language' : 'Name of your language';
+    box.innerHTML = several ? `<span class="hint">Language</span><span class="hint" style="grid-column:span 3">Begins in</span>` + all.map((o, i) => { const n = esc(nameOf(o)), v = nth(i).from; return `<button class="pickl" type="button" data-pick="${i}" aria-pressed="${i === S.slot}" title="${n}">${n}</button><input type="range" min="0" max="${end}" step="1" value="${v}" style="--at:${at(v)}" data-begin="${i}" aria-label="Century ${n} begins in"><output>${when(v)}</output><button class="drop" type="button" data-drop="${i}" aria-label="Remove ${n}" title="Remove">×</button>`; }).join('') : '';
+    const on = (sel, ev, f) => box.querySelectorAll(sel).forEach(el => el.addEventListener(ev, () => f(el)));
+    on('[data-pick]', 'click', el => { pickStart(+el.dataset.pick); box.querySelector(`[data-pick="${S.slot}"]`).focus({ preventScroll: true }); });
+    on('[data-begin]', 'input', el => { nth(+el.dataset.begin).from = +el.value; el.style.setProperty('--at', at(+el.value)); el.nextElementSibling.textContent = when(+el.value); });
+    on('[data-begin]', 'change', el => { // time starts with the first language
+      const i = +el.dataset.begin, early = !langs().some(o => o.from === 0); if (early) nth(i).from = 0; persist(); renderStarts(); $('sMsg').textContent = early ? 'One language has to begin in century 0.' : ''; box.querySelector(`[data-begin="${i}"]`).focus({ preventScroll: true }); });
+    on('[data-drop]', 'click', el => dropStart(+el.dataset.drop));
+    renderMatrix();
+  }
+  const setLangs = (all, slot) => { S.slot = slot; load(all[slot]); S.others = all.filter((_, i) => i !== slot); persist(); };
+  function pickStart(i) { if (i !== S.slot) { setLangs(langs(), i); fillProfiles(); goSetup2(true); } }
+  function dropStart(i) {
+    const all = langs(), first = Math.min(...all.filter((_, k) => k !== i).map(o => o.from)), to = k => k > i ? k - 1 : k; all.splice(i, 1); all.forEach(o => { o.from -= first; });
+    for (const p of rates) { const was = [...p.cells]; p.cells.clear(); for (const [k, v] of was) { const [a, b] = k.split('>').map(Number); if (a !== i && b !== i) p.cells.set(to(a) + '>' + to(b), v); } if (p.own) p.own.splice(i, 1); }
+    setLangs(all, Math.min(to(S.slot), all.length - 1)); fillProfiles(); goSetup2(true);
+  }
+  $('addLang').addEventListener('click', () => {
+    if (!Object.keys(S.words).length) return;
+    S.others = langs(); S.slot = S.others.length; blank(); setAdding(true); show('home');
+  });
+  $('addBack').addEventListener('click', () => { const all = S.others; setAdding(false); if (all.length) { setLangs(all, all.length - 1); goSetup(); } else homeSub(); });
+  // an invented language has a prehistory, so it also has an era
+  $('era').innerHTML = `<option value="paleo">Foragers</option>` + Sim.ERA_IDS.map(e => `<option value="${e}">${esc(D.ERA.ERAS[e].label)}</option>`).join('');
+  if (S.era !== 'paleo' && !Sim.ERA_IDS.includes(S.era)) S.era = 'towns';
+  $('era').addEventListener('change', () => { S.era = $('era').value; persist(); renderStarts(); });
+  // every setting back to what it was at first; what stays is the theme, the spelling and the words
+  function resetSettings() {
+    for (const el of document.querySelectorAll('#v-setup input, #v-setup select')) {
+      if (['sName', 'profile', 'era'].includes(el.id) || !el.id) continue;
+      if (el.type === 'checkbox') el.checked = el.defaultChecked; else if (el.tagName === 'SELECT') el.value = { nMode: 'exactly', donorPreset: 'lat', cKind: 'borrowing' }[el.id]; else el.value = el.defaultValue;
+    }
+    Object.assign(S, PLAIN()); rates.splice(0, rates.length, ...noRates()); randomCount = true; document.querySelector('details.more').open = false; nModeUI(); strictUI(); borrowUI();
+  }
+  const invented = () => S.origin === 'random';
+  // an invented starting language, from its own seed (S.born)
+  function bornSpec(born) { return Sim.randomLanguage(Sim.makeRng(born), null, 'paleo'); }
+  const FORAGER = new Set([...D.ERA.CORE, ...D.ERA.WIDE]);
+  function goSetup2(stay) { $('borrowRate').value = S.borrow; borrowUI(); $('era').value = S.era; renderStarts(); $('eraRow').hidden = !invented(); document.querySelectorAll('.preset').forEach(el => { el.hidden = !invented() || !!S.others.length; }); $('sName').placeholder = invented() ? 'Named from its own words' : 'My language'; $('sBackTree').hidden = !(typeof R !== 'undefined' && R); $('sName').value = S.name; $('sMsg').textContent = ''; $('sBackWords').hidden = !(S.origin === 'words' || S.origin === 'list'); if (!stay) show('setup'); }
+  $('sBackWords').addEventListener('click', () => show(S.origin === 'words' ? 'words' : 'list'));
+  // from the tree, settings is a detour: the family stays and you can go back to it
+  $('sBackTree').addEventListener('click', () => { show('tree'); if (st.phase === 'explore') renderExplore(); else renderTree(); });
+  $('sName').addEventListener('input', () => { S.name = $('sName').value; persist(); renderStarts(); });
+  const SPREAD_WORD = v => v >= 0.999 ? 'natural' : v >= 0.6 ? 'loose' : v >= 0.35 ? 'medium' : 'tight';
+  // Randomize hides the count controls; Decide brings them back
+  let randomCount = true; // by default the family grows to any size; choosing a number is the option
+  const nModeVal = () => randomCount ? 'random' : $('nMode').value;
+  $('nRandom').addEventListener('click', () => { randomCount = !randomCount; nModeUI(); });
+  function nModeUI() {
+    const m = nModeVal(); $('spreadRow').hidden = m !== 'about';
+    $('nMode').hidden = randomCount; $('nLanguages').hidden = randomCount; $('nRandLbl').hidden = !randomCount;
+    $('nRandom').innerHTML = randomCount ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z M13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>' : 'Randomize'; $('nRandom').className = randomCount ? 'iconbtn pen' : 'btn small'; $('nRandom').title = randomCount ? 'Choose how many' : ''; $('nRandom').setAttribute('aria-label', randomCount ? 'Choose how many' : 'Randomize');
+    $('nHint').textContent = m === 'random' ? 'Anything can happen: the first family that survives, at the splitting and dying rates in More settings.' : m === 'about' ? ($('spread').value >= 0.999 ? 'On average. Like real families, the actual number varies a lot from run to run.' : 'On average, varying less than real families would.') : m === 'exactly' ? 'Family trees are redrawn until exactly this many languages survive.' : 'Splitting stops when this many languages are alive.';
+    $('spreadOut').textContent = SPREAD_WORD(+$('spread').value);
+  }
+  $('nMode').addEventListener('change', nModeUI); $('spread').addEventListener('input', nModeUI); nModeUI();
+  // a setting as the simulation will use it: blank means the default, and what is out of range or not whole is moved to the nearest
+  // value allowed (the field's own min, max and step), in the field too, so a link always holds what was run
+  const num = id => {
+    const el = $(id), v = el.value.trim() === '' ? NaN : Number(el.value); let x = Number.isFinite(v) ? v : +el.defaultValue;
+    if (!el.step) x = Math.round(x);
+    if (el.min !== '') x = Math.max(+el.min, x); if (el.max !== '') x = Math.min(+el.max, x);
+    if (el.type === 'number' && String(x) !== el.value) el.value = x;
+    return x;
+  };
+  document.querySelectorAll('#v-setup input[type=number]').forEach(el => el.addEventListener('change', () => { num(el.id); if (el.id === 'centuries') renderStarts(); }));
+  // sound change profile: counts of attested changes by family (Index Diachronica), or Panini's own weights
+  const FAMILY_PROFILE = { 'Indo-European': 'Indo-European', Uralic: 'Uralic', Turkic: 'Altaic', 'Mongolic-Khitan': 'Altaic', Tungusic: 'Altaic', Japonic: 'Altaic', Koreanic: 'Altaic', Dravidian: 'Elamo-Dravidian', 'Sino-Tibetan': 'Sino-Tibetan', 'Afro-Asiatic': 'Afro-Asiatic', Austronesian: 'Austronesian', Basque: 'Vasconic', 'Abkhaz-Adyge': 'Northwest Caucasian', 'Nakh-Daghestanian': 'Northeast Caucasian', Kartvelian: 'Kartvelian' };
+  // a real starting language follows its own history, or its closest relatives', then its family's
+  const autoProfile = (o = S) => { if (o.langId && Sim.LANG_PROFILES[o.langId]) return 'lang:' + o.langId; const p = FAMILY_PROFILE[o.family]; return p && Sim.PROFILES.includes(p) ? p : 'all'; };
+  const profName = p => p === 'all' ? 'All languages' : p === 'hand' ? "Panini's original weights" : p.startsWith('lang:') ? Sim.LANG_PROFILES[p.slice(5)] : p;
+  // sound changes are drawn from the measured change table of a family (docs/MEASURED.md); the
+  // Index Diachronica profile above still weights the hand-written changes the table can't express
+  const TABLE_NAMES = { Latin: 'Romance (from Latin)', 'Old Spanish': 'Spanish (from Old Spanish)', 'Old Norse': 'North Germanic (from Old Norse)', English: 'English (Old to Modern)', 'Middle High German': 'German (from Middle High German)',
+    Sanskrit: 'Indo-Aryan (from Sanskrit)', Prakrit: 'Indo-Aryan (from Prakrit)', 'Ancient Greek': 'Greek (from Ancient Greek)', 'Old Irish': 'Gaelic (from Old Irish)', 'Middle Irish': 'Gaelic (from Middle Irish)', 'Middle Welsh': 'Welsh (from Middle Welsh)',
+    'Old East Slavic': 'East Slavic (from Old East Slavic)', 'Old Polish': 'Polish (from Old Polish)', 'Old Czech': 'Czech (from Old Czech)', 'Old Armenian': 'Armenian (from Old Armenian)', 'Middle Korean': 'Korean (from Middle Korean)', 'Old Georgian': 'Georgian (from Old Georgian)', 'Old Japanese': 'Japanese (from Old Japanese)',
+    'Old Galician-Portuguese': 'Portuguese, Galician (from Old Galician-Portuguese)', 'Old Anatolian Turkish': 'Oghuz Turkic (from Old Anatolian Turkish)', 'Old Tupi': 'Tupian (from Old Tupi)', 'Old Javanese': 'Javanese (from Old Javanese)',
+    'Proto-Germanic': 'Germanic (from Proto-Germanic)', 'Proto-West Germanic': 'West Germanic (from Proto-West Germanic)', 'Proto-Slavic': 'Slavic (from Proto-Slavic)', 'Proto-Celtic': 'Celtic (from Proto-Celtic)', 'Proto-Iranian': 'Iranian (from Proto-Iranian)',
+    'Proto-Sami': 'Sami (from Proto-Sami)', 'Proto-Samoyedic': 'Samoyedic', 'Proto-Permic': 'Permic', 'Proto-Japonic': 'Japonic (from Proto-Japonic)', 'Proto-Ryukyuan': 'Ryukyuan',
+    'Proto-Finnic': 'Finnic', 'Proto-Turkic': 'Turkic', 'Proto-Malayo-Polynesian': 'Malayo-Polynesian', 'Indo-European': 'Indo-European (average)',
+    synthetic: 'Invented family pattern', 'synthetic:Indo-European': 'Invented Indo-European pattern', all: 'All measured families (average)', off: 'Hand-written changes only' };
+  const NORTH_GERMANIC = new Set(['isl', 'swe', 'dan', 'nor', 'non', 'gmh-sv']);
+  const HIGH_GERMAN = new Set(['deu', 'ltz', 'yid', 'gmh', 'goh']);
+  const BRITTONIC = new Set(['cym', 'bre', 'wlm', 'xbm', 'cnx-m', 'cnx']);
+  // the measured table closest to the starting language (docs/MEASURED.md section 5)
+  const autoTable = (o = S) => {
+    const m = D.LANGUAGES.find(x => x.id === o.langId) || {}, sub = m.sub || '', id = o.langId;
+    const t = /Italic|Romance/.test(sub) ? 'Latin'
+      : /Germanic/.test(sub) ? (NORTH_GERMANIC.has(id) ? 'Old Norse' : HIGH_GERMAN.has(id) ? 'Middle High German' : id === 'eng' || id === 'ang' ? 'English' : 'Proto-West Germanic')
+      : /Indo-Aryan/.test(sub) ? 'Sanskrit' : /Hellenic|Graeco/.test(sub) ? 'Ancient Greek'
+      : /Celtic/.test(sub) ? (BRITTONIC.has(id) ? 'Middle Welsh' : 'Old Irish')
+      : /Slavic|Baltic/.test(sub) ? (id === 'pol' || id === 'pol-o' ? 'Old Polish' : id === 'ces' || id === 'ces-o' || id === 'slk' ? 'Old Czech' : ['rus', 'ukr', 'bel', 'orv-n'].includes(id) ? 'Old East Slavic' : 'Proto-Slavic')
+      : /Iranian/.test(sub) ? 'Proto-Iranian'
+      : /Armen/.test(sub) ? 'Old Armenian' : o.family === 'Kartvelian' ? 'Old Georgian' : o.family === 'Koreanic' ? 'Middle Korean' : o.family === 'Japonic' ? 'Old Japanese'
+      : o.family === 'Uralic' ? (/Saami|Sami/.test(sub) ? 'Proto-Sami' : /Samoyed/.test(sub) ? 'Proto-Samoyedic' : /Permi/.test(sub) ? 'Proto-Permic' : 'Proto-Finnic')
+      : o.family === 'Turkic' ? (/Oghuz/.test(sub) ? 'Old Anatolian Turkish' : 'Proto-Turkic')
+      : o.family === 'Austronesian' ? (id === 'jav' ? 'Old Javanese' : 'Proto-Malayo-Polynesian') : null;
+    // unmeasured and invented languages: a pattern of their own, drawn around Indo-European or all families (MEASURED.md section 12)
+    const invented = o.family === 'Indo-European' && Sim.TABLE_FAMILIES.includes('Indo-European') ? 'synthetic:Indo-European' : 'synthetic';
+    return t && Sim.TABLE_FAMILIES.includes(t) ? t : invented;
+  };
+  const tableFor = o => o.profile && o.profile !== 'auto' ? o.profile : autoTable(o);
+  window.PaniniTableLoaded = () => { if ($('profile')) fillProfiles(); };
+  function fillProfiles() {
+    const keep = S.profile || 'auto';
+    const fams = Sim.TABLE_FAMILIES.filter(f => f !== 'all' && f !== 'Indo-European');
+    const extra = ['synthetic', ...(Sim.TABLE_FAMILIES.includes('Indo-European') ? ['synthetic:Indo-European', 'Indo-European'] : []), 'all', 'off'];
+    $('profile').innerHTML = `<option value="auto">Auto (${esc(TABLE_NAMES[autoTable()] || autoTable())})</option>` + fams.map(f => `<option value="${esc(f)}">${esc(TABLE_NAMES[f] || f)}</option>`).join('') + extra.map(f => `<option value="${esc(f)}">${esc(TABLE_NAMES[f])}</option>`).join('');
+    $('profile').value = [...$('profile').options].some(o => o.value === keep) ? keep : 'auto';
+    rateRowUI();
+  }
+  // the hand-written changes' own rate only counts when the measured table is off (MODELS.md section 3.3)
+  const rateRowUI = () => { $('soundRateRow').hidden = !langs().some(o => o.profile === 'off'); };
+  $('profile').addEventListener('change', () => { S.profile = $('profile').value; persist(); rateRowUI(); });
+  const strictVal = () => Math.round(Math.pow(10, +$('strict').value));
+  const strictUI = () => { const v = +$('strict').value; $('strictOut').textContent = v >= 3.2 ? 'very closely' : v >= 2.4 ? 'closely' : v >= 1.7 ? 'loosely' : 'very loosely'; };
+  $('strict').addEventListener('input', strictUI); strictUI();
+
+  // contact language: any starting language, or a random one
+  $('donorPreset').innerHTML = '<option value="random">Random</option>' + D.LANGUAGES.slice().sort((a, b) => a.name.localeCompare(b.name)).map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('');
+  $('donorPreset').value = 'lat';
+  function config(donorSpec) {
+    const donor = donorSpec || { random: true }, all = inRun(langs()), several = all.length > 1, lines = (w, ok) => Object.entries(w).filter(([g]) => !ok || ok(g)).map(([g, f]) => `${g} = ${f}`).join('\n');
+    // one of several: an invented one begins as it is at its era; alone, it has a prehistory instead
+    const spec = o => { const name = nameOf(o), x = o.origin === 'random' && Sim.randomLanguage(Sim.makeRng(o.born), null, o.era); return { name, short: name, text: lines(x ? toWords(x.text) : o.words), stress: (x ? x.stress : o.stress) || undefined, made: x ? o.era : undefined, from: o.from || undefined }; }, S0 = all[0], name = S0.name.trim() || (invented() ? '' : 'My language');
+    return {
+      others: several ? all.slice(1).map(o => Object.assign({ id: (o.origin || '').startsWith('lang:') ? o.langId : undefined, table: tableFor(o), borrow: o.borrow }, spec(o))) : undefined,
+      seed: $('seed').value.trim() || ('s' + Math.floor(Math.random() * 1e6)), centuries: num('centuries'),
+      lambda: num('lambda'), mu: num('mu'), nLanguages: num('nLanguages'), nMode: nModeVal(), spread: num('spread'), customFields: Object.assign({}, ...all.map(o => o.custom)),
+      burstProb: num('burstProb'), fixedRates: $('fixedRates').checked, sigma: num('sigma'),
+      table: tableFor(S0), profile: autoProfile(S0), strictness: strictVal(),
+      soundRate: num('soundRate'), lexRate: num('lexRate'), borrowRate: S0.borrow, borrowMatrix: matrixOf(rates[0]), borrowLater: rates.length > 1 ? rates.slice(1).map(laterOf) : undefined, irregularity: num('irregularity'),
+      start: Object.assign(several ? spec(S0) : { name, short: name, text: lines(S0.words, g => !invented() || FORAGER.has(g)), stress: S0.stress || undefined, made: invented() ? S0.era : undefined }, { grammar: (S0.origin || '').startsWith('lang:') ? S0.grammar : undefined }),
+      prehistory: invented() && !several ? { era: S0.era, centuries: num('preC') } : undefined,
+      contact: { enabled: $('contactOn').checked, donor, windows: [{ from: Math.min(num('cFrom'), num('cTo')), to: Math.max(num('cFrom'), num('cTo')), intensity: num('cInt'), kind: $('cKind').value }] },
+    };
+  }
+  $('sGrow').addEventListener('click', grow);
+
+  // ---------- simulation and tree ----------
+  let R = null;
+  const st = { phase: 'grow', t: 0, gen: 0, sel: 0, tab: 'words', gloss: null, off: false, evo: null, hist: true }; // off: no language is picked
+  // st.pre: the panels show a language of the prehistory instead of one of the main tree
+  const viewed = () => st.pre ? R.pre.run : R;
+  const L = id => viewed().lineages[id], T = id => R.lineages[id];
+  const visibleAt = (l, g) => (l.parent == null ? l.born : l.born + 1) <= g && g <= l.end;
+  // a living branch that was left out of a "keep evolving" run stays as it was at its last century
+  const frozen = (l, g) => l.endType === 'alive' && l.end < g;
+  const snapAt = (l, g) => l.snaps[Math.max(0, Math.min(g, l.end) - l.born)];
+  const aliveAt = g => viewed().lineages.filter(l => visibleAt(l, g) || frozen(l, g)).sort((a, b) => a.y - b.y);
+  const path = l => { const p = []; for (let x = l; x; x = x.parent == null ? null : L(x.parent)) p.unshift(x); return p; };
+  const lineageAt = (l, g) => { for (const x of path(l).reverse()) if (visibleAt(x, g)) return x; return l; };
+
+  function grow() {
+    const dv = $('donorPreset').value;
+    if ($('contactOn').checked && dv !== 'random') {
+      $('sGrow').disabled = true; $('sMsg').textContent = 'Loading the contact language…';
+      D.loadLanguage(dv, (err, spec) => { $('sGrow').disabled = false; if (err) { $('sMsg').textContent = err.message; return; } growWith(spec); });
+    } else growWith(null);
+  }
+  function growWith(donorSpec) {
+    const cfg = config(donorSpec);
+    if (!cfg.start.text.trim()) { $('sMsg').textContent = 'There are no words yet.'; return; }
+    const go = () => run(cfg, null, { lang: inRun(langs())[0].langId || null, born: invented() && !S.others.length ? S.born : null, donor: cfg.contact.enabled && donorSpec ? $('donorPreset').value : null });
+    fillOthers(cfg).then(go, err => { $('sMsg').textContent = err.message; });
+  }
+  // the grammar and, in a shared link, the words of starting languages from the catalog
+  async function fillOthers(cfg) { for (const o of cfg.others || []) if (o.id) { const spec = await loadLang(o.id); Object.assign(o, { text: o.text || startText(spec), stress: o.stress || spec.stress || undefined, grammar: spec.grammar || undefined }); } }
+  // Simulations run in a background worker made of the page's own simulation scripts (src/worker.js). It keeps the
+  // finished runs; the page holds copies. If a worker can't start, the run happens here and the page waits.
+  let worker = null, noWorker = false, sentTable = false, jobs = 0, busy = null; // busy: { job, done, fail, say }
+  const SIM_PARTS = /^\/\* (phonology|changes|lexdata|lexdata-ancient|lexdata-pie|lexdata-more|grammardata|changedata|typology|tablechange|grammarstart|grammargroups|inflect|grammardraw|stateprofiledata|stateprofile|erasdata|routedata|ratedata|widecounts|data|constructions|examples|examplemap|realize|grammar|engine|wide|worker)\.js \*\//;
+  function runWorker() {
+    if (worker || noWorker) return worker;
+    try {
+      const code = [...document.scripts].map(x => x.textContent).filter(t => SIM_PARTS.test(t));
+      const url = URL.createObjectURL(new Blob(['self.window = self;\n', code.join('\n')], { type: 'text/javascript' }));
+      worker = new Worker(url); sentTable = false;
+      worker.onmessage = ev => {
+        const m = ev.data, b = busy; if (m.said) { const f = asked.get(m.said); asked.delete(m.said); if (f) f(m.result); return; } if (!b || m.job !== b.job) return;
+        if (m.progress) return;
+        busy = null; if (m.error) b.fail(new Error(m.error)); else { m.result.runId = m.id; b.done(m.result); }
+      };
+      worker.onerror = ev => { ev.preventDefault(); console.error(ev.message); const b = busy; worker = null; noWorker = true; busy = null; if (b) { if (b.here) b.here(); else b.fail(new Error('The background run stopped')); } };
+    } catch (err) { worker = null; noWorker = true; }
+    return worker;
+  }
+  // here: the same work without a worker
+  function simulate(msg, how) {
+    // a real language's own forms (data/forms) go to the worker with the words, but not into links
+    const id = msg.cfg && msg.cfg.start && !msg.cfg.start.random && msg.cfg.start.grammar && msg.cfg.start.grammar.id;
+    if (msg.cfg && msg.cfg.others) msg = Object.assign({}, msg, { cfg: Object.assign({}, msg.cfg, { others: msg.cfg.others.map(o => o.id && (window.PaniniForms || {})[o.id] ? Object.assign({}, o, { forms: window.PaniniForms[o.id] }) : o) }) });
+    const go = () => simulateNow(id && (window.PaniniForms || {})[id] ? Object.assign({}, msg, { cfg: Object.assign({}, msg.cfg, { start: Object.assign({}, msg.cfg.start, { forms: window.PaniniForms[id] }) }) }) : msg, Object.assign({}, how, { done: r => { if (r.cfg && r.cfg.start) delete r.cfg.start.forms; ((r.cfg || {}).others || []).forEach(o => { delete o.forms; }); how.done(r); } }));
+    if (id && !(window.PaniniForms || {})[id]) D.loadLanguage(id, go); else go();
+  }
+  function simulateNow(msg, { say, done, fail, here }) {
+    const direct = () => { busy = { job: ++jobs }; setTimeout(() => { let r; try { r = here(); } catch (err) { busy = null; fail(err); return; } busy = null; done(r); }, 20); };
+    const w = runWorker(); if (!w || (msg.cmd === 'more' && msg.id == null)) { direct(); return; }
+    if (!sentTable && window.PaniniChangeTable) { w.postMessage({ table: window.PaniniChangeTable, grammar: window.PaniniGrammarTable }); sentTable = !!window.PaniniGrammarTable; }
+    busy = { job: ++jobs, say, done, fail, here: msg.cmd === 'run' ? direct : null };
+    w.postMessage(Object.assign({ job: busy.job, keep: R ? R.runId : null }, msg));
+  }
+  // a clause in several languages, from whoever holds the run: its sound laws stay there (src/inflect.js)
+  const asked = new Map(); let asks = 0;
+  const sentences = (clause, cols, only) => new Promise(res => { const run = viewed(); if (run === R && run._ctx || !worker || R.runId == null) { res(Sim.sayClause(run, clause, cols, only)); return; } const n = ++asks; asked.set(n, x => res(x || Sim.sayClause(run, clause, cols, only))); worker.postMessage({ cmd: 'say', n, id: R.runId, pre: !!st.pre, clause, cols, only }); });
+  // one sentence that shows a grammar change (Sim.example), from wherever the run lives
+  const example = (id, e) => new Promise(res => {
+    const run = viewed(), here = () => Sim.example(run, id, e.gen, e);
+    if (run === R && run._ctx || !worker || R.runId == null) { res(here()); return; }
+    const n = ++asks; asked.set(n, x => res(x)); worker.postMessage({ cmd: 'example', n, id: R.runId, pre: !!st.pre, of: [id, e.gen, e] });
+  });
+  let lastCfg = null;
+  // ---------- sharing (src/share.js) ----------
+  // what a link needs to grow this family again; a language from the catalog goes in by id if its words are unchanged
+  let lastSrc = { lang: null, donor: null };
+  function recipeOf(cfg, src) {
+    const c = JSON.parse(JSON.stringify(cfg)); let lang = null; if (c.prehistory) delete c.prehistory.run; delete c.contact.donor; if (c.others) c.others = c.others.map(o => o.id ? { id: o.id, name: o.name, table: o.table, from: o.from, borrow: o.borrow } : { name: o.name, text: o.text, stress: o.stress, table: o.table, made: o.made, from: o.from, borrow: o.borrow });
+    if (src.lang) D.loadLanguage(src.lang, (err, spec) => { // already loaded, so this answers at once
+      if (!err && startText(spec) === cfg.start.text && (spec.stress || undefined) === cfg.start.stress && JSON.stringify(spec.grammar || undefined) === JSON.stringify(cfg.start.grammar)) lang = src.lang;
+    });
+    const spec = src.born && bornSpec(src.born), born = spec && bornText(spec) === cfg.start.text && (spec.stress || undefined) === cfg.start.stress ? src.born : null;
+    if (lang || born) c.start = { name: c.start.name, made: c.start.made, from: c.start.from };
+    return { v: 1, cfg: c, lang, born, donor: src.donor, more: [], names: {} };
+  }
+  const startText = spec => Object.entries(toWords(spec.text)).map(([g, f]) => `${g} = ${f}`).join('\n');
+  const bornText = spec => Object.entries(toWords(spec.text)).filter(([g]) => FORAGER.has(g)).map(([g, f]) => `${g} = ${f}`).join('\n');
+  let link = null; // a promise of the current family's, started early because copying must happen right at the click
+  function makeLink() {
+    link = null; const of = R; if (!of || !of.recipe) return; of.recipe.check = of.recipe.check || Share.check(of);
+    link = Share.pack(of.recipe); link.catch(err => console.error(err));
+  }
+  // the address shows a link only while it matches the family on the page
+  const setHash = h => { try { history.replaceState(null, '', location.pathname + location.search + h); } catch (_) {} };
+  async function copyLink() {
+    const b = $('share'), h = await link; if (!h) return; setHash(h);
+    const url = (location.protocol === 'file:' ? 'https://k2r3nr5j.github.io/panini/' : location.origin + location.pathname) + h;
+    let ok = true; try { await navigator.clipboard.writeText(url); } catch (_) { ok = false; }
+    b.textContent = ok ? 'Copied' : 'Link is in the address bar'; setTimeout(() => { b.textContent = 'Copy link'; }, 2000);
+  }
+  const loadLang = id => new Promise((res, rej) => D.loadLanguage(id, (err, spec) => err ? rej(err) : res(spec)));
+  async function openLink() {
+    const say = t => { $('openMsg').textContent = t; }; show('open'); say('Opening a shared family…');
+    try {
+      if (!window.PaniniChangeTable || !window.PaniniGrammarTable) await new Promise((res, rej) => { const t0 = Date.now(), t = setInterval(() => { if (window.PaniniChangeTable && window.PaniniGrammarTable) { clearInterval(t); res(); } else if (Date.now() - t0 > 60000) { clearInterval(t); rej(new Error('The change tables did not load')); } }, 50); });
+      const r = Share.clean(await Share.unpack(location.hash), { tables: Object.keys(TABLE_NAMES), profiles: ['hand', ...Sim.PROFILES, ...Object.keys(Sim.LANG_PROFILES).map(k => 'lang:' + k)], languages: D.LANGUAGES.map(l => l.id), eras: Sim.ERA_IDS, fields: Object.keys(D.FIELDS) });
+      if (r.lang) { const spec = await loadLang(r.lang); Object.assign(r.cfg.start, { text: startText(spec), stress: spec.stress || undefined, grammar: spec.grammar || undefined }); }
+      else if (r.born) { const spec = bornSpec(r.born); Object.assign(r.cfg.start, { text: bornText(spec), stress: spec.stress || undefined }); }
+      if (r.donor) r.cfg.contact.donor = await loadLang(r.donor); await fillOthers(r.cfg);
+      const step = msg => new Promise((done, fail) => simulate(msg, { say, done, fail, here: () => msg.cmd === 'run' ? Sim.simulate(msg.cfg) : Sim.continueSim(R, msg.opts) }));
+      const recipe = recipeOf(r.cfg, r);
+      R = await step({ cmd: 'run', cfg: r.cfg });
+      for (const opts of r.more) R = await step({ cmd: 'more', id: R.runId, names: R.lineages.map(l => l.name), opts });
+      R.recipe = Object.assign(recipe, { more: r.more, names: r.names }); lastCfg = r.cfg; lastSrc = { lang: r.lang, born: r.born, donor: r.donor };
+      for (const [id, n] of Object.entries(r.names)) if (R.lineages[id]) R.lineages[id].name = n;
+      present(Share.check(R) === r.check ? '' : 'Panini has changed since this link was made, so this family may not match the original.');
+    } catch (err) { console.error(err); R = null; say('This link could not be opened. It may be incomplete.'); }
+  }
+  window.addEventListener('hashchange', () => { if (/^#f[01]\./.test(location.hash)) location.reload(); });
+  // ---------- downloads: one table, everything for a language, or the whole family ----------
+  const TABLES = {
+    words(l, sn, root, evs, gen, wide) { const rw = root.snaps[0].words, rows = [['Meaning', l.name, ...(l === root ? [] : [root.name]), 'Origin']];
+      for (const g of Object.keys(sn.words).filter(g => !Gram.isMarker(g)).sort((a, b) => a.localeCompare(b))) { const w = sn.words[g]; if (!isWide(g) || !wide) rows.push([g, w[0], ...(l === root ? [] : [rw[g] ? rw[g][0] : '']), ORIGIN[w[1]] || w[1]]); }
+      for (const [g, by] of Object.entries(wide || {})) { const at = (x, c) => by[x.id] && by[x.id][0][Math.min(c, x.end) - x.born], w = at(l, gen), o = at(root, root.born); if (w) rows.push([g, w[0], ...(l === root ? [] : [o ? o[0] : '']), ORIGIN[w[1]] || w[1]]); } return rows; },
+    sounds(l, sn0, root) { const sn = { words: mainWords(sn0.words) }; // the two tables of the Sounds tab, and how often each sound is used
+      const inv = Sim.inventoryOf(sn.words), old = new Set(Sim.inventoryOf(mainWords(root.snaps[0].words)).map(x => x.key)), C = inv.filter(x => x.seg.t === 'C'), V = inv.filter(x => x.seg.t === 'V'), at = (L, f) => L.filter(f).map(x => x.key).join(' ');
+      const places = P.PLACES.filter(p => C.some(x => x.seg.place === p)), manners = P.MANNERS.filter(m => C.some(x => x.seg.manner === m));
+      return [['Consonants', ...places.map(p => P.PLACE_NAMES[p])], ...manners.map(m => [P.MANNER_NAMES[m], ...places.map(p => at(C, x => x.seg.place === p && x.seg.manner === m))]), [],
+        ['Vowels', 'Front', 'Central', 'Back'], ...['High', 'High-mid', 'Low-mid', 'Low'].map((h, i) => [h, ...['f', 'c', 'b'].map(b => at(V, x => x.seg.h === i && x.seg.b === b))]), [],
+        ['Sound', 'Uses', `In ${root.name}`], ...inv.slice().sort((a, b) => b.n - a.n).map(x => [x.key, x.n, old.has(x.key) ? 'yes' : 'no'])]; },
+    laws(l, sn, root, evs) { return [['Century', 'Language', 'Change', 'Rule', 'Examples'], ...evs('sound').map(e => [e.gen, L(e.lin).name, e.name, e.notation, e.examples.slice(0, 3).map(x => `${x.gloss} ${x.from} > ${x.to}`).join('; ')])]; },
+    grammar(l, sn, root, evs) {
+      const g = sn.grammar; if (!g) return [['No grammar for this language']]; const d = Gram.describe(g), f = k => sn.words[k] ? sn.words[k][0] : '';
+      return [['Rule', 'In this language'], ...d.settings, [], ['Marker', 'How', 'Form', 'Grew out of'], ...d.markers.map(([k, lab, how, src]) => [lab, how, g.m[k].type === 'none' ? '' : f(Gram.markerGloss(k)), src || '']), ...d.extra.map(([k, lab, how, src]) => [lab, how, f(k), src || '']), ...Object.keys(sn.words).filter(k => k.startsWith('~J:')).map(k => [`“${markerName(k)}”`, 'a word', f(k), '']), [],
+        ['Century', 'Language', 'Grammar change', 'From', 'To'], ...evs('grammar').map(e => [e.gen, L(e.lin).name, [e.text, ...(e.marks || [])].join('; '), e.what === 'feature' ? e.from : '', e.what === 'feature' ? e.to : ''])];
+    },
+  };
+  const TABLE_FILE = { words: 'words', sounds: 'sound table', laws: 'sound laws', grammar: 'grammar rules' };
+  const eventsTo = (l, gen) => kind => path(l).flatMap(x => x.events.filter(e => e.kind === kind && e.gen <= gen && (x === l || e.gen <= x.end))).sort((a, b) => a.gen - b.gen);
+  const tableOf = (kind, l, gen, wide) => Share.csv(TABLES[kind](l, snapAt(l, gen), path(l)[0], eventsTo(l, gen), gen, wide));
+  const fileName = t => t.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'language';
+  function saveFile(name, data, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); }
+  async function download(what, l) {
+    const dl = $('dl') && $('dl').querySelector('summary'), gen = st.gen; let wide = null;
+    if ((what === 'words' || what === 'all') && !st.pre && wideList(path(l)[0]).length) { if (dl) dl.textContent = 'Preparing…'; wide = await growWide(wideList(path(l)[0]), [...new Set([l.id, path(l)[0].id])]); if (dl) dl.textContent = 'Download'; }
+    if (TABLES[what]) { saveFile(`${fileName(l.name)}, century ${gen}, ${TABLE_FILE[what]}.csv`, tableOf(what, l, gen, wide), 'text/csv'); return; }
+    const all = (x, c, dir, more) => Object.keys(TABLES).map(k => [`${dir}${TABLE_FILE[k]}.csv`, tableOf(k, x, c, more)]);
+    if (what === 'all') { saveFile(`${fileName(l.name)}, century ${gen}.zip`, Share.zip(all(l, gen, '', wide)), 'application/zip'); return; }
+    // the whole family: a folder for each language as it was last spoken, all words side by side, and who came from whom
+    const used = new Map(), dir = x => { const n = fileName(x.name), k = (used.get(n) || 0) + 1; used.set(n, k); return (k > 1 ? `${n} ${k}` : n) + '/'; }, ls = R.lineages, living = ls.filter(x => x.endType === 'alive').sort((a, b) => a.y - b.y), last = x => x.snaps[x.snaps.length - 1].words;
+    const meanings = [...new Set([...roots(), ...living].flatMap(x => Object.keys(last(x))))].filter(g => !Gram.isMarker(g)).sort((a, b) => a.localeCompare(b));
+    const files = [['languages.csv', Share.csv([['Language', 'Came from', 'From century', 'To century', 'Ended'], ...ls.map(x => [x.name, x.parent == null ? '' : T(x.parent).name, x.born, x.end, { alive: 'still spoken', split: 'split', extinct: 'died out' }[x.endType] || x.endType])])],
+      ['words of all languages.csv', Share.csv([['Meaning', ...roots().map(x => `${x.name} (century ${x.born})`), ...living.map(x => x.name)], ...meanings.map(g => [g, ...roots().map(x => (x.snaps[0].words[g] || [''])[0]), ...living.map(x => (last(x)[g] || [''])[0])])])], ...ls.flatMap(x => all(x, x.end, dir(x)))];
+    saveFile(`${fileName(title())}.zip`, Share.zip(files), 'application/zip');
+  }
+  // from: the family whose prehistory is used again
+  function run(cfg, from, src) {
+    if (busy) return;
+    $('sGrow').disabled = true; const say = t => { $('sMsg').textContent = t; if (!$('v-tree').hidden) $('tCounter').textContent = t; }; say('');
+    const fail = err => { console.error(err); $('sGrow').disabled = false; say('The simulation stopped with an error: ' + err.message); syncMoreOne(); };
+    const here = () => Sim.simulate(from ? Object.assign({}, cfg, { prehistory: Object.assign({}, cfg.prehistory, { run: from.pre.run }) }) : cfg);
+    simulate({ cmd: 'run', cfg, preOf: from ? from.runId : null }, { say, fail, here, done: result => {
+      R = result; lastCfg = cfg; lastSrc = src; R.recipe = recipeOf(cfg, src); setHash('');
+      $('sGrow').disabled = false; $('sMsg').textContent = '';
+      present('');
+    } });
+  }
+  // show R from the start; warn goes before the notes at the end
+  function present(warn) {
+      layout();
+      st.phase = 'grow'; st.t = 0; st.gen = R.centuries; st.gloss = null; st.salt = Math.floor(Math.random() * 2 ** 32); st.spread = null; $('treeHide').hidden = true; st.tab = 'words';
+      st.sel = middle(); st.beside = []; st.filter = ''; st.fold = false; st.az = false; st.shown = PAGE; ownSize(); resetWide(); st.off = false; st.evo = null; st.hist = true; st.playing = null; st.sentence = st.typed = '';
+      if ($('sentIn')) { $('sentIn').value = ''; $('sentOut').innerHTML = ''; $('sentMsg').textContent = ''; }
+      $('tTitle').textContent = title();
+      $('explore').hidden = true; $('labels').innerHTML = ''; $('labels').dataset.live = ''; $('treeCanvas').classList.remove('clickable');
+      const tr = R.tree;
+      const aboutNote = tr.mode === 'random' ? `This family ended with ${tr.alive} language${tr.alive === 1 ? '' : 's'}. ` : tr.mode === 'about' ? `You asked for about ${R.cfg.nLanguages} languages on average; this family ended with ${tr.alive}. ` : '';
+      $('status').textContent = ''; st.note = tr.neverSurvived ? 'Every family died out with these rates, so this is a single language. Lower extinctions or raise splits in More settings.' : !tr.hit ? `Could not get exactly ${tr.target} languages; the closest was ${tr.alive}.` : (warn ? warn + ' ' : '') + aboutNote + (R.problems.length ? `Some words were skipped: ${R.problems.slice(0, 2).join('; ')}` : '');
+      preOpen = false; st.pre = false; show('tree'); animate();
+  }
+  // ---------- prehistory ----------
+  // the tree the starting language came out of; clicking another living language starts over from that one
+  const roots = () => { const l = R.lineages.filter(x => x.parent == null); return [...l.slice(1), l[0]]; }; // in the order they were added: the last one is the run's first
+  const list = names => names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  const title = () => { const l = roots(); return l.length > 1 ? list(l.map(x => x.name)) : `The ${l[0].name} family`; };
+  // the language shown first: the one in the middle of the tree
+  const middle = () => { const l = R.lineages.filter(x => x.endType === 'alive').sort((a, b) => a.y - b.y); return (l[Math.floor((l.length - 1) / 2)] || R.lineages[0]).id; };
+  let preOpen = false;
+  const PRE_ROW = 20, preShown = () => preOpen && st.phase === 'explore' && !!R.pre;
+  function preRows() { // the prehistory tree's rows: { y: lineage id → row, n }
+    const X = R.pre.run.lineages, y = {}; let n = 0;
+    const place = l => { if (!l.children.length) { y[l.id] = n++; return; } l.children.forEach(c => place(X[c])); const ys = l.children.map(c => y[c]); y[l.id] = (Math.min(...ys) + Math.max(...ys)) / 2; };
+    X.filter(l => l.parent == null).forEach(place); return { y, n };
+  }
+  function renderPre(g) { // g: the main tree's geometry; the picked language's line meets its root
+    const box = $('preBox'), btn = $('preBtn'), P0 = R.pre, rootY = g.y(T(0).y);
+    btn.hidden = !P0 || st.phase !== 'explore'; btn.style.top = rootY + 'px'; btn.setAttribute('aria-expanded', String(preShown()));
+    if (!preShown()) { box.innerHTML = ''; return; }
+    const X = P0.run.lineages, C = P0.centuries, { y } = preRows(), W = box.clientWidth, H = g.H, right = 92;
+    const px = c => 6 + c / C * (W - 6 - right), py = l => rootY + (y[l.id] - y[P0.node]) * PRE_ROW;
+    const on = new Set(); for (let l = X[P0.node]; l; l = l.parent == null ? null : X[l.parent]) on.add(l.id);
+    X.forEach(l => { l.y = y[l.id]; });
+    const line = l => `<path class="${on.has(l.id) ? 'on' : ''}" d="${l.parent != null ? `M${px(l.born)} ${py(X[l.parent])}V${py(l)}` : `M${px(0)} ${py(l)}`}H${l.id === P0.node ? W : px(l.end)}"/>`;
+    const sel = st.pre ? X[st.sel] : null;
+    const mark = sel ? `<path class="sel" d="M${px(sel.born)} ${py(sel)}H${px(sel.end)}"/><line class="cur" x1="${px(st.gen)}" x2="${px(st.gen)}" y1="18" y2="${H}"/>` : '';
+    const eras = P0.arrivals.map(a => `<line class="era" x1="${px(a.at)}" x2="${px(a.at)}" y1="18" y2="${H}"/><text x="${px(a.at)}" y="12">${esc(a.label.split(' ')[0])}</text>`).join('');
+    const tips = X.filter(l => !l.children.length).map(l => l.endType === 'alive'
+      ? `<g class="tip${sel === l ? ' sel' : ''}" data-node="${l.id}" role="button" tabindex="0"><text x="${px(l.end) + 7}" y="${py(l) + (l.id === P0.node ? -6 : 4)}">${esc(l.name)}</text></g>`
+      : `<text x="${px(l.end) + 4}" y="${py(l) + 4}">✕</text>`).join('');
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}">${eras}${X.filter(l => !on.has(l.id)).map(line).join('')}${X.filter(l => on.has(l.id)).map(line).join('')}${mark}${tips}</svg>`;
+    const see = (id, gen) => { if (!st.pre) st.back = { sel: st.sel, gen: st.gen }; st.pre = true; st.off = false; st.sel = id; st.gen = gen; st.sentFor = null; renderExplore(); };
+    box.querySelector('svg').addEventListener('click', e => {
+      const tip = e.target.closest('[data-node]'); if (tip) { see(+tip.dataset.node, C); return; }
+      const b = box.getBoundingClientRect(), gen = Math.max(0, Math.min(C, Math.round((e.clientX - b.left - 6) / (W - 6 - right) * C))), at = e.clientY - b.top;
+      const here = X.filter(l => visibleAt(l, gen)).sort((p, q) => Math.abs(py(p) - at) - Math.abs(py(q) - at))[0];
+      if (here) see(here.id, gen);
+    });
+    box.querySelectorAll('[data-node]').forEach(el => el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); see(+el.dataset.node, C); } }));
+  }
+  // a new family from the prehistoric language on view; the prehistory itself stays
+  function regenerate() {
+    const P0 = R.pre, id = st.sel;
+    $('regen').disabled = true; 
+    const seed = lastCfg.prehistory.seed != null ? lastCfg.prehistory.seed : lastCfg.seed; // the prehistory keeps its own
+    run(Object.assign({}, lastCfg, { seed: `${seed}/${Math.floor(Math.random() * 1e6)}`, table: R.cfg.table, prehistory: Object.assign({}, lastCfg.prehistory, { node: id, seed }) }), R, lastSrc);
+  }
+  function leavePre() { if (!st.pre) return; st.pre = false; st.sel = st.back.sel; st.gen = st.back.gen; st.sentFor = null; }
+  $('preBtn').addEventListener('click', () => { preOpen = !preOpen; if (!preOpen) leavePre(); st.editing = false; $('toName').setAttribute('aria-pressed', 'false'); renderExplore(); });
+
+  // a family's own average pace (on a log scale): colors and words compare a language with its family
+  const familyPace = run => { let t = 0, n = 0; for (const l of run.lineages) for (const s of l.snaps) if (s.rates) { t += Math.log(s.rates.sound); n++; } return Math.exp(n ? t / n : 0); };
+  let G = null;
+  function layout() {
+    let row = 0;
+    const place = l => { if (!l.children.length) { l.y = row++; return; } l.children.forEach(c => place(T(c))); const ys = l.children.map(c => T(c).y); l.y = (Math.min(...ys) + Math.max(...ys)) / 2; };
+    roots().forEach((l, i) => { if (i) row += 0.7; place(l); }); // a gap between families that aren't related
+    G = { rows: Math.max(1, row), pace: familyPace(R) };
+  }
+  // the tree's own size, dragged from its corner; double-click puts it back
+  $('grip').addEventListener('pointerdown', e => {
+    if (!R) return; e.preventDefault(); const box = $('treeScroll'), x0 = e.clientX, y0 = e.clientY, w0 = box.clientWidth, h0 = geom().H, max = box.parentElement.clientWidth; $('grip').setPointerCapture(e.pointerId); let raf1 = 0;
+    const move = ev => { st.treeH = Math.max(140, Math.min(3000, h0 + ev.clientY - y0)); const w = Math.max(300, Math.min(max, w0 + ev.clientX - x0)); box.style.width = w >= max - 2 ? '' : w + 'px'; if (!raf1) raf1 = requestAnimationFrame(() => { raf1 = 0; if (st.phase !== 'grow' && !st.playing) renderTree(); }); };
+    const up = () => { $('grip').removeEventListener('pointermove', move); $('grip').removeEventListener('pointerup', up); $('grip').removeEventListener('pointercancel', up); }; $('grip').addEventListener('pointermove', move); $('grip').addEventListener('pointerup', up); $('grip').addEventListener('pointercancel', up);
+  });
+  const ownSize = () => { st.treeH = null; $('treeScroll').style.width = ''; };
+  $('grip').addEventListener('dblclick', () => { ownSize(); if (R && st.phase !== 'grow' && !st.playing) renderTree(); });
+  function fullCam() { return { x0: 0, x1: R.centuries, y0: 0, y1: Math.max(1, G.rows - 1) }; }
+  // a word laid out over the whole tree ("Tree" by the word menu): each branch shows its form at the branch's end
+  const spread = () => st.phase === 'explore' && !st.editing ? st.spread : null;
+  const wordAtEnd = (l, sp) => sp.at(l, l.end);
+  const wordSpread = g => ({ name: quoted(g), at: (l, c) => (l.snaps[Math.max(0, Math.min(c, l.end) - l.born)].words[g] || [])[0] });
+  function geom(cam) {
+    const open = R.pre && preShown();
+    $('preBox').hidden = !open; $('treeScroll').classList.toggle('preopen', !!open); // before measuring
+    const W = $('treeBox').clientWidth; let padT = 34; const padB = 34, padL = R.pre ? 38 : 14, sp = spread();
+    const padR = sp && sp.sent ? Math.max(170, W * 0.44) : sp ? Math.min(W * 0.5, 130 + 11 * Math.max(6, ...R.lineages.filter(l => !l.children.length).map(l => [...(wordAtEnd(l, sp) || '')].length))) : 150, rowMax = sp && sp.sent ? 62 : sp ? 44 : 30, rowMin = sp && sp.sent ? 50 : sp ? 34 : 16;
+    // fit the window: rows get up to 30px each, but the tree is never taller than the screen
+    // allows unless that would squeeze rows below 16px
+    const room = Math.max(300, window.innerHeight - 260);
+    let H = st.treeH ? Math.max(st.treeH, padT + (G.rows - 1) * 9 + padB) : Math.max(Math.min(padT + (G.rows - 1) * rowMax + padB, room), padT + (G.rows - 1) * rowMin + padB);
+    const c = cam || fullCam();
+    const sx = (W - padL - padR) / (c.x1 - c.x0), sy = G.rows > 1 ? (H - padT - padB) / (c.y1 - c.y0) : 0;
+    if (open) { // room for the prehistory above and below the root's line
+      const { y, n } = preRows(), at = y[R.pre.node], rootY = padT + (T(0).y - c.y0) * sy;
+      const up = Math.max(0, at * PRE_ROW + 34 - rootY); padT += up; H += up;
+      H += Math.max(0, (n - 1 - at) * PRE_ROW + 16 - (H - rootY - up));
+    }
+    const zoom = sx / ((W - padL - padR) / R.centuries);
+    return { W, H, x: g => padL + (g - c.x0) * sx, y: r => padT + (r - c.y0) * sy, padL, padR, padT, cam: c, zoom };
+  }
+  // where the camera wants to be at time t: tight on the first branch's tip at first, then widening
+  // as the family branches, until it frames the whole tree at the end
+  function camTarget(t) {
+    const C = R.centuries, span = Math.max(1, G.rows - 1);
+    const ex = R.lineages.filter(l => l.born <= Math.max(0, t));
+    const minY = Math.min(...ex.map(l => l.y)), maxY = Math.max(...ex.map(l => l.y));
+    const z = Math.min(1, Math.max(t / C, G.rows > 1 ? (maxY - minY) / span : 0));
+    const wx = Math.min(C, 4 + (C - 4) * z);
+    let x1 = Math.min(C, t + 0.25 * wx), x0 = x1 - wx; if (x0 < 0) { x0 = 0; x1 = wx; }
+    let hy = G.rows > 1 ? Math.min(span, Math.max(2.5 + (span - 2.5) * z, maxY - minY + 1.6)) : span;
+    // keep the growing part centred (the window may extend past the tree's edges while zoomed in)
+    const y0 = (minY + maxY) / 2 - hy / 2;
+    return { x0, x1, y0, y1: y0 + hy };
+  }
+  const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const hex = h => { const m = h.replace('#', ''); const v = m.length === 3 ? m.split('').map(c => c + c).join('') : m; return [0, 2, 4].map(i => parseInt(v.slice(i, i + 2), 16)); };
+  // rate multiplier m -> color: grey at the average, blue when slower, red when faster (full at ×1/2.7 and ×2.7)
+  function rateColor(m, pal) {
+    const u = Math.max(-1, Math.min(1, Math.log(m)));
+    const b = u < 0 ? pal.slow : pal.fast, k = Math.abs(u);
+    return `rgb(${pal.mid.map((c, i) => Math.round(c + (b[i] - c) * k)).join(',')})`;
+  }
+  function draw(t, cursor, cam) {
+    const cv = $('treeCanvas'); const g = geom(cam); const dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(g.W * dpr); cv.height = Math.round(g.H * dpr); cv.style.height = g.H + 'px';
+    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, g.W, g.H);
+    const pal = { slow: hex(cssVar('--slow')), mid: hex(cssVar('--mid')), fast: hex(cssVar('--fast')) };
+    const ink = cssVar('--ink'), faint = cssVar('--faint'), line = cssVar('--line'), muted = cssVar('--muted');
+    c.font = '11px Archivo, Arial, sans-serif'; c.textAlign = 'center';
+    const vis = g.cam.x1 - g.cam.x0, step = vis > 40 ? 10 : vis > 12 ? 5 : vis > 5 ? 2 : 1;
+    for (let k = Math.ceil(g.cam.x0 / step) * step; k <= g.cam.x1 + 1e-9; k += step) { c.fillStyle = line; c.fillRect(g.x(k), g.padT - 14, 1, g.H - g.padT - 6); c.fillStyle = muted; c.textAlign = k === 0 ? 'left' : 'center'; c.fillText(k === 0 && g.x(step) - g.x(0) > 66 ? 'century 0' : String(k), g.x(k), g.H - 8); }
+    if (R.pre && st.phase === 'explore') { c.strokeStyle = muted; c.lineWidth = 3; c.beginPath(); c.moveTo(preShown() ? 0 : 16, g.y(T(0).y)); c.lineTo(g.x(0), g.y(T(0).y)); c.stroke(); }
+    for (const l of R.lineages) {
+      if (l.born > t) continue;
+      const yy = g.y(l.y), to = Math.min(l.end, t);
+      c.lineCap = 'butt';
+      if (l.parent != null) { c.strokeStyle = faint; c.lineWidth = 1.5; c.beginPath(); c.moveTo(g.x(l.born), g.y(T(l.parent).y)); c.lineTo(g.x(l.born), yy); c.stroke(); }
+      const w = (l.id === st.sel && st.phase === 'explore' && !st.pre && !st.off ? 6 : 4) * Math.min(2.2, Math.max(1, Math.sqrt(g.zoom)));
+      for (let k = l.born; k < to; k++) {
+        const sn = l.snaps[k + 1 - l.born]; const m = sn && sn.rates ? sn.rates.sound / G.pace : 1;
+        c.strokeStyle = rateColor(m, pal); c.lineWidth = w;
+        c.beginPath(); c.moveTo(g.x(k), yy); c.lineTo(g.x(Math.min(k + 1, to)), yy); c.stroke();
+      }
+      if (l.endType === 'extinct' && t >= l.end) { c.fillStyle = faint; c.font = '13px Archivo, Arial, sans-serif'; c.textAlign = 'left'; c.fillText('✕', g.x(l.end) + 3, yy + 4.5); c.textAlign = 'center'; c.font = '11px Archivo, Arial, sans-serif'; }
+      if ((st.phase === 'grow' || st.playing) && to < l.end && to > l.born) {
+        const rad = 3.5 * Math.min(2, Math.max(1, Math.sqrt(g.zoom))), f = st.playing ? 0 : flashOf(l, to), dot = (size, fill, alpha) => { c.globalAlpha = alpha; c.fillStyle = fill; c.beginPath(); c.arc(g.x(to), yy, size, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1; };
+        dot(rad, ink, 1);
+        if (f) dot(rad * 0.68, cssVar('--bg'), Math.min(1, 1.6 * f)); // the inside turns white
+      }
+    }
+    if (cursor != null) { c.strokeStyle = ink; c.lineWidth = 1; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(g.x(cursor), g.padT - 20); c.lineTo(g.x(cursor), g.H - 22); c.stroke(); c.setLineDash([]); }
+    return g;
+  }
+  // names that appear while the tree grows: each language is labelled at its growing tip, and once it
+  // splits its name settles onto the middle of its branch (as an ancestor)
+  let liveEls = new Map();
+  function liveLabels(g, t) {
+    const box = $('labels');
+    if (box.dataset.live !== '1') { box.innerHTML = ''; box.dataset.live = '1'; liveEls = new Map(); }
+    const seen = new Set();
+    for (const l of R.lineages) {
+      if (l.born > t) continue;
+      const ended = t >= l.end, tip = !l.children.length;
+      let x, cls;
+      if (!ended) { x = g.x(t) + 9; cls = 'lbl tip live'; }
+      else if (!tip) { if (l.parent != null && g.x(l.end) - g.x(l.born) < 44) continue; x = l.parent == null ? g.x(l.born) + 2 : (g.x(l.born) + g.x(l.end)) / 2; cls = 'lbl inner live'; }
+      else { x = g.x(l.end) + (l.endType === 'extinct' ? 18 : 8); cls = 'lbl tip live' + (l.endType === 'extinct' ? ' dead' : ''); }
+      let el = liveEls.get(l.id);
+      if (!el) { el = document.createElement('span'); el.textContent = l.name; box.appendChild(el); liveEls.set(l.id, el); }
+      if (el.className !== cls) el.className = cls;
+      el.style.left = x + 'px'; el.style.top = g.y(l.y) + 'px';
+      el.style.transform = cls.includes('inner') ? (l.parent == null ? 'translateY(-135%)' : '') : '';
+      seen.add(l.id);
+    }
+    for (const [id, el] of liveEls) if (!seen.has(id)) { el.remove(); liveEls.delete(id); }
+  }
+  // ---------- major changes on the tree ----------
+  // While the tree grows, the inside of the dot at the head of a branch flashes white at every grammar change and at every sound change that
+  // touches a twentieth of the words. Not thinned out: a fast branch should flash more than a slow one.
+  const changeText = e => {
+    if (e.kind === 'sound') return e.name.replace(/\s*\([^()]*\)$/, '');
+    return e.what !== 'feature' ? e.text : (e.marks || [])[0] || `${e.text} ${e.from} → ${e.to}`;
+  };
+  const FLASH = 180; // ms
+  let picked = { run: null, c: 0, list: [], by: new Map() };
+  function majors() {
+    if (picked.run === R && picked.c === R.centuries) return picked.list;
+    const list = [], many = Object.keys(R.lineages[0].snaps[0].words).length / 20;
+    for (const l of R.lineages) {
+      const by = new Map();
+      for (const e of l.events) {
+        if (e.gen <= l.born || e.gen > l.end) continue;
+        const kind = e.kind === 'sound' ? e.affected >= many && 'sound' : e.kind === 'grammar' && 'grammar';
+        if (kind) { if (!by.has(e.gen)) by.set(e.gen, []); by.get(e.gen).push([kind, e]); }
+      }
+      for (const [gen, es] of by) es.forEach(([kind, e], i) => list.push({ l, e, kind, gen, at: gen - 1 + (i + 0.5) / es.length, text: changeText(e), key: [l.id, gen, i].join(':') }));
+    }
+    const by = new Map(R.lineages.map(l => [l.id, list.filter(m => m.l === l).sort((a, b) => a.at - b.at)]));
+    picked = { run: R, c: R.centuries, list, by }; return list;
+  }
+  // the latest change of a branch, and how much of its flash is left (1 to 0)
+  function flashOf(l, t) {
+    majors(); let last = null;
+    for (const m of picked.by.get(l.id) || []) { if (m.at > t) break; last = m; }
+    const left = last ? 1 - (t - last.at) * st.pace / FLASH : 0; return Math.max(0, left);
+  }
+  const pen = document.createElement('canvas').getContext('2d');
+  function drawSpot(g) { // the change picked in a list
+    const box = $('spots'), e = st.mark; box.innerHTML = '';
+    if (!e || spread() || st.editing || st.phase !== 'explore') return;
+    const l = T(e.lin); if (!l || !l.events.includes(e)) return;
+    const m = majors().find(x => x.e === e), x = g.x(m ? m.at : e.gen - 0.5), y = g.y(l.y), text = changeText(e); if (x < 0 || x > g.W || y < 0 || y > g.H) return;
+    pen.font = '11.5px Archivo, Arial, sans-serif'; const w = pen.measureText(text).width + 10;
+    const left = Math.round(Math.max(2, Math.min(g.W - w - 2, x - w / 2)) - x), up = y < 28 ? 36 : 0; // under the branch where there is no room above
+    box.innerHTML = `<button class="spot" type="button" aria-label="${esc(`Century ${e.gen}, ${l.name}: ${text}`)}" style="transform:translate(${x}px,${y}px)"><span style="transform:translate(${left}px,${up}px)">${esc(text)}</span></button>`;
+  }
+  // a change picked in the Sound laws or Grammar list shows on the tree; picked again, it goes
+  function wireMarks(evs) {
+    const rows = [...$('langPanel').querySelectorAll('[data-mark]')], show = () => rows.forEach(el => el.setAttribute('aria-pressed', String(evs[+el.dataset.mark] === st.mark))); show();
+    const pick = el => { const e = evs[+el.dataset.mark]; st.mark = st.mark === e ? null : e; if (st.pre) { leavePre(); renderExplore(); return; } renderTree(); show(); if (st.mark) $('treeScroll').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+    rows.forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button');
+      el.addEventListener('click', ev => { if (!ev.target.closest('button, .exline')) pick(el); });
+      el.addEventListener('keydown', ev => { if (ev.target === el && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); pick(el); } }); });
+  }
+  let raf = null;
+  function stopAnim() { if (raf) cancelAnimationFrame(raf); raf = null; }
+  // continuing a run: start close on the branches that grow, widen to the whole tree as they do
+  function camCont(t, from, focus, p) {
+    const full = fullCam(), C = R.centuries;
+    const ex = R.lineages.filter(l => focus.has(l.id) && l.born <= t);
+    const ys = ex.length ? ex.map(l => l.y) : [0];
+    const minY = Math.min(...ys) - 1.2, maxY = Math.max(...ys) + 1.2;
+    const z = p * p * (3 - 2 * p);
+    const x0 = Math.max(0, from - 6) * (1 - z), x1 = Math.min(C, Math.max(t + 1.5, (from + 6) * (1 - z) + C * z));
+    const y0 = minY + (full.y0 - minY) * z, y1 = maxY + (full.y1 - maxY) * z;
+    return { x0, x1, y0, y1 };
+  }
+  function animate(opt) {
+    stopAnim();
+    const from = (opt && opt.from) || 0, focus = opt && opt.focus, done = (opt && opt.done) || finishGrow;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const span = R.centuries - from;
+    const dur = reduce ? 0 : from ? Math.max(3500, Math.min(12000, span * 520)) : Math.max(8000, Math.min(20000, R.centuries * 520));
+    const t0 = performance.now();
+    st.pace = dur / span; $('spots').innerHTML = '';
+    let cam = from ? camCont(from, from, focus, 0) : camTarget(0), last = t0, settleUntil = null;
+    $('preBtn').hidden = true;
+    $('tCtl').innerHTML = `<span class="hint">Branches grow century by century. Color shows how fast each language is changing.</span><button class="btn small" id="skip" type="button">Skip to the end</button>`;
+    $('skip').addEventListener('click', () => { stopAnim(); done(); });
+    const frame = now => {
+      const p = dur ? Math.max(0, Math.min(1, (now - t0) / dur)) : 1; // a frame's timestamp can precede t0
+      st.t = from + p * span;
+      const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now;
+      const tgt = p < 1 ? (from ? camCont(st.t, from, focus, p) : camTarget(st.t)) : fullCam();
+      const k = dur ? 1 - Math.exp(-dt / 0.45) : 1;
+      for (const key of ['x0', 'x1', 'y0', 'y1']) { cam[key] += (tgt[key] - cam[key]) * k; if (!Number.isFinite(cam[key])) cam[key] = tgt[key]; }
+      const view = draw(st.t, null, cam); liveLabels(view, st.t);
+      const living = R.lineages.filter(l => (l.born <= st.t && st.t <= l.end && !(l.endType !== 'alive' && st.t >= l.end)) || (l.endType === 'alive' && l.end < st.t)).length || 1; // a branch left out of a continuation still counts
+      $('tCounter').textContent = `Century ${Math.floor(st.t)} · about ${(Math.floor(st.t) * 100).toLocaleString()} years · ${living} language${living === 1 ? '' : 's'}`;
+      if (p < 1) { raf = requestAnimationFrame(frame); return; }
+      // let the camera settle on the whole tree before the names appear
+      if (settleUntil == null) settleUntil = now + 1200;
+      const off = Math.max(...['x0', 'x1', 'y0', 'y1'].map(key => Math.abs(tgt[key] - cam[key])));
+      if (off > 0.02 && now < settleUntil) raf = requestAnimationFrame(frame); else done();
+    };
+    raf = requestAnimationFrame(frame);
+  }
+  function finishGrow() {
+    stopAnim();
+    st.t = R.centuries; st.editing = false;
+    $('status').textContent = st.note || '';
+    startExplore();
+  }
+
+  // ---------- a word or a sentence over time ----------
+  // The tree grows again, and every branch carries the word (or sentence) as it was said then. The picked language's line is spoken: the tree
+  // waits at each change until the sound is over.
+  function playTree(btn, show, stages) {
+    if (Player.btn === btn) { Player.stop(); return; }
+    Player.stop(); leavePre(); st.spread = show; st.editing = false; const C = R.centuries, pace = Math.max(160, Math.min(650, 9000 / C)); let target = 0, last = performance.now(), waiting = null;
+    if (!stages.length) stages = [{ g: 0, ipa: '' }]; const els = new Map(); let run = { t: 0 };
+    $('tree' + 'Scroll').scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    $('treeHide').hidden = false; $('treeHide').textContent = 'Stop';
+    const frame = now => {
+      if (st.playing !== run) return; run.t = Math.min(target, run.t + (now - last) / pace); last = now;
+      if (!$('v-tree').hidden) { playLabels(draw(run.t, null), run.t, show, els); $('tCounter').textContent = `Century ${Math.floor(run.t)} · about ${(Math.floor(run.t) * 100).toLocaleString()} years`; }
+      if (run.t >= target && waiting) { const f = waiting; waiting = null; f(); }
+      raf = requestAnimationFrame(frame);
+    };
+    const end = () => { if (st.playing !== run) return; st.playing = null; stopAnim(); if (waiting) { const f = waiting; waiting = null; f(); } if (!$('v-tree').hidden && st.phase === 'explore') { renderTree(); counter(); } };
+    Player.play(stages.map(x => x.ipa), btn, i => {
+      if (!i) { st.playing = run; $('labels').innerHTML = ''; $('labels').dataset.live = ''; $('spots').innerHTML = ''; renderPre(geom()); last = performance.now(); stopAnim(); raf = requestAnimationFrame(frame); }
+      target = i + 1 < stages.length ? stages[i + 1].g : C;
+    }, end, () => new Promise(res => { if (st.playing !== run) res(); else waiting = res; }));
+  }
+  function playLabels(g, t, show, els) {
+    for (const l of R.lineages) {
+      let e = els.get(l.id); if (l.born > t || l.parent != null && l.born === t) { if (e) { e.el.remove(); els.delete(l.id); } continue; }
+      const done = t >= l.end, split = done && l.children.length, form = show.at(l, Math.floor(Math.min(t, l.end)));
+      if (split && show.sent) { if (e) { e.el.remove(); els.delete(l.id); } continue; }
+      if (!e) { const el = document.createElement('span'); $('labels').appendChild(el); els.set(l.id, e = { el, form: null, since: -1e9 }); }
+      if (form !== e.form) { e.since = e.form == null ? -1e9 : performance.now(); e.form = form; e.html = `<b>${esc(l.name)}</b> <span class="ipa">${form ? esc(form) : '–'}</span>`; e.el.innerHTML = e.html; }
+      const ipa = e.el.querySelector('.ipa'); if (ipa) ipa.classList.toggle('chg', performance.now() - e.since < 500);
+      const x = g.x(Math.min(t, l.end)), y = g.y(l.y); e.el.className = `lbl ${split ? 'node' : 'tip'}${l.endType === 'extinct' && done ? ' dead' : ''}${show.sent ? ' said' : ''}${!st.off && on(l) ? ' sel' : ''}`;
+      const b = e.el.querySelector('b'); if (b) b.hidden = !!split;
+      e.el.style.cssText = split ? `right:${g.W - x + 4}px;top:${y - 4}px` : `left:${x + (l.endType === 'extinct' && done ? 18 : 9)}px;top:${y}px${show.sent ? `;max-width:${Math.max(120, g.W - x - 14)}px` : ''}`;
+    }
+  }
+  const on = l => l.id === st.sel; // the picked language's own branch
+  // the picked language's line: what was said at the start and at every change since
+  function stagesOf(show) { if (st.off || st.pre) return []; const out = [], from = path(T(st.sel))[0].born; for (let g = from; g <= R.centuries; g++) { const l = lineageAt(T(st.sel), g), x = show.at(l, g); if (x && (!out.length || out[out.length - 1].ipa !== x)) out.push({ g, ipa: x }); if (g >= T(st.sel).end) break; } if (out.length) out[0].g = from; return out.map(x => ({ g: x.g, ipa: x.ipa.replace(/⟨[^⟩]*⟩/g, '').trim() })); }
+
+  function renderTree() {
+    if (st.playing) { Player.stop(); return; } // ends in renderTree
+    $('labels').dataset.live = '';
+    const g = draw(st.t, st.phase === 'explore' && !st.pre ? st.gen : null); drawSpot(g);
+    renderPre(g);
+    const editable = st.phase === 'name' || !!st.editing, sp = spread();
+    $('treeHide').hidden = !sp; if (sp) $('treeHide').textContent = sp.sent ? 'Hide the sentence' : `Hide ${sp.name}`;
+    $('labels').innerHTML = R.lineages.filter(l => l.born <= st.t).map(l => {
+      const tip = !l.children.length, w = sp && wordAtEnd(l, sp), word = sp ? (w ? `<span class="ipa">${esc(w)}</span>${sp.sent ? '' : say(w)}` : '<span class="muted">no word</span>') : '', picked = st.phase === 'explore' && !st.pre && !st.off && l.id === st.sel, second = !st.pre && !st.off && (st.beside || []).includes(l.id);
+      if (sp && sp.sent && !tip) return '';
+      // with a word on show, an ancestor's label is its word, just before the point where it splits
+      if (sp && !tip) return w ? `<span class="lbl node${picked ? ' sel' : ''}" data-id="${l.id}" title="${esc(l.name)}" style="${l.parent == null && g.x(l.end) < 60 + 10 * [...w].length ? 'left:4px' : `right:${g.W - g.x(l.end) + 4}px`};top:${g.y(l.y) - 4}px">${word}</span>` : '';
+      if (!tip && l.parent != null && g.x(l.end) - g.x(l.born) < 44) return '';
+      const x = tip ? g.x(l.end) + (l.endType === 'extinct' ? 18 : 8) : (g.x(l.born) + g.x(l.end)) / 2;
+      const cls = `lbl ${tip ? 'tip' : 'inner'}${l.endType === 'extinct' ? ' dead' : ''}${sp && sp.sent ? ' said' : ''}${picked ? ' sel' : second ? ' sel2' : ''}`;
+      const rootStyle = l.parent == null && !tip ? `left:${g.x(l.born) + 2}px;transform:translateY(-135%)` : `left:${x}px`;
+      return `<span class="${cls}" data-id="${l.id}" style="${rootStyle};top:${g.y(l.y)}px${sp && sp.sent ? `;max-width:${g.W - x - 6}px` : ''}"${editable ? ' contenteditable="true" spellcheck="false"' : ''}>${sp && sp.sent ? `<b>${esc(l.name)}</b>` : esc(l.name)}${word}</span>`;
+    }).join('');
+    if (editable) $('labels').querySelectorAll('.lbl').forEach(el => {
+      el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
+      el.addEventListener('blur', () => { const v = el.textContent.trim(); const l = T(+el.dataset.id); if (v && v !== l.name) { l.name = v; R.recipe.names[l.id] = v; setHash(''); makeLink(); } else el.textContent = l.name; if (l.parent == null) $('tTitle').textContent = title(); });
+    });
+    if (st.phase === 'explore' && !st.editing) $('labels').querySelectorAll('.lbl').forEach(el => { el.style.cursor = 'pointer'; el.addEventListener('click', ev => { const l = T(+el.dataset.id); if (ev.shiftKey) { choosePoint(l, visibleAt(l, st.gen) ? st.gen : l.end, true); return; } if (!st.pre && !st.off && st.sel === l.id) deselect(); else choosePoint(l, visibleAt(l, st.gen) ? st.gen : l.end); }); });
+  }
+  $('treeHide').addEventListener('click', () => { st.spread = null; if (st.playing) Player.stop(); else renderTree(); });
+  // a language is picked with a click, and let go with another
+  const choosePoint = (l, gen, more) => {
+    if (more && !st.pre && !st.off && l.id !== lineageAt(T(st.sel), gen).id) { st.beside = st.beside.includes(l.id) ? st.beside.filter(x => x !== l.id) : [...st.beside, l.id].slice(-2); renderExplore(); return; }
+    st.beside = []; st.pre = false; st.off = false; st.evo = st.sel = l.id; st.gen = gen; renderExplore(); };
+  const deselect = () => { st.beside = []; st.off = true; st.evo = null; renderExplore(); };
+  window.addEventListener('resize', () => { if (R && !$('v-tree').hidden && st.phase !== 'grow' && !st.playing) renderTree(); });
+
+  // ---------- the wide word list (src/wide.js) ----------
+  // Loaded once a tree is open. Its words are worked out, in the worker that holds the run, when a row, a search or a sentence needs them;
+  // then they are in the run like any other (Wide.adopt).
+  const PAGE = 150, Wide = window.PaniniWideWordsEngine; let wideTable = null; const wideAsked = new Map();
+  const script = src => new Promise(res => { const e = document.createElement('script'); e.src = src; e.onload = () => res(true); e.onerror = () => res(false); document.head.appendChild(e); });
+  // where a family's wide words come from: a real language, an invented one at its era, or nowhere (your own words)
+  const sourceOf = l => { const c = R.cfg, i = R.lineages.filter(x => x.parent == null).indexOf(l), o = i ? (c.others || [])[i - 1] || {} : c.start; return o.id || o.grammar && o.grammar.id || (o.made ? '~' + o.made : null); };
+  let wideRoots = {};
+  function resetWide() { wideRoots = {}; for (const l of R.lineages) if (l.parent == null) { const s = sourceOf(l); if (s) wideRoots[l.id] = s; } }
+  async function loadWide() {
+    const run = R; if (!Object.keys(wideRoots).length) return;
+    await (wideTable = wideTable || script('data/wide/meanings.js')); if (!window.PaniniWide) { wideTable = null; return; }
+    if (!D.WIDE) D.setWide(window.PaniniWide);
+    await Promise.all(Object.values(wideRoots).filter(s => s[0] !== '~').map(s => { if (!wideAsked.has(s)) wideAsked.set(s, script(`data/wide/${s}.js`)); return wideAsked.get(s); }));
+    if (R !== run) return; Wide.setup(R, wideRoots, window.PaniniWideWords || {});
+    if (worker && R.runId != null) worker.postMessage({ cmd: 'wide', M: window.PaniniWide, words: Object.fromEntries(Object.values(wideRoots).filter(s => (window.PaniniWideWords || {})[s]).map(s => [s, window.PaniniWideWords[s]])) });
+    if (st.phase === 'explore' && !st.off && st.tab === 'words' && $('wRows')) drawRows();
+  }
+  const isWide = g => !!(D.WIDE && D.WIDE.at.has(g)), adopted = g => !!(R.adopted && R.adopted.has(g)), wideHere = (l, g) => !st.pre && !!R._wide && Wide.has(wideRoots[path(l)[0].id], R._wide.words, g);
+  const mainWords = w => R.adopted && R.adopted.size ? Object.fromEntries(Object.entries(w).filter(([g]) => !isWide(g))) : w;
+  let wideNames = { of: null, root: null, list: [] };
+  const wideList = root => { if (st.pre || !R._wide) return []; if (wideNames.of !== R._wide || wideNames.root !== root.id) wideNames = { of: R._wide, root: root.id, list: Wide.names(wideRoots[root.id], R._wide.words) }; return wideNames.list; };
+  // names: wide words to work out. only: for these languages, without keeping them
+  function growWide(names, only) {
+    const run = R; names = only ? names : names.filter(g => isWide(g) && !adopted(g)); if (!names.length || !run._wide) return Promise.resolve({});
+    const keep = g => { if (g && !only && R === run) Wide.adopt(run, g); return g || {}; };
+    if (!worker || run.runId == null || run._ctx) return Promise.resolve(keep(Wide.grow(run, names, only)));
+    return new Promise(res => { const n = ++asks; asked.set(n, res); worker.postMessage({ cmd: 'grow', n, id: run.runId, roots: wideRoots, names, only }); }).then(keep);
+  }
+
+  // ---------- explore ----------
+  // the "just this one" button follows the selected language; only a living tip can grow
+  // "keep evolving" grows the branch you picked: the whole family at first (the root),
+  // or any ancestor or tip you click; only its living languages grow
+  const livingUnder = id => { const out = []; const walk = l => { if (l.endType === 'alive' && l.end === R.centuries) out.push(l.id); l.children.forEach(c => walk(T(c))); }; walk(T(id)); return out; };
+  function syncMoreOne() {
+    if (!$('moreGo') || !R) return;
+    $('keep').hidden = $('toName').hidden = !!st.pre; $('regen').hidden = !st.pre;
+    if (st.pre) {
+      const l = L(st.sel), ok = l.endType === 'alive';
+      $('regen').textContent = `Regenerate from ${l.name}`; $('regen').disabled = !ok || !!busy; $('regen').title = ok ? '' : 'Only a language still spoken at the end of the prehistory can start a family';
+      return;
+    }
+    const ids = st.evo == null ? roots().flatMap(l => livingUnder(l.id)) : livingUnder(st.evo);
+    $('moreWho').textContent = st.evo != null ? T(st.evo).name : roots().length > 1 ? 'all families' : T(0).name;
+    $('moreGo').disabled = !ids.length || !!busy; $('moreGo').title = ids.length ? '' : 'Nothing in this branch is still spoken';
+  }
+  function keepEvolving(evoId) {
+    const only = evoId == null || evoId === 0 && roots().length === 1 ? null : livingUnder(evoId);
+    const extra = num('moreC');
+    const from = R.centuries, n0 = R.lineages.length;
+    const roots = R.lineages.filter(l => l.endType === 'alive' && l.end === from && (only == null || only.includes(l.id))).map(l => l.id);
+    if (busy) return;
+    const opts = { centuries: extra, only, seed: 'more' + Math.random() }, say = t => { $('tCounter').textContent = t; };
+    $('moreGo').disabled = true;
+    simulate({ cmd: 'more', id: R.runId, names: R.lineages.map(l => l.name), opts }, { say, here: () => Sim.continueSim(R, opts), fail: err => { $('status').textContent = err.message; renderExplore(); }, done: result => {
+    closeSentence(); st.spread = null; const recipe = R.recipe; R = result; R.recipe = Object.assign(recipe, { check: null }); recipe.more.push(opts); setHash(''); resetWide(); st.pre = false; show('tree');
+    const focus = new Set([...roots, ...R.lineages.slice(n0).map(l => l.id)]);
+    layout(); st.phase = 'grow'; st.gloss = null; st.note = '';
+    $('explore').hidden = true; $('labels').innerHTML = ''; $('labels').dataset.live = ''; $('treeCanvas').classList.remove('clickable'); $('status').textContent = '';
+    animate({ from, focus, done: () => { stopAnim(); st.t = R.centuries; startExplore(); } });
+    } });
+  }
+  function startExplore() {
+    st.editing = false;
+    st.phase = 'explore'; st.gen = R.centuries;
+    $('tCtl').innerHTML = `<span class="hint">Click the tree to pick a language and a moment in time. Click the language again to let it go. Shift-click up to two more to compare.</span><span class="more-ctl"><button class="btn small solid" id="regen" type="button" hidden></button><span class="keep" id="keep"><button class="btn small solid" id="moreGo" type="button">Keep evolving</button><span id="moreWho"></span> for <input type="number" id="moreC" min="1" max="50" value="10" aria-label="Centuries"> centuries</span><button class="btn small" id="share" type="button">Copy link</button><button class="iconbtn pen" id="toName" type="button" aria-pressed="false" aria-label="Edit names" title="Edit names"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z M13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button></span>`;
+    $('toName').addEventListener('click', () => { st.editing = !st.editing; $('toName').setAttribute('aria-pressed', String(st.editing)); if (st.editing) renderTree(); else renderExplore(); });
+    $('moreGo').addEventListener('click', () => keepEvolving(st.evo));
+    $('regen').addEventListener('click', regenerate);
+    $('share').addEventListener('click', copyLink); makeLink();
+    syncMoreOne();
+    $('treeCanvas').classList.add('clickable');
+    $('explore').hidden = false;
+    renderExplore(); loadWide();
+  }
+  $('treeCanvas').addEventListener('click', ev => {
+    if (!R || st.phase !== 'explore') return;
+    const g = geom(); const b = $('treeCanvas').getBoundingClientRect();
+    const px = ev.clientX - b.left, py = ev.clientY - b.top;
+    const gen = Math.max(0, Math.min(R.centuries, Math.round((px - g.padL) / (g.W - g.padL - g.padR) * R.centuries)));
+    const wasPre = st.pre; st.pre = false; if (wasPre) st.off = true;
+    let best = null, bd = 1e9; for (const l of aliveAt(gen)) { const d = Math.abs(g.y(l.y) - py); if (d < bd) { bd = d; best = l; } }
+    if (ev.shiftKey && best && bd <= 26 && !st.off) { choosePoint(best, st.gen, true); return; }
+    if (!best || bd > 26 || !st.off && st.sel === best.id && st.gen === gen) { st.gen = gen; deselect(); } else choosePoint(best, gen);
+  });
+  // a sentence before and after one grammar change
+  let grammarEvents = [];
+  async function showExample(b) {
+    const box = b.nextElementSibling, e = grammarEvents[+b.dataset.ex], open = b.getAttribute('aria-expanded') === 'true';
+    b.setAttribute('aria-expanded', String(!open)); if (open || !e) { box.innerHTML = ''; return; }
+    const x = await example(e.lin, e); if (b.getAttribute('aria-expanded') !== 'true') return;
+    const line = (lab, r) => { const spoken = r.parts.filter(p => p.ipa).map(p => p.ipa).join(' '); return `<div class="exline"><span class="hint">${lab}</span><span class="sbody"><span class="ipa">${r.parts.map(p => esc(p.ipa || p.missing)).join(' ')}</span><span class="gl">${r.parts.map(p => esc(p.gloss)).join(' ')}</span></span>${say(spoken)}</div>`; };
+    if (!x || x.gap) { box.innerHTML = `<p class="hint">${x ? `No form for: ${esc(x.gap.join(', '))}.` : 'Not heard in Panini’s example sentences.'}</p>`; return; }
+    box.innerHTML = `<p class="hint">${esc(x.en)}</p>${x.how ? line(x.now ? 'Now also' : 'No longer', x.now || x.was) : line('Before', x.was) + line('After', x.now)}`;
+  }
+  // markers that mean what an English word means; the others are named by what they do ("object case"), so those take no quotes
+  const MEANT = { '~DEF': 'the', '~INDEF': 'a', '~COP': 'is', '~NEG': 'not', '~FUT': 'will', '~GEN': 'of', '~DAT': 'to', '~LOC': 'in', '~COM': 'with', '~ABL': 'from' };
+  const OWN = { GEN: { I: 'my', you: 'your', he: 'his', she: 'her', we: 'our', they: 'their' }, ACC: { I: 'me', you: 'you', he: 'him', she: 'her', we: 'us', they: 'them' } }; OWN.DAT = Object.fromEntries(Object.entries(OWN.ACC).map(([k, w]) => [k, 'to ' + w]));
+  for (const c in OWN) for (const k in OWN[c]) MEANT[`~${c}:${k}`] = OWN[c][k]; // a language's own recorded "my", "me", "to me"
+  const markerName = k => k.startsWith('~J:') ? k.slice(3).replace(/\+$/, '').replace('eachother', 'each other').replace('howmany', 'how many').replace('exist', 'there is').replace('agent', 'by') : MEANT[k] || Gram.gapLabel(k.replace(/^~(X:)?/, '')).replace(/[“”]/g, '');
+  const quoted = g => !Gram.isMarker(g) ? `‘${g}’` : g.startsWith('~J:') || MEANT[g] ? `‘${markerName(g)}’` : markerName(g);
+  const Root = () => path(L(st.sel))[0]; // the starting language of the one on view
+  const ORIGIN = { inherited: 'inherited', loan: 'borrowed', derived: 'derived', shift: 'meaning shift', compound: 'compound', coined: 'new word', old: 'older word' };
+  const counter = () => { $('tCounter').textContent = `Showing century ${st.gen} · about ${((st.gen - (st.off ? 0 : Root().born)) * 100).toLocaleString()} years ${!st.pre && roots().length > 1 && st.off ? 'after the start' : `after ${Root().name}`}`; };
+  function renderExplore() {
+    if (!st.off) st.gen = Math.max(st.gen, Root().born); const l = lineageAt(L(st.sel), st.gen); st.sel = l.id; syncMoreOne();
+    renderTree(); counter();
+    for (const id of ['langHead', 'langPanel']) $(id).hidden = st.off; $('wordPanel').hidden = st.off || st.tab !== 'words';
+    if (st.off) { $('langHead').innerHTML = $('langPanel').innerHTML = $('wordPanel').innerHTML = ''; renderSentence(); return; }
+    const sn = snapAt(l, st.gen);
+    const total = Object.values(sn.comp).reduce((a, b) => a + b, 0) || 1;
+    // the language's name and facts sit above the sentence box
+    $('langHead').innerHTML = `<h3>${esc(l.name)}</h3><div class="meta"><span>${l.parent == null ? `The ancestor of the family${l.born ? `, from century ${l.born}` : ''}` : `Split from ${esc(L(l.parent).name)} in century ${l.born}`}</span><span>${l.endType === 'extinct' ? `Died out in century ${l.end}` : l.endType === 'split' ? `Split in century ${l.end}` : 'Still spoken'}</span><span>${Math.round(100 * sn.comp.inherited / total)}% inherited words</span><details class="dl" id="dl"><summary>Download</summary><div class="dlmenu">${[['words', 'Words'], ['sounds', 'Sound table'], ['laws', 'Sound laws'], ['grammar', 'Grammar rules']].map(([k, t]) => `<button type="button" data-dl="${k}">${t}</button>`).join('')}<hr><button type="button" data-dl="all">Everything for ${esc(l.name)}</button>${st.pre ? '' : `<button type="button" data-dl="family">Everything for ${roots().length > 1 ? 'all families' : 'the whole family'}</button>`}</div></details></div>`;
+    $('dl').querySelectorAll('[data-dl]').forEach(b => b.addEventListener('click', () => { $('dl').open = false; download(b.dataset.dl, l); }));
+    let marked = []; let h = `<div class="tabs" role="tablist">${[['words', 'Words'], ['laws', 'Sound laws'], ['sounds', 'Sounds'], ['grammar', 'Grammar']].map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${st.tab === k}">${t}</button>`).join('')}</div>`;
+    // the languages side by side: the picked one, and up to two more (shift-click)
+    const beside = st.pre ? [] : (st.beside || []).map(id => lineageAt(T(id), st.gen)).filter((x, i, a) => x.born <= st.gen && x.id !== l.id && a.findIndex(y => y.id === x.id) === i);
+    const finds = st.tab === 'words' || st.tab === 'laws';
+    h += `<div class="wtools">${finds ? `<input type="search" id="wFilter" class="wfilter" placeholder="${st.tab === 'words' ? 'Find a word' : 'Find a sound law'}" aria-label="${st.tab === 'words' ? 'Find a word' : 'Find a sound law'}" value="${esc(st.filter || '')}">` : ''}${st.tab === 'words' ? `<button class="btn small" id="wAZ" type="button" aria-pressed="${!!st.az}" title="Alphabetical order">A–Z</button>` : ''}<button class="iconbtn foldbtn" id="wFold" type="button" aria-expanded="${!st.fold}" aria-label="${st.fold ? 'Show the table' : 'Fold the table away'}" title="${st.fold ? 'Show' : 'Fold away'}">${CHEVRON(!st.fold)}</button></div><div id="tabBody">`;
+    if (st.tab === 'words') {
+      h += `<div class="scroll" id="wScroll"><table><thead><tr><th>Meaning</th><th>${esc(Root().name)}</th>${[l, ...beside].map(x => `<th>${esc(x.name)}</th>`).join('')}</tr></thead><tbody id="wRows"></tbody></table><div class="more-rows" id="wMore"></div></div>`;
+    } else if (st.tab === 'grammar') {
+      const g = sn.grammar;
+      if (!g) h += '<p class="muted">No grammar for this language.</p>';
+      else {
+        const d = Gram.describe(g);
+        const evs = path(l).flatMap(x => x.events.filter(e => e.kind === 'grammar' && e.gen <= st.gen && (x === l || e.gen <= x.end))).sort((a, b) => a.gen - b.gen);
+        const root0 = Root().snaps[0].grammar;
+        const evRow = e => `<div class="law" data-mark="${evs.indexOf(e)}"><div class="t"><span class="when">Century ${e.gen}</span><span class="nm">${esc(e.text)}</span><span class="where">in ${esc(L(e.lin).name)}</span></div>${e.what === 'feature' ? `<div class="nt">${esc(e.from)} → ${esc(e.to)}</div>` : ''}${(e.marks || []).map(m => `<div class="nt">${esc(m)}</div>`).join('')}<button class="link exbtn" type="button" data-ex="${evs.indexOf(e)}" aria-expanded="false">Example</button><div class="exbox"></div></div>`;
+        grammarEvents = marked = evs;
+        h += `<div class="scroll"><p class="hint" style="margin:4px 0 8px">${root0 && root0.src === 'grambank' ? (root0.real === 'own' ? `${esc(Root().name)}'s grammar comes from Grambank. ` : root0.real ? `${esc(Root().name)}'s grammar is a guess from its relatives (Grambank). ` : `${esc(Root().name)}'s grammar starts from patterns found together in a real language (Grambank). `) : root0 && root0.src && root0.src !== 'random' ? `${esc(Root().name)}'s grammar comes from ${esc(root0.src.replace(/^WALS: /, 'WALS (').replace(/^hand: /, 'a sketch after '))}${/^WALS/.test(root0.src) ? ')' : ''}. ` : `${esc(Root().name)}'s grammar was drawn from how common each pattern is across languages (WALS). `}${root0 && root0.real && root0.tab ? `Its forms are real (Wiktionary, UniMorph).${(root0.gaps || []).length ? ` No known form for: ${[...new Set(root0.gaps.map(k => Gram.gapLabel(k)))].join(', ')}.` : ''}` : 'Forms of grammatical markers are invented in the language\'s own sounds unless they grew out of a word.'}</p>
+          <table class="gtab"><tbody>${d.settings.map(([a, b]) => `<tr><th>${esc(a)}</th><td>${esc(b)}</td></tr>`).join('')}</tbody></table>
+          <table class="gtab" style="margin-top:14px"><thead><tr><th>Marker</th><th>How</th><th>Form</th></tr></thead><tbody>${sn.words['~DIM'] ? `<tr><th>Diminutive</th><td>a suffix</td><td><span class="ipa">-${esc(sn.words['~DIM'][0])}</span>${say(sn.words['~DIM'][0])}</td></tr>` : ''}${[['Noun-making', ['~N1', '~N2', '~N3']], ['Verb-making', ['~V1', '~V2']], ['Adjective-making', ['~A1', '~A2']]].flatMap(([t, ids]) => ids.filter(x => sn.words[x]).map(x => `<tr><th>${t}</th><td>a suffix</td><td><span class="ipa">-${esc(sn.words[x][0])}</span>${say(sn.words[x][0])}</td></tr>`)).join('')}${d.markers.map(([k, lab, how, src]) => { const f = sn.words[Gram.markerGloss(k)]; return `<tr><th>${esc(lab)}</th><td>${esc(how)}${src ? ` <span class="muted">(from ‘${esc(src)}’)</span>` : ''}</td><td>${f && g.m[k].type !== 'none' ? `<span class="ipa">${g.m[k].type === 'suffix' ? '-' : ''}${esc(f[0])}${g.m[k].type === 'prefix' ? '-' : ''}</span>${say(f[0])}` : '<span class="muted">—</span>'}</td></tr>`; }).join('')}${d.extra.filter(x => x[3]).map(([key, lab, how, src, type]) => { const f = sn.words[key]; return f ? `<tr><th>${esc(lab)}</th><td>${esc(how)} <span class="muted">(from ‘${esc(src)}’)</span></td><td><span class="ipa">${type === 'suffix' ? '-' : ''}${esc(f[0])}${type === 'prefix' ? '-' : ''}</span>${say(f[0])}</td></tr>` : ''; }).join('')}</tbody></table>
+          <h4 style="margin:16px 0 6px">Grammar changes on the way to ${esc(l.name)}</h4>${evs.filter(e => e.what !== 'feature').map(evRow).join('') || '<p class="muted">None yet.</p>'}
+          ${evs.some(e => e.what === 'feature') ? `<h4 style="margin:16px 0 6px">Other grammar changes</h4>${evs.filter(e => e.what === 'feature').map(evRow).join('')}` : ''}</div>`;
+      }
+    } else if (st.tab === 'laws') {
+      const evs = path(l).flatMap(x => x.events.filter(e => e.kind === 'sound' && e.gen <= st.gen && (x === l || e.gen <= x.end))).sort((a, b) => a.gen - b.gen);
+      marked = evs;
+      h += `<p class="hint" style="margin-bottom:6px">${evs.length} sound laws from ${esc(Root().name)} to ${esc(l.name)}, in order.</p><div class="scroll">${evs.map((e, i) => `<div class="law" data-mark="${i}" data-find="${esc([e.name, e.notation, 'century ' + e.gen, L(e.lin).name, ...e.examples.slice(0, 3).map(x => x.gloss)].join(' ').toLowerCase())}"><div class="t"><span class="when">Century ${e.gen}</span><span class="nm">${esc(e.name)}</span><span class="where">in ${esc(L(e.lin).name)}</span></div><div class="nt">${esc(e.notation)}</div><div class="ex">${e.examples.slice(0, 3).map(x => `<span>${esc(x.gloss)} <span class="ipa">${esc(x.from)}</span> → <span class="ipa">${esc(x.to)}</span></span>`).join('')}</div></div>`).join('') || '<p class="muted">No sound changes yet.</p>'}</div>`;
+    } else {
+      const startKeys = new Set(Sim.inventoryOf(mainWords(Root().snaps[0].words)).map(x => x.key));
+      const table = x0 => {
+        const inv = Sim.inventoryOf(mainWords(snapAt(x0, st.gen).words)), cons = inv.filter(x => x.seg.t === 'C'), vs = inv.filter(x => x.seg.t === 'V');
+        const places = P.PLACES.filter(p => cons.some(x => x.seg.place === p)), manners = P.MANNERS.filter(m => cons.some(x => x.seg.manner === m));
+        const sp = x => `<span class="${startKeys.has(x.key) ? '' : 'new'}" title="${x.n} uses">${esc(x.key)}</span>`;
+        return `${beside.length ? `<h4 style="margin:14px 0 6px">${esc(x0.name)}</h4>` : ''}<table class="ctable"><thead><tr><th></th>${places.map(p => `<th>${P.PLACE_NAMES[p]}</th>`).join('')}</tr></thead><tbody>${manners.map(m => `<tr><th class="rh">${P.MANNER_NAMES[m]}</th>${places.map(p => `<td>${cons.filter(x => x.seg.place === p && x.seg.manner === m).map(sp).join('')}</td>`).join('')}</tr>`).join('')}</tbody></table>
+        <table class="ctable" style="margin-top:12px"><thead><tr><th></th><th>Front</th><th>Central</th><th>Back</th></tr></thead><tbody>${['High', 'High-mid', 'Low-mid', 'Low'].map((hh, i) => `<tr><th class="rh">${hh}</th>${['f', 'c', 'b'].map(b => `<td>${vs.filter(x => x.seg.h === i && x.seg.b === b).map(sp).join('')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+      };
+      h += `<div class="scroll">${[l, ...beside].map(table).join('')}<p class="hint" style="margin-top:8px">Underlined sounds did not exist in ${esc(Root().name)}.</p></div>`;
+    }
+    h += '</div>';
+    $('langPanel').innerHTML = h; wireMarks(marked);
+    // folded: only the search box, and what it finds
+    const applyFilter = () => { const q = (st.filter || '').trim().toLowerCase(); $('tabBody').hidden = !!st.fold && !(finds && q); if (st.tab === 'words') drawRows(); else if (st.tab === 'laws') $('langPanel').querySelectorAll('[data-find]').forEach(el => { el.hidden = !!q && !el.dataset.find.includes(q); }); };
+    rowsFor = { l, beside, sn };
+    $('wFold').addEventListener('click', () => { st.fold = !st.fold; renderExplore(); $('wFold').focus({ preventScroll: true }); });
+    if ($('wAZ')) $('wAZ').addEventListener('click', () => { st.az = !st.az; st.shown = PAGE; renderExplore(); $('wAZ').focus({ preventScroll: true }); });
+    if ($('wFilter')) $('wFilter').addEventListener('input', () => { st.filter = $('wFilter').value; st.shown = PAGE; applyFilter(); });
+    applyFilter();
+    $('langPanel').querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { if (st.tab !== b.dataset.tab) st.filter = ''; st.tab = b.dataset.tab; renderExplore(); }));
+    $('langPanel').querySelectorAll('[data-ex]').forEach(b => b.addEventListener('click', () => showExample(b)));
+    renderWord();
+  }
+  // ---------- the rows of the Words tab: the main list, then the wide one, a page at a time ----------
+  let rowsFor = null, rowsAsked = 0;
+  function drawRows() {
+    const box = $('wRows'); if (!box || !rowsFor) return; const { l, beside, sn } = rowsFor, rootL = path(l)[0], root = rootL.snaps[0].words, q = (st.filter || '').trim().toLowerCase(), ask = ++rowsAsked;
+    const main = Object.keys(sn.words).filter(g => !Gram.isMarker(g) && !isWide(g)), wide = wideList(rootL); let all = st.az ? [...main, ...wide].sort((a, b) => a.localeCompare(b)) : [...shuffled(main), ...wide];
+    if (q) { const rank = g => { const k = g.toLowerCase(); return k === q ? 0 : k.startsWith(q) ? 1 : k.includes(q) ? 2 : 9; }; all = all.map(g => [g, rank(g)]).filter(x => x[1] < 9).sort((a, b) => a[1] - b[1]).map(x => x[0]); }
+    const page = all.slice(0, st.shown), need = page.filter(g => isWide(g) && !adopted(g)), cell = (w, big) => w ? `<span class="ipa"${big ? ' style="font-size:1.15em"' : ''}>${esc(w[0])}</span>${say(w[0])}${big && w[1] !== 'inherited' ? ` <span class="muted" style="font-size:12px">${esc(w[2] || ORIGIN[w[1]] || '')}</span>` : ''}` : '<span class="muted">–</span>';
+    box.innerHTML = page.map(g => { const wait = isWide(g) && !adopted(g); return `<tr data-g="${esc(g)}"><td><button class="link" data-gloss="${esc(g)}">${esc(g)}</button></td>${wait ? `<td class="muted" colspan="${2 + beside.length}">…</td>` : `<td>${root[g] ? cell(root[g]) : '<span class="muted">new</span>'}</td>${[l, ...beside].map(x => `<td>${cell(snapAt(x, st.gen).words[g], true)}</td>`).join('')}`}</tr>`; }).join('') || `<tr><td class="muted" colspan="${3 + beside.length}">No word like that here.</td></tr>`;
+    box.querySelectorAll('[data-gloss]').forEach(b => b.addEventListener('click', () => showHistory(b.dataset.gloss)));
+    $('wMore').innerHTML = all.length > page.length ? `<button class="btn small" id="wLoad" type="button">Load more</button> <span class="hint">${page.length.toLocaleString()} of ${all.length.toLocaleString()}</span>` : ''; if ($('wLoad')) $('wLoad').addEventListener('click', () => { st.shown += PAGE; drawRows(); });
+    if (need.length) growWide(need).then(() => { if (ask === rowsAsked && $('wRows')) drawRows(); });
+  }
+  // how a word got there, for the language on view
+  async function showHistory(g) { if (isWide(g) && !adopted(g)) await growWide([g]); st.gloss = g; st.trail = null; st.hist = true; renderWord(); $('histTop').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }
+  // play a word's whole history, step by step, through the one player
+  const markHist = (sel, i) => document.querySelectorAll(sel).forEach((li, j) => li.classList.toggle('now', j === i));
+  // ---------- sentences across the family ----------
+  // compromise (the English parser) is loaded the first time a sentence is asked for
+  let nlpReady = null;
+  const loadNlp = () => nlpReady || (nlpReady = new Promise((res, rej) => { if (window.nlp) return res(window.nlp); const sc = document.createElement('script'); sc.src = 'vendor/compromise/compromise.js'; sc.onload = () => res(window.nlp); sc.onerror = () => { nlpReady = null; rej(new Error('The English parser could not load. Serve the folder instead of opening index.html from disk.')); }; document.head.appendChild(sc); }));
+  st.sentence = st.typed = ''; // nothing is translated until you ask. typed: what was asked; sentence: what of it can be said
+  const CHEVRON = open => `<svg viewBox="0 0 10 10" aria-hidden="true"><path d="${open ? 'M2 6.5L5 3.5L8 6.5' : 'M2 3.5L5 6.5L8 3.5'}" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`;
+  const spokenOf = r => r.parts.filter(p => p.ipa).map(p => p.ipa).join(' '), written = r => r.parts.map(p => p.ipa || `⟨${p.missing}⟩`).join(' ');
+  // what a word is put together from: "child" + plural + "the"
+  const PIECES = { PAST: 'past', FUT: 'future', PL: 'plural', SG: 'singular', DEF: 'the', INDEF: 'a', ACC: 'object', GEN: 'of', DAT: 'to', LOC: 'in', COM: 'with', ABL: 'from', ERG: 'doer', NOM: 'subject', NEG: 'not', Q: 'question', er: 'more', est: 'most', M: 'masculine', F: 'feminine', N: 'neuter', '1SG': 'I', '2SG': 'you', '3SG': 'he, she, it', '1PL': 'we', '2PL': 'you all', '3PL': 'they', PROG: 'going on', PRS: 'present' };
+  const pieceOf = x => PIECES[x] || PIECES[x.replace('.OBJ', '')] && `${PIECES[x.replace('.OBJ', '')]} (object)` || (/^[A-Z0-9.]+$/.test(x) ? Gram.gapLabel(x.replace(/\..*/, '')).replace(/[“”]/g, '') : `‘${x}’`);
+  function construction(p, l, gen) {
+    const marker = Gram.isMarker(p.key || ''), bits = p.gloss.split('-'); let n = 0; const stem = marker ? null : (() => { const k = p.key || ''; let t = ''; while (n < bits.length && !/^[A-Z0-9][A-Z0-9.]*$/.test(bits[n]) || n < bits.length && k.startsWith((t ? t + '-' : '') + bits[n]) && t !== k) { t += (t ? '-' : '') + bits[n]; n++; if (t === k) break; } return t; })();
+    const w = snapAt(l, gen).words[p.key], base = quoted(marker ? p.key : stem || p.key), rest = bits.slice(marker ? 1 : n).filter(x => !(marker && (p.key || '').startsWith(`~${x}:`))).map(pieceOf), before = !marker && !n ? [] : rest;
+    const made = w && !marker && w[1] !== 'inherited' && w[2] ? `\n${w[2].replace(/^\+ -.*/, 'a longer form').replace(/ \+ -.*/, ' + a suffix').replace(/^diminutive -.*/, 'diminutive')}` : ''; return [base, ...before].join(' + ') + made;
+  }
+  // a sentence's words: each says what it is made of, and a click shows how it got there
+  const wordsOf = (r, l, gen) => r.parts.map(p => !p.ipa ? `<span class="muted">⟨${esc(p.missing)}⟩</span>` : p.key && l.entries.some(e => e.gloss === p.key) ? `<button class="pw" type="button" data-word="${esc(p.key)}" data-lang="${l.id}" data-gen="${gen}" data-tip="${esc(construction(p, l, gen))}">${esc(p.ipa)}</button>` : esc(p.ipa)).join(' ');
+  // the sentence in one language at every century where it came out differently, back to the ancestor. all: [{ g, l, r }]
+  function sentHistory(c, all) {
+    const rows = []; let last = null;
+    for (const { g, l, r } of all) { const t = r && written(r); if (r && t !== last) { rows.push({ g, name: l.name, text: t, ipa: spokenOf(r) }); last = t; } }
+    return `<div class="senthbar"><button class="say sm" type="button" data-seqall="${c.id}" aria-label="Play every stage" title="Play every stage" style="margin-left:0">${PLAY}</button><span class="hint">Every stage</span></div><ul class="hist senth" id="senth-${c.id}" data-ipas="${esc(JSON.stringify(rows.map(r => r.ipa)))}">${rows.map(r => `<li><span class="w">Century ${r.g}<br>${esc(r.name)}</span><span><span class="ipa">${esc(r.text)}</span></span></li>`).join('')}</ul>`;
+  }
+  // the other ways the language allows to say it
+  const alsoSaid = r => (r.also || []).length ? `<div class="also"><span class="hint">Also said</span>${r.also.slice(0, 6).map(a => `<div class="exline"><span class="sbody"><span class="ipa">${esc(written(a))}</span><span class="gl">${esc(a.how)}</span></span>${say(spokenOf(a))}</div>`).join('')}</div>` : '';
+  const bag = t => (t.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).sort().join(' ');
+  // reads what was typed for the language `ref` at the century on view: { clause, unknown, said }
+  function readSentence(nlp, text, ref, gen) { const sn = snapAt(ref, Math.max(ref.born, Math.min(gen, ref.end))); Sent.known = g => !!sn.words[g] || isWide(g) && !adopted(g) && wideHere(ref, g); Sent.can = sn.grammar ? Sent.abilities(sn.grammar) : null; return Sent.parse(text, nlp, D); }
+  // nothing goes missing in silence: what a language's sentence neither says nor shows is added as ⟨word⟩
+  const complete = (clause, r) => { if (r) for (const en of Sent.lost(clause, r.parts)) r.parts.push({ ipa: null, gloss: en, missing: en }); return r; };
+  function closeSentence() { if (Player.btn && $('sentPanel').contains(Player.btn)) Player.stop(); st.sentence = st.typed = ''; st.sentOpen = null; st.stages = false; st.asked = (st.asked || 0) + 1; if (st.spread && st.spread.sent) { st.spread = null; renderTree(); } $('sentOut').innerHTML = ''; $('sentMsg').textContent = ''; $('sentTree').hidden = $('sentX').hidden = true; }
+  async function sentenceOnTree(btn) {
+    if (Player.btn === btn) { Player.stop(); return; } if (!st.clause || btn.dataset.busy) return; btn.dataset.busy = '1';
+    try {
+      const clause = st.clause, cols = R.lineages.flatMap(l => Array.from({ length: l.end - l.born + 1 }, (_, i) => ({ id: l.id, gen: l.born + i }))), said = await sentences(clause, cols, true), by = new Map(R.lineages.map(l => [l.id, []]));
+      cols.forEach((c, i) => { const r = complete(clause, said[i]); by.get(c.id)[c.gen - R.lineages[c.id].born] = r ? written(r) : null; });
+      const show = { name: st.sentence, sent: true, at: (l, g) => by.get(l.id)[Math.max(0, Math.min(g, l.end) - l.born)] }; if (st.clause === clause && document.body.contains(btn)) playTree(btn, show, []); // without sound
+    } finally { delete btn.dataset.busy; }
+  }
+  function renderSentence() {
+    const box = $('sentPanel'); if (!box) return;
+    if (!box.dataset.ready) {
+      box.innerHTML = `<h3 class="histhead" style="margin-top:0">Say a sentence</h3>
+        <div class="sentrow"><input type="text" id="sentIn" spellcheck="true" aria-label="An English sentence"><button class="iconbtn go" id="sentGo" type="button" aria-label="Translate" title="Translate">${PLAY}</button><button class="say wide tree" id="sentTree" type="button" aria-label="Play on the tree" title="Play on the tree" hidden>${TREE}</button><button class="xbtn" id="sentX" type="button" aria-label="Close" title="Close" hidden>×</button></div>
+        <div class="presetrow"></div>
+        <p class="hint" id="sentMsg"></p><div class="cmp" id="sentOut"></div>`;
+      box.dataset.ready = '1';
+      const go = () => { st.typed = $('sentIn').value.trim() || $('sentIn').placeholder; st.sentence = st.typed; st.sentFor = st.sel; st.sentOpen = null; st.stages = false; if (st.spread && st.spread.sent) { st.spread = null; renderTree(); } renderSentence(); };
+      $('sentGo').addEventListener('click', go); $('sentX').addEventListener('click', closeSentence); $('sentTree').addEventListener('click', () => sentenceOnTree($('sentTree')));
+      $('sentIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+      // a preset only fills the box; nothing is shown until Translate
+      box.querySelector('.presetrow').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('sentIn').value = b.textContent; closeSentence(); $('sentIn').focus(); });
+      $('sentIn').addEventListener('input', closeSentence);
+    }
+    const cols = aliveAt(st.gen), ref = st.off ? cols[0] : L(st.sel); if (!st.off) cols.sort((a, b) => (b.id === st.sel) - (a.id === st.sel));
+    const have = snapAt(ref, Math.max(ref.born, st.gen)).words, fits = Sent.presetsFor(g => !!have[g]);
+    box.querySelector('.presetrow').innerHTML = fits.map(p => `<button class="link" type="button">${esc(p)}</button>`).join('');
+    $('sentIn').placeholder = fits[0] || '';
+    if (st.typed && !st.off && st.sentFor !== st.sel) closeSentence(); // another language picked: wait for play again
+    $('sentTree').hidden = !st.typed || !!st.pre; $('sentX').hidden = !st.typed;
+    if (!st.typed) { $('sentOut').innerHTML = ''; $('sentMsg').textContent = ''; return; }
+    if (!$('sentOut').innerHTML) $('sentMsg').textContent = 'Reading the sentence…';
+    const ask = st.asked = (st.asked || 0) + 1;
+    loadNlp().then(async nlp => {
+      const { clause, unknown, said: plain } = readSentence(nlp, st.typed, ref, st.gen); if (ask !== st.asked) return; await growWide(Sent.words(clause)); if (ask !== st.asked) return;
+      if (!clause.subj && !clause.verb && !clause.pred && !clause.exist) { $('sentOut').innerHTML = ''; $('sentMsg').textContent = 'Panini couldn’t read that sentence.'; $('sentTree').hidden = true; return; }
+      // the box holds what is being said: trimmed, or put more simply, where the whole of it can't be
+      st.clause = clause; st.sentence = plain; $('sentIn').value = plain;
+      const notes = bag(plain) !== bag(st.typed) ? [`Simplified from “${st.typed}”`] : [];
+      if (unknown.length) notes.push(`Not in the word list, so left in English: ${unknown.join(', ')}.`);
+      // the starting language first, as it was spoken at the start, then the language you're looking at
+      const firsts = st.off ? (st.pre ? [] : roots()) : [path(ref)[0]]; cols.unshift(...firsts.filter(x => st.gen > x.born).map(root => ({ root })));
+      const open = cols.find(c => !c.root && c.id === st.sentOpen), past = open ? Array.from({ length: st.gen + 1 }, (_, g) => ({ g, l: lineageAt(open, g) })).filter(x => x.g >= path(open)[0].born) : [];
+      const said = (await sentences(clause, [...cols.map(c => c.root ? { id: c.root.id, gen: c.root.born } : { id: c.id, gen: st.gen }), ...past.map(x => ({ id: x.l.id, gen: x.g }))])).map(r => complete(clause, r));
+      if (ask !== st.asked) return; // another sentence was asked for meanwhile
+      past.forEach((x, i) => { x.r = said[cols.length + i]; });
+      const at = Math.max(0, cols.findIndex(c => c.id === ref.id)), mine = said[at] || { parts: [], gaps: [] };
+      const lacks = [...new Set(mine.parts.filter(p => p.missing && !unknown.includes(p.missing)).map(p => p.missing))];
+      const real = !!(path(ref)[0].snaps[0].grammar || {}).real && ref.parent == null && st.gen === ref.born; // in a real language a gap is in our sources; in the ones that grew here there is no such word
+      if (lacks.length) notes.push(`${ref.name} has no ${real ? 'known ' : ''}word for: ${lacks.join(', ')}.`);
+      const gaps = mine.gaps || []; if (gaps.length) notes.push(`No ${real ? 'known ' : ''}form in ${ref.name} for: ${[...new Set(gaps.map(k => Gram.gapLabel(k)))].join(', ')}.`);
+      $('sentMsg').innerHTML = notes.map(esc).join('<br>');
+      $('sentOut').innerHTML = cols.map((c, i) => {
+        const r = said[i]; if (!r) return '';
+        const spoken = spokenOf(r), open = st.sentOpen === c.id && !c.root;
+        const who = c.root ? `<span class="ln rootln">${esc(c.root.name)}<span class="hint">Century ${c.root.born}</span></span>` : `<span class="ln${!st.off && c.id === st.sel ? ' sel' : ''}" data-id="${c.id}">${esc(c.name)}</span>`;
+        return `<div class="w sent">${who}<span class="sbody"><span class="ipa">${c.root ? wordsOf(r, c.root, c.root.born) : wordsOf(r, c, st.gen)}</span><span class="gl">${r.parts.map(p => esc(p.gloss)).join(' ')}</span></span>${spoken ? say(spoken) : ''}${c.root ? '<span class="more"></span></div>' : `<button class="iconbtn more" type="button" data-open="${c.id}" aria-expanded="${open}" aria-label="More about this sentence" title="More">${CHEVRON(open)}</button></div>${open ? alsoSaid(r) + sentHistory(c, past) : ''}`}`;
+      }).join('');
+      $('sentOut').querySelectorAll('.ln[data-id]').forEach(el => el.addEventListener('click', () => { st.sel = st.evo = st.sentFor = +el.dataset.id; st.off = false; renderExplore(); }));
+      $('sentOut').querySelectorAll('[data-word]').forEach(b => b.addEventListener('click', () => { const id = +b.dataset.lang, gen = +b.dataset.gen; if (id !== st.sel || st.off) st.beside = []; st.sel = st.evo = st.sentFor = id; st.off = false; if (!visibleAt(L(id), st.gen)) st.gen = gen; st.tab = 'words'; renderExplore(); showHistory(b.dataset.word); }));
+      $('sentOut').querySelectorAll('[data-seqall]').forEach(b => b.addEventListener('click', () => { const ul = $('senth-' + b.dataset.seqall); Player.play(JSON.parse(ul.dataset.ipas), b, i => markHist('#senth-' + b.dataset.seqall + ' li', i), () => markHist('#senth-' + b.dataset.seqall + ' li', -1)); }));
+      $('sentOut').querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => { const id = +b.dataset.open; st.sentOpen = st.sentOpen === id ? null : id; renderSentence(); }));
+    }).catch(err => { console.error(err); $('sentMsg').textContent = err.message; });
+  }
+  // The Words list is shuffled anew for every family, and its top word is the one shown below it. On top stands a basic word that often
+  // changes and gets replaced (docs/MEASURED.md section 26). A word's place depends only on the family, so it stays put from century to century.
+  const LIVELY = new Set(['liver', 'skin', 'earth', 'big', 'red', 'white', 'hear', 'know', 'sleep', 'kill', 'go', 'stand', 'carry']);
+  function shuffled(words) {
+    if (st.az) return [...words].sort((a, b) => a.localeCompare(b));
+    const at = new Map(words.map(g => { let h = st.salt >>> 0; for (const ch of g) h = Math.imul(h ^ ch.codePointAt(0), 16777619) >>> 0; h = Math.imul(h ^ h >>> 15, 2246822507) >>> 0; return [g, (h ^ h >>> 13) >>> 0]; }));
+    const list = [...words].sort((a, b) => at.get(a) - at.get(b)), i = list.findIndex(g => LIVELY.has(g));
+    if (i > 0) list.unshift(...list.splice(i, 1)); return list;
+  }
+  function renderWord() {
+    renderSentence(); if (st.off || st.tab !== 'words') { if (Player.btn && !document.body.contains(Player.btn)) Player.stop(); return; }
+    const cols = aliveAt(st.gen);
+    const glosses = [...new Set(cols.flatMap(c => Object.keys(snapAt(c, st.gen).words)))].filter(g => !Gram.isMarker(g));
+    // following a word back to its source: the words passed through, and the century the source was taken
+    let tr = st.trail; if (tr && (tr.sel !== st.sel || tr.pre !== st.pre || tr.gloss !== st.gloss)) tr = st.trail = null;
+    if (st.az) glosses.sort((a, b) => a.localeCompare(b));
+    if (st.gloss && !glosses.includes(st.gloss) && (tr || Gram.isMarker(st.gloss) && L(st.sel).entries.some(x => x.gloss === st.gloss))) glosses.push(st.gloss); // "who", "the", clicked in a sentence
+    if (!st.gloss || !glosses.includes(st.gloss)) st.gloss = shuffled(Object.keys(snapAt(L(st.sel), st.gen).words).filter(g => glosses.includes(g)))[0] || glosses[0]; // the top of the Words list
+    const g = st.gloss, called = x => Gram.isMarker(x) ? markerName(x) : x;
+    const e = L(st.sel).entries.find(x => x.gloss === g);
+    let hist = e ? e.history.filter(h => h.gen <= st.gen) : [];
+    if (tr) {
+      hist = hist.filter(h => h.gen <= tr.gen);
+      // in the century it was taken the source may itself have been replaced afterwards: stop at the form taken
+      const at = tr.ipa ? hist.map(h => h.ipa).lastIndexOf(tr.ipa) : -1;
+      if (at >= 0) hist = hist.slice(0, at + 1);
+      else { const older = hist.filter(h => h.gen < tr.gen || h.sound); if (older.length) hist = older; }
+    }
+    const sources = h => h.sound || !h.origin ? [] : [].concat(h.origin.parts || h.origin.from || []).filter(x => x !== g && L(st.sel).entries.some(y => y.gloss === x));
+    const noteOf = (h, i) => sources(h).reduce((t, x) => t.replace(`‘${esc(x)}’`, `<button class="link src" type="button" data-src="${esc(x)}" data-row="${i}">‘${esc(x)}’</button>`), esc(h.note));
+    $('wordPanel').innerHTML = `${!st.hist ? '<div id="histTop"></div>' : `<h3 class="histhead" id="histTop" style="margin-top:0"><span>How ${esc(/^‘/.test(quoted(g)) ? quoted(g) : `the ${quoted(g)} marker`)} got there in ${esc(L(st.sel).name)}</span>${hist.length > 1 ? `<button class="say sm" id="seqPlay" type="button" aria-label="Play every step" title="Play every step">${PLAY}</button>` : ''}${st.pre ? '' : `<button class="say sm tree" id="histTree" type="button" aria-label="Play on the tree" title="Play on the tree">${TREE}</button>`}<button class="xbtn" id="histX" type="button" aria-label="Close" title="Close">×</button></h3>${tr ? `<button class="link src" id="srcBack" type="button">← back to ‘${esc(tr.from.gloss)}’</button>` : ''}
+      <ul class="hist" style="margin-top:8px">${hist.map((h, i) => `<li><span class="w">Century ${h.gen < 0 ? '−' + -h.gen : h.gen}<br>${esc(h.pre || (h.lin != null ? L(h.lin).name : Root().name))}</span><span><span class="ipa" style="font-size:1.15em">${esc(h.ipa)}</span>${say(h.ipa)} <span class="w">${noteOf(h, i)}</span></span></li>`).join('') || '<li class="muted">No record of this word here.</li>'}</ul>`}
+      <div class="cmphead" style="margin-top:40px"><select id="glossSel" aria-label="Word">${glosses.map(x => `<option value="${esc(x)}"${x === g ? ' selected' : ''}>${esc(called(x))}</option>`).join('')}</select><span class="muted">${st.pre ? 'across the languages' : 'across the family'} in century ${st.gen}</span>${st.pre ? '' : '<button class="iconbtn" id="toTree" type="button" aria-label="Show this word on the tree" title="Show this word on the tree"><svg viewBox="0 0 16 16" aria-hidden="true" style="width:16px;height:16px"><path d="M3 8h4M7 3.5v9M7 3.5h5M7 12.5h5" fill="none" stroke="currentColor" stroke-width="1.5"/><g fill="currentColor"><circle cx="3" cy="8" r="2"/><circle cx="12.5" cy="3.5" r="2"/><circle cx="12.5" cy="12.5" r="2"/></g></svg></button>'}</div>
+      <div class="cmp">${cols.map(c => { const w = snapAt(c, st.gen).words[g]; return `<div class="w"><span class="ln${c.id === st.sel ? ' sel' : ''}" data-id="${c.id}">${esc(c.name)}</span>${w ? `<span class="ipa">${esc(w[0])}</span>${say(w[0])}<span class="o">${w[1] !== 'inherited' ? (w[2] || ORIGIN[w[1]]) : ''}</span>` : '<span class="muted">no word</span>'}</div>`; }).join('')}</div>`;
+    $('wordPanel').querySelectorAll('[data-src]').forEach(b => b.addEventListener('click', () => {
+      const h = hist[+b.dataset.row]; st.trail = { sel: st.sel, pre: st.pre, gloss: b.dataset.src, gen: h.gen, ipa: h.origin.type === 'shift' ? h.ipa : null, from: { gloss: g, trail: tr } };
+      st.gloss = b.dataset.src; renderWord(); $('srcBack').focus({ preventScroll: true });
+    }));
+    if ($('histX')) $('histX').addEventListener('click', () => { st.hist = false; renderWord(); });
+    if ($('histTree')) $('histTree').addEventListener('click', () => { const show = wordSpread(st.gloss); playTree($('histTree'), show, stagesOf(show)); });
+    if (tr && $('srcBack')) $('srcBack').addEventListener('click', () => { st.gloss = tr.from.gloss; st.trail = tr.from.trail; renderWord(); });
+    $('glossSel').addEventListener('change', e2 => { // the history above changes height: keep the menu where it was
+      const y = $('glossSel').getBoundingClientRect().top; st.gloss = e2.target.value; st.trail = null; st.hist = true; renderWord();
+      window.scrollBy(0, $('glossSel').getBoundingClientRect().top - y); $('glossSel').focus({ preventScroll: true });
+    });
+    if ($('toTree')) $('toTree').addEventListener('click', () => { st.spread = wordSpread(st.gloss); renderTree(); window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
+    if (Player.btn && !document.body.contains(Player.btn)) Player.stop(); // its button was re-rendered away
+    if ($('seqPlay')) $('seqPlay').addEventListener('click', () => Player.play(hist.map(h => h.ipa), $('seqPlay'), i => markHist('#wordPanel .hist li', i), () => markHist('#wordPanel .hist li', -1)));
+    $('wordPanel').querySelectorAll('.ln').forEach(el => el.addEventListener('click', () => { st.sel = st.evo = +el.dataset.id; renderExplore(); }));
+  }
+
+  // no sound: say why, where the person is looking (the status line on the tree, the message on word cards)
+  if (Sp) Sp.onFallback = () => { const msg = 'No sound here: open the page at k2r3nr5j.github.io/panini, or serve the folder (python3 -m http.server).'; $('wMsg').textContent = msg; $('status').textContent = msg; };
+  setTheme(curTheme());
+  if (/^#f[01]\./.test(location.hash)) openLink(); else show('home');
+})();
+</script>

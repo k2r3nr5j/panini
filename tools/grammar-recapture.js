@@ -1,0 +1,52 @@
+// How often does the grammar table make the changes that really happened, and as many of them? The counterpart of tools/heldout.js.
+// (run by tools/grammar-table.js recapture | amount, with GRAMMAR_TRY as for the fit)
+//   recapture  the 30 recorded steps, century by century, from the ancestor's real grammar. Real daughters' own branch is left out
+//              of the rates, the flavour spread and the links, except in the "in sample" row.
+//   amount     every family: how much its languages differ from each other, simulated against real, own family left out.
+async function setup(T, c) { const U = T.units(), full = await T.pool(U.map((_, b) => ['grid', { b, X: c.X }])), M = new Map(), without = id => { if (!M.has(id)) M.set(id, T.centre(id ? full.filter((_, b) => U[b].id !== id) : full, T.FEATURES, c.sigma, c.tau, 6)); return M.get(id); }; return { U, without }; }
+const boot = (v, f, rnd, n = 4000) => { const q = Array.from({ length: n }, () => f(v.map(() => v[Math.floor(rnd() * v.length)]))).filter(isFinite).sort((a, b) => a - b); return [f(v), q[Math.floor(n * 0.025)], q[Math.floor(q.length * 0.975) - 1]]; };
+
+// gbi codes three recorded ancestors and living languages only, so its steps run from each ancestor to its living descendants
+const LONG = [['Latin', 'Romance', 20], ['Old_English', 'Germanic', 10, ['English']], ['Classical_Greek', 'Greek', 24, ['Modern_Greek']]];
+async function recapture(T, c, links) {
+  const { FEATURES: F, UNIT, mean, sum, gauss, rates } = T, { U, without } = await setup(T, c), { stages } = T.load(), rnd = T.mulberry(21), R = 400;
+  const STEPS = T.TRY.src !== 'gbi' ? T.STEPS : LONG.flatMap(([a, br, t, to]) => (to || Object.keys(U.find(u => u.id === br).data).filter(x => x !== a && stages[x] && F.some(f => stages[x][f.id]) && T.tips(U.find(u => u.id === br).tree).includes(x))).map(b => [a, b, br, t]));
+  const at = new Map(F.map((f, i) => [f.id, i])), rows = {}, add = (m, br, r) => { ((rows[m] = rows[m] || {})[br] = rows[m][br] || []).push(r); };
+  // links as the branch's absence leaves them: kept if they gain over 4 without it; effects centred on how common the other state is, so the average rate stays put
+  const linksFor = w => { const k = c.ids.indexOf(w), out = F.map(() => []), share = i => { const v = U.filter(u => u.id !== w).flatMap(u => Object.values(u.data)).map(d => d[F[i].id]).filter(Boolean); return mean(v.map(x => F[i].states.indexOf(x[0]))); };
+    for (const l of links) { const g = k < 0 ? { d: l.d, train: l.gain } : l.folds[k % l.folds.length]; if (!(g.train > 4) || !l.kept) continue; const a = at.get(l.a), b = at.get(l.b); out[a].push([b, share(b), g.d[0], g.d[1]]); out[b].push([a, share(a), g.d[2], g.d[3]]); } return out; };
+  const one = (a, b) => { const A = stages[a], B = stages[b]; return F.map((f, i) => i).filter(i => { const x = A[F[i].id], y = B[F[i].id]; return x && y && x.length === 1 && y.length === 1; }).map(i => [i, F[i].states.indexOf(A[F[i].id][0]), F[i].states.indexOf(B[F[i].id][0])]); };
+  const score = (cells, P) => { const ch = cells.map(([, s, e], j) => s !== e), N = ch.filter(Boolean).length, pc = P.map(p => p.change), rank = pc.map((p, j) => [p, j]).sort((x, y) => y[0] - x[0]).slice(0, N);
+    return { n: cells.length, N, sim: sum(pc), hit: sum(P.filter((_, j) => ch[j]).map(p => p.right)), top: sum(rank.map(([, j]) => ch[j] ? 1 : 0)) }; };
+  for (const [a, b, br, t] of STEPS) { const w = br in UNIT ? UNIT[br] : br, cells = one(a, b), L = linksFor(w), own = c.ids.indexOf(w);
+    const sim = (M, drawn, lk, u) => { const hit = cells.map(() => 0), ch = cells.map(() => 0), start = F.map((f, i) => { const v = stages[a][f.id]; return v && v.length === 1 ? f.states.indexOf(v[0]) : -1; });
+      for (let r = 0; r < R; r++) { const p = drawn ? c.tau * gauss(rnd) : 0, Q = F.map((f, i) => rates(c.X[i], f.states.length, f.states.map((_, s) => u && u[i] ? u[i][s] : M[i][s] + p + (drawn ? c.sigma * gauss(rnd) : 0)))), st = start.slice();
+        for (let y = t; y > 0; y--) { const dt = Math.min(1, y), was = st.slice(); for (let i = 0; i < F.length; i++) { const s = was[i], k = F[i].states.length; if (s < 0) continue; let m = 0; if (lk) for (const [o, sh, up, dn] of L[i]) if (was[o] >= 0) m += (s === 0 ? up : dn) * (was[o] - sh) * lk; const e = Math.exp(m), h = -Q[i][s * k + s] * e; if (rnd() < 1 - Math.exp(-h * dt)) { let x = rnd() * -Q[i][s * k + s], j = 0; for (; j < k; j++) { if (j === s) continue; x -= Q[i][s * k + j]; if (x <= 0) break; } st[i] = Math.min(j, k - 1); } } }
+        cells.forEach(([i, s, e], j) => { if (st[i] !== s) ch[j]++; if (st[i] === e) hit[j]++; }); }
+      return cells.map((_, j) => ({ change: ch[j] / R, right: hit[j] / R })); };
+    const M = without(w), P = sim(M, true, 0); add('table, own branch left out', br, score(cells, P));
+    add('... with links', br, score(cells, sim(M, true, 1))); add('... with links at half strength', br, score(cells, sim(M, true, 0.5)));
+    if (own >= 0) add("in sample: the branch's own rates", br, score(cells, sim(M, false, 0, c.u[own])));
+    const avg = mean(P.map(p => p.change)); add('chance: as much change, anywhere', br, { ...score(cells, cells.map(([i]) => ({ change: avg, right: avg / (F[i].states.length - 1) }))), top: cells.filter(x => x[1] !== x[2]).length ** 2 / cells.length });
+    // a sister as the forecast: another recorded daughter of the same ancestor
+    if (!cells.length) continue;
+    const sis = STEPS.filter(s => s[0] === a && s[1] !== b); if (sis.length) { const z = sis.map(s => { const m = new Map(one(a, s[1]).map(x => [x[0], x])), P2 = cells.map(([i, s0, e]) => { const x = m.get(i); return { change: x && x[2] !== s0 ? 1 : 0, right: x && x[2] === e ? 1 : 0 }; }); return score(cells, P2); }); add('ceiling: a real sister (Latin, Old Norse)', br, Object.fromEntries(Object.keys(z[0]).map(k => [k, mean(z.map(x => x[k]))]))); }
+  }
+  // each branch one witness: its steps pooled
+  const br = m => Object.entries(rows[m]).map(([id, z]) => ({ id, amount: sum(z.map(x => x.sim / x.n)) / z.length, real: sum(z.map(x => x.N / x.n)) / z.length, hit: sum(z.map(x => x.hit)) / Math.max(1, sum(z.map(x => x.N))), prec: sum(z.map(x => x.hit)) / Math.max(1e-9, sum(z.map(x => x.sim))), top: sum(z.map(x => x.top)) / Math.max(1, sum(z.map(x => x.N))) })), r2 = T.mulberry(3), pc = ([m, l, h]) => `${Math.round(100 * m)}% (${Math.round(100 * l)}-${Math.round(100 * h)})`;
+  console.log(`${STEPS.length} steps, ${sum(rows['table, own branch left out'] ? Object.values(rows['table, own branch left out']).flat().map(x => x.N) : [])} real changes; branches equal, 95% by resampling branches\n${''.padEnd(44)}${'simulated/real'.padEnd(20)}${'recaptured'.padEnd(17)}${'of its changes, real'.padEnd(23)}likeliest N that really changed`);
+  for (const m of Object.keys(rows)) { const v = br(m), am = boot(v, z => sum(z.map(x => x.amount)) / sum(z.map(x => x.real)), r2); console.log(`${m.padEnd(44)}${`${am[0].toFixed(2)} (${am[1].toFixed(2)}-${am[2].toFixed(2)})`.padEnd(20)}${pc(boot(v, z => mean(z.map(x => x.hit)), r2)).padEnd(17)}${pc(boot(v, z => mean(z.map(x => x.prec)), r2)).padEnd(23)}${pc(boot(v, z => mean(z.map(x => x.top)), r2))}`); }
+  const base = br('table, own branch left out'), diff = (m, k) => { const v = br(m), z = base.map(x => { const y = v.find(q => q.id === x.id); return y ? y[k] - x[k] : null; }).filter(x => x != null); const [a, b, d] = boot(z, mean, r2); return `${(100 * a).toFixed(1)} (${(100 * b).toFixed(1)} to ${(100 * d).toFixed(1)})`; };
+  for (const m of ['... with links', '... with links at half strength', 'chance: as much change, anywhere']) console.log(`${m} minus table, points: recaptured ${diff(m, 'hit')}; likeliest N ${diff(m, 'top')}`);
+  console.log('by branch, simulated / real share changed, recaptured: ' + base.map(x => `${x.id} ${(100 * x.amount).toFixed(0)}/${(100 * x.real).toFixed(0)}%, ${Math.round(100 * x.hit)}%`).join('; '));
+}
+
+// how far apart are two languages of a family? every pair within reach, and each language's closest relative
+async function amount(T, c) { const { FEATURES: F, mean, sum } = T, { U, without } = await setup(T, c), rnd = T.mulberry(31), R = 30;
+  const pairsOf = u => { const p = new Map(), names = []; (function go(n, way, t) { const w = [...way, [n, t]]; if (!n.c.length) { p.set(n.n, w); names.push(n.n); } n.c.forEach(x => go(x, w, t + x.t)); })(u.tree, [], 0); const d = (a, b) => { const x = p.get(a), y = p.get(b); let i = 0; while (x[i] && y[i] && x[i][0] === y[i][0]) i++; return x.at(-1)[1] + y.at(-1)[1] - 2 * x[i - 1][1]; };
+    const near = names.map(a => { let b = null, m = Infinity; for (const x of names) if (x !== a) { const q = d(a, x); if (q < m) { m = q; b = x; } } return [a, b]; }), any = Array.from({ length: Math.min(300, names.length * 6) }, () => { const a = names[Math.floor(rnd() * names.length)]; let b = a; while (b === a) b = names[Math.floor(rnd() * names.length)]; return [a, b]; }); return { near, any }; };
+  const stat = (data, ps) => { let n = 0, k = 0; for (const [a, b] of ps) for (const f of F) { const x = data[a] && data[a][f.id], y = data[b] && data[b][f.id]; if (x && y && x.length === 1 && y.length === 1) { n++; k += x[0] !== y[0]; } } return n ? k / n : NaN; };
+  const v = U.map((u, b) => { const M = without(u.id), P = pairsOf(u), q = Array.from({ length: R }, () => { const s = T.simulate([u], F, c.X, M, [c.tau * T.gauss(rnd)], c.sigma, rnd)[0]; return [stat(s.data, P.near), stat(s.data, P.any)]; }), r = [stat(u.data, P.near), stat(u.data, P.any)], rg = i => { const z = q.map(x => x[i]).sort((a, b) => a - b); return [z[Math.round(R * 0.1)], z[Math.round(R * 0.9) - 1]]; }; return { id: u.id, r, s: [0, 1].map(i => mean(q.map(x => x[i]))), rg: [rg(0), rg(1)] }; });
+  console.log('share of values that differ, real / simulated without that family (10-90%)'); for (const x of v) console.log(`  ${x.id.padEnd(20)} closest relatives ${[0, 1].map(i => `${Math.round(100 * x.r[i])}% / ${Math.round(100 * x.s[i])}% (${x.rg[i].map(z => Math.round(100 * z)).join('-')})`).join('   any two ')}`);
+  ['closest relatives', 'any two'].forEach((n, i) => { const [m, l, h] = boot(v, z => sum(z.map(x => x.s[i])) / sum(z.map(x => x.r[i])), rnd); console.log(`${n}: simulated / real ${m.toFixed(2)} (95% ${l.toFixed(2)}-${h.toFixed(2)}); ${v.filter(x => x.r[i] >= x.rg[i][0] && x.r[i] <= x.rg[i][1]).length} of ${v.length} families inside the 10-90% range`); }); }
+module.exports = { recapture, amount };
